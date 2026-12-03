@@ -42,6 +42,124 @@ class SkillVFXConfig:
 
 
 SKILL_VFX_REGISTRY: Final[dict[str, SkillVFXConfig]] = {
+    # Rowan (Vanguard)
+    "shield_slam": SkillVFXConfig(
+        effect_id="shield_slam",
+        caster_anim="lunge",
+        total_duration=1.50,
+        impact_time=0.60,
+        spell_duration=0.80,
+        phases=(
+            VFXPhase(
+                prefix="impact",
+                placement="target_each",
+                start_time=0.25,
+                duration=1.00,
+                frame_count=8,
+                offset=(0.0, -54.0),
+                scale=1.15,
+            ),
+        ),
+    ),
+    "radiant_slash": SkillVFXConfig(
+        effect_id="radiant_slash",
+        caster_anim="lunge",
+        total_duration=1.50,
+        impact_time=0.60,
+        spell_duration=0.80,
+        phases=(
+            VFXPhase(
+                prefix="slash",
+                placement="target_each",
+                start_time=0.20,
+                duration=1.05,
+                frame_count=8,
+                offset=(0.0, -56.0),
+                scale=1.15,
+            ),
+        ),
+    ),
+    "rally_guard": SkillVFXConfig(
+        effect_id="rally_guard",
+        caster_anim="spell",
+        total_duration=1.50,
+        impact_time=0.65,
+        spell_duration=0.80,
+        phases=(
+            VFXPhase(
+                prefix="buff",
+                placement="target_each",
+                start_time=0.15,
+                duration=1.15,
+                frame_count=8,
+                offset=(0.0, -64.0),
+                scale=1.10,
+            ),
+        ),
+    ),
+    "aegis_bash": SkillVFXConfig(
+        effect_id="aegis_bash",
+        caster_anim="lunge",
+        total_duration=1.50,
+        impact_time=0.65,
+        spell_duration=0.80,
+        phases=(
+            VFXPhase(
+                prefix="impact",
+                placement="target_each",
+                start_time=0.20,
+                duration=1.10,
+                frame_count=8,
+                offset=(0.0, -56.0),
+                scale=1.25,
+            ),
+        ),
+    ),
+    "holy_brand": SkillVFXConfig(
+        effect_id="holy_brand",
+        caster_anim="spell",
+        total_duration=1.50,
+        impact_time=0.65,
+        spell_duration=0.80,
+        phases=(
+            VFXPhase(
+                prefix="impact",
+                placement="target_each",
+                start_time=0.15,
+                duration=1.15,
+                frame_count=8,
+                offset=(0.0, -60.0),
+                scale=1.20,
+            ),
+        ),
+    ),
+    "sunwarden_bastion": SkillVFXConfig(
+        effect_id="sunwarden_bastion",
+        caster_anim="spell",
+        total_duration=1.50,
+        impact_time=0.70,
+        spell_duration=0.80,
+        phases=(
+            VFXPhase(
+                prefix="charge",
+                placement="caster",
+                start_time=0.0,
+                duration=0.45,
+                frame_count=8,
+                offset=(0.0, -64.0),
+                scale=1.10,
+            ),
+            VFXPhase(
+                prefix="buff",
+                placement="target_each",
+                start_time=0.30,
+                duration=1.15,
+                frame_count=8,
+                offset=(0.0, -64.0),
+                scale=1.20,
+            ),
+        ),
+    ),
     "violet_ember": SkillVFXConfig(
         effect_id="violet_ember",
         caster_anim="spell",
