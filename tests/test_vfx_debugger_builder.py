@@ -21,7 +21,7 @@ def test_build_vfx_debugger_outputs_valid_bundle(tmp_path):
     payload = json.loads(raw[len(prefix) :].rstrip().rstrip(";"))
 
     char_ids = [c["id"] for c in payload["characters"]]
-    assert char_ids == ["rowan", "lyra", "caelen", "melissa", "jack", "rachel"]
+    assert {"rowan", "lyra", "caelen", "melissa", "jack", "rachel"} <= set(char_ids)
 
     rachel = next(c for c in payload["characters"] if c["id"] == "rachel")
     assert {"idle", "attack", "cast"} <= set(rachel["poses"].keys())

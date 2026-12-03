@@ -428,4 +428,59 @@ ITEM_REGISTRY: Final[dict[str, ItemDefinition]] = {
         value=750,
         stat_bonus=Stats(attack=10, magic_attack=14, defense=12, magic_defense=18, max_hp=75, max_mp=45),
     ),
+    # Wave 2 Companion Starting Equipment
+    "greataxe": ItemDefinition(
+        id="greataxe",
+        name="Deepforge Greataxe",
+        description="Heavy two-handed miner's battleaxe balanced for crushing blows.",
+        item_type=ItemType.WEAPON,
+        value=60,
+        stat_bonus=Stats(attack=14, crit_chance=0.04),
+    ),
+    "miner_harness": ItemDefinition(
+        id="miner_harness",
+        name="Ironclad Miner Harness",
+        description="Reinforced leather and iron plate harness worn in the deep veins.",
+        item_type=ItemType.ARMOR,
+        value=55,
+        stat_bonus=Stats(defense=9, max_hp=35),
+    ),
+    "recurve_bow": ItemDefinition(
+        id="recurve_bow",
+        name="Steppe Recurve Bow",
+        description="Laminated horn-and-ash bow favored by swift steppe minstrels.",
+        item_type=ItemType.WEAPON,
+        value=60,
+        stat_bonus=Stats(attack=10, speed=4, crit_chance=0.06),
+    ),
+    "silk_gambeson": ItemDefinition(
+        id="silk_gambeson",
+        name="Minstrel's Silk Gambeson",
+        description="Quilted traveling coat woven with warded silk threads.",
+        item_type=ItemType.ARMOR,
+        value=55,
+        stat_bonus=Stats(defense=6, magic_defense=8, speed=3),
+    ),
+    "crystal_blunderbuss": ItemDefinition(
+        id="crystal_blunderbuss",
+        name="Crystal Blunderbuss",
+        description="Brass-barreled ley-crystal scattergun engineered for blight defense.",
+        item_type=ItemType.WEAPON,
+        value=65,
+        stat_bonus=Stats(attack=11, magic_attack=9),
+    ),
+    "tinkerer_coat": ItemDefinition(
+        id="tinkerer_coat",
+        name="Artificer's Tinkerer Coat",
+        description="Insulated leather workshop coat lined with brass capacitor pockets.",
+        item_type=ItemType.ARMOR,
+        value=60,
+        stat_bonus=Stats(defense=7, magic_defense=7, max_mp=15),
+    ),
 }
+
+from src.data.story.sidequests_wave2_data import SIDEQUEST_W2_ITEMS  # noqa: E402
+from src.data.story.sidequests_world_data import SIDEQUEST_WORLD_ITEMS  # noqa: E402
+
+ITEM_REGISTRY.update(SIDEQUEST_W2_ITEMS)
+ITEM_REGISTRY.update(SIDEQUEST_WORLD_ITEMS)

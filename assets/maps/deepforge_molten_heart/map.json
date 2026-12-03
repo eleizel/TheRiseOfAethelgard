@@ -1,0 +1,135 @@
+{
+  "id": "deepforge_molten_heart",
+  "name": "Deepforge Molten Heart",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/deepforge_molten_heart/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      195,
+      110,
+      90
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "mh_w",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "mh_ne",
+      "x": 420,
+      "y": 0,
+      "w": 860,
+      "h": 150
+    },
+    {
+      "id": "mh_se",
+      "x": 420,
+      "y": 570,
+      "w": 860,
+      "h": 150
+    }
+  ],
+  "props": [
+    {
+      "id": "mh_anvil",
+      "prop_type": "prop",
+      "x": 560,
+      "y": 230,
+      "width": 80,
+      "height": 64,
+      "sprite": "assets/sprites/props/molten_anvil_altar.png",
+      "solid_rect": [
+        4,
+        42,
+        72,
+        20
+      ],
+      "light": {
+        "x": 600,
+        "y": 262,
+        "radius": 95,
+        "color": [
+          255,
+          130,
+          50
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "molten_sovereign_boss_prop",
+      "prop_type": "prop",
+      "x": 560,
+      "y": 310,
+      "width": 80,
+      "height": 96,
+      "sprite": "assets/sprites/props/molten_sovereign_npc.png",
+      "solid_rect": [
+        4,
+        74,
+        72,
+        20
+      ]
+    },
+    {
+      "id": "goran_forge_npc",
+      "prop_type": "npc",
+      "x": 740,
+      "y": 310,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/../goran.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_deepforge_entry",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "deepforge_mines_entry",
+      "target_x": 96,
+      "target_y": 360
+    },
+    {
+      "id": "talk_molten_sovereign",
+      "trigger_type": "dialogue",
+      "x": 540,
+      "y": 295,
+      "width": 120,
+      "height": 120,
+      "dialogue_id": "sq2_molten_sovereign_boss"
+    },
+    {
+      "id": "talk_goran_sq2",
+      "trigger_type": "dialogue",
+      "x": 725,
+      "y": 295,
+      "width": 95,
+      "height": 110,
+      "dialogue_id": "sq2_goran_recruit"
+    }
+  ]
+}

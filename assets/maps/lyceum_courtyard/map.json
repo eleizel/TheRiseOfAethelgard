@@ -106,6 +106,36 @@
         56,
         20
       ]
+    },
+    {
+      "id": "sq3_thaddeus_courtyard_npc",
+      "prop_type": "npc",
+      "x": 140,
+      "y": 290,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/thaddeus.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "sq9_psalter_prop",
+      "prop_type": "prop",
+      "x": 760,
+      "y": 295,
+      "width": 48,
+      "height": 64,
+      "sprite": "assets/sprites/props/lyceum_psalter_stand.png",
+      "solid_rect": [
+        4,
+        42,
+        40,
+        20
+      ]
     }
   ],
   "triggers": [
@@ -154,6 +184,37 @@
       "target_y": 360,
       "required_flag": "lyceum_whitebridge_unlocked",
       "locked_dialogue_id": "lyceum_east_locked"
+    },
+    {
+      "id": "talk_thaddeus_courtyard",
+      "trigger_type": "dialogue",
+      "x": 125,
+      "y": 280,
+      "width": 95,
+      "height": 95,
+      "dialogue_id": "sq3_thaddeus_intro"
+    },
+    {
+      "id": "exit_to_thaddeus_workshop",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 300,
+      "width": 48,
+      "height": 120,
+      "target_map_id": "thaddeus_workshop_ruins",
+      "target_x": 1150,
+      "target_y": 360,
+      "required_flag": "sq3_started",
+      "locked_dialogue_id": "sq3_workshop_locked"
+    },
+    {
+      "id": "talk_sq9_psalter",
+      "trigger_type": "dialogue",
+      "x": 745,
+      "y": 285,
+      "width": 80,
+      "height": 85,
+      "dialogue_id": "sq9_lyceum_comparison"
     }
   ]
 }

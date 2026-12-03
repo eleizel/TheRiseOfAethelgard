@@ -113,6 +113,21 @@
         56,
         20
       ]
+    },
+    {
+      "id": "sq2_goran_inn_npc",
+      "prop_type": "npc",
+      "x": 115,
+      "y": 135,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/goran.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
     }
   ],
   "triggers": [
@@ -144,6 +159,15 @@
       "width": 95,
       "height": 95,
       "dialogue_id": "amberfell_wounded_hunter"
+    },
+    {
+      "id": "talk_goran_inn",
+      "trigger_type": "dialogue",
+      "x": 100,
+      "y": 125,
+      "width": 95,
+      "height": 95,
+      "dialogue_id": "sq2_goran_inn_intro"
     }
   ]
 }

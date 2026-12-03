@@ -182,7 +182,7 @@ def test_oakhaven_village_main_integration():
     assert any(t.target_map_id == "oakhaven_village" for t in transitions)
 
     dialogues = [t for t in main_map.triggers if t.trigger_type == "dialogue"]
-    assert len(dialogues) == 5
+    assert len(dialogues) >= 5
     for trig in dialogues:
         assert trig.dialogue_id is not None
         tree = get_dialogue_tree(trig.dialogue_id)

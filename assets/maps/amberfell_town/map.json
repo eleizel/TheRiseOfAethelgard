@@ -124,6 +124,21 @@
         20
       ],
       "sprite": "assets/sprites/npcs/jack.png"
+    },
+    {
+      "id": "sq1_smuggler_npc",
+      "prop_type": "npc",
+      "x": 860,
+      "y": 355,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/npc_variant_06_viajero_capa.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
     }
   ],
   "triggers": [
@@ -201,6 +216,59 @@
       "target_y": 630,
       "required_flag": "mq5_complete",
       "locked_dialogue_id": "amberfell_north_locked"
+    },
+    {
+      "id": "talk_sq1_smuggler",
+      "trigger_type": "dialogue",
+      "x": 845,
+      "y": 345,
+      "width": 95,
+      "height": 95,
+      "dialogue_id": "sq1_courier_intro"
+    },
+    {
+      "id": "enter_smuggler_tunnels",
+      "trigger_type": "transition",
+      "x": 920,
+      "y": 360,
+      "width": 48,
+      "height": 48,
+      "target_map_id": "smuggler_tunnels_pass",
+      "target_x": 96,
+      "target_y": 360,
+      "required_flag": "sq1_started",
+      "locked_dialogue_id": "sq1_hatch_locked"
+    },
+    {
+      "id": "exit_to_deepforge",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "deepforge_mines_entry",
+      "target_x": 1150,
+      "target_y": 360,
+      "required_flag": "sq2_started",
+      "locked_dialogue_id": "sq2_mines_locked"
+    },
+    {
+      "id": "talk_sq5_bounty",
+      "trigger_type": "dialogue",
+      "x": 780,
+      "y": 290,
+      "width": 80,
+      "height": 80,
+      "dialogue_id": "sq5_bounty_intro"
+    },
+    {
+      "id": "talk_sq8_messenger",
+      "trigger_type": "dialogue",
+      "x": 450,
+      "y": 310,
+      "width": 80,
+      "height": 80,
+      "dialogue_id": "sq8_oakhaven_intro"
     }
   ]
 }

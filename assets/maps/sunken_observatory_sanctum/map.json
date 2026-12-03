@@ -1,0 +1,120 @@
+{
+  "id": "sunken_observatory_sanctum",
+  "name": "First Star Sanctum",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/sunken_observatory_sanctum/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      110,
+      95,
+      180
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "fs_w",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "fs_e",
+      "x": 860,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "fs_n",
+      "x": 420,
+      "y": 0,
+      "w": 440,
+      "h": 100
+    }
+  ],
+  "props": [
+    {
+      "id": "fs_mirror_altar",
+      "prop_type": "prop",
+      "x": 576,
+      "y": 150,
+      "width": 128,
+      "height": 80,
+      "sprite": "assets/sprites/props/first_star_mirror_altar.png",
+      "solid_rect": [
+        4,
+        58,
+        120,
+        20
+      ],
+      "light": {
+        "x": 640,
+        "y": 190,
+        "radius": 95,
+        "color": [
+          175,
+          225,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "echo_first_star_npc",
+      "prop_type": "prop",
+      "x": 600,
+      "y": 265,
+      "width": 80,
+      "height": 96,
+      "sprite": "assets/sprites/props/echo_of_the_first_star_npc.png",
+      "solid_rect": [
+        4,
+        74,
+        72,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_observatory_entry",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "sunken_observatory_entry",
+      "target_x": 640,
+      "target_y": 96
+    },
+    {
+      "id": "echo_first_star_boss",
+      "trigger_type": "dialogue",
+      "x": 575,
+      "y": 255,
+      "width": 130,
+      "height": 120,
+      "dialogue_id": "sq11_echo_boss_encounter"
+    },
+    {
+      "id": "sq11_mirror_claim",
+      "trigger_type": "dialogue",
+      "x": 565,
+      "y": 140,
+      "width": 150,
+      "height": 95,
+      "dialogue_id": "sq11_first_star_aftermath"
+    }
+  ]
+}

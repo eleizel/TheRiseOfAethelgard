@@ -120,6 +120,24 @@
       "width": 100,
       "height": 100,
       "dialogue_id": "garrick_safehouse_briefing"
+    },
+    {
+      "id": "talk_sq7_broker",
+      "trigger_type": "dialogue",
+      "x": 380,
+      "y": 140,
+      "width": 85,
+      "height": 85,
+      "dialogue_id": "sq7_bounty_intro"
+    },
+    {
+      "id": "talk_sq10_watchman",
+      "trigger_type": "dialogue",
+      "x": 150,
+      "y": 220,
+      "width": 85,
+      "height": 85,
+      "dialogue_id": "sq10_lanterns_intro"
     }
   ]
 }

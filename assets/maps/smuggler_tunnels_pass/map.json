@@ -1,0 +1,173 @@
+{
+  "id": "smuggler_tunnels_pass",
+  "name": "Smuggler's Pass",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/smuggler_tunnels_pass/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      125,
+      115,
+      138
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "st_nw",
+      "x": 0,
+      "y": 0,
+      "w": 500,
+      "h": 280
+    },
+    {
+      "id": "st_ne",
+      "x": 780,
+      "y": 0,
+      "w": 500,
+      "h": 280
+    },
+    {
+      "id": "st_sw",
+      "x": 0,
+      "y": 440,
+      "w": 500,
+      "h": 280
+    },
+    {
+      "id": "st_se",
+      "x": 780,
+      "y": 440,
+      "w": 500,
+      "h": 280
+    }
+  ],
+  "props": [
+    {
+      "id": "st_crates",
+      "prop_type": "prop",
+      "x": 220,
+      "y": 295,
+      "width": 64,
+      "height": 48,
+      "sprite": "assets/sprites/props/smuggler_crates_stack.png",
+      "solid_rect": [
+        4,
+        26,
+        56,
+        16
+      ]
+    },
+    {
+      "id": "st_beam",
+      "prop_type": "prop",
+      "x": 420,
+      "y": 195,
+      "width": 48,
+      "height": 80,
+      "sprite": "assets/sprites/props/tunnel_support_beams.png",
+      "solid_rect": [
+        4,
+        58,
+        40,
+        20
+      ]
+    },
+    {
+      "id": "st_hatch_e",
+      "prop_type": "prop",
+      "x": 1150,
+      "y": 290,
+      "width": 48,
+      "height": 48,
+      "sprite": "assets/sprites/props/secret_hatch_door.png",
+      "solid_rect": [
+        4,
+        26,
+        40,
+        16
+      ]
+    },
+    {
+      "id": "flayed_duelist_boss_prop",
+      "prop_type": "prop",
+      "x": 600,
+      "y": 250,
+      "width": 80,
+      "height": 96,
+      "sprite": "assets/sprites/props/flayed_duelist_npc.png",
+      "solid_rect": [
+        4,
+        74,
+        72,
+        20
+      ]
+    },
+    {
+      "id": "caelen_tunnel_npc",
+      "prop_type": "npc",
+      "x": 710,
+      "y": 310,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/../caelen.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_amberfell_sq1",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "amberfell_town",
+      "target_x": 860,
+      "target_y": 360
+    },
+    {
+      "id": "talk_flayed_duelist",
+      "trigger_type": "dialogue",
+      "x": 580,
+      "y": 240,
+      "width": 120,
+      "height": 120,
+      "dialogue_id": "sq1_flayed_duelist_boss"
+    },
+    {
+      "id": "talk_caelen_sq1",
+      "trigger_type": "dialogue",
+      "x": 695,
+      "y": 295,
+      "width": 95,
+      "height": 110,
+      "dialogue_id": "sq1_caelen_recruit"
+    },
+    {
+      "id": "exit_to_oakhaven_shortcut",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "oakhaven_village_main",
+      "target_x": 560,
+      "target_y": 525,
+      "required_flag": "sq1_complete",
+      "locked_dialogue_id": "sq1_oakhaven_exit_locked"
+    }
+  ]
+}

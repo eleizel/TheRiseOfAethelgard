@@ -1,0 +1,210 @@
+{
+  "id": "thaddeus_workshop_ruins",
+  "name": "Thaddeus' Ley Workshop",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/thaddeus_workshop_ruins/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      140,
+      155,
+      185
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "tw_w",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 720
+    },
+    {
+      "id": "tw_ne",
+      "x": 360,
+      "y": 0,
+      "w": 920,
+      "h": 140
+    },
+    {
+      "id": "tw_se",
+      "x": 360,
+      "y": 580,
+      "w": 920,
+      "h": 140
+    }
+  ],
+  "props": [
+    {
+      "id": "tw_bench",
+      "prop_type": "prop",
+      "x": 740,
+      "y": 165,
+      "width": 96,
+      "height": 64,
+      "sprite": "assets/sprites/props/clockwork_workbench.png",
+      "solid_rect": [
+        4,
+        42,
+        88,
+        20
+      ]
+    },
+    {
+      "id": "tw_coil_a",
+      "prop_type": "prop",
+      "x": 460,
+      "y": 180,
+      "width": 48,
+      "height": 80,
+      "sprite": "assets/sprites/props/unstable_crystal_coil.png",
+      "solid_rect": [
+        4,
+        58,
+        40,
+        20
+      ],
+      "light": {
+        "x": 484,
+        "y": 220,
+        "radius": 95,
+        "color": [
+          110,
+          220,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "tw_coil_b",
+      "prop_type": "prop",
+      "x": 460,
+      "y": 450,
+      "width": 48,
+      "height": 80,
+      "sprite": "assets/sprites/props/unstable_crystal_coil.png",
+      "solid_rect": [
+        4,
+        58,
+        40,
+        20
+      ],
+      "light": {
+        "x": 484,
+        "y": 490,
+        "radius": 95,
+        "color": [
+          110,
+          220,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "tw_scrap",
+      "prop_type": "prop",
+      "x": 860,
+      "y": 460,
+      "width": 64,
+      "height": 48,
+      "sprite": "assets/sprites/props/scrap_automaton_pile.png",
+      "solid_rect": [
+        4,
+        26,
+        56,
+        16
+      ]
+    },
+    {
+      "id": "brass_tyrant_boss_prop",
+      "prop_type": "prop",
+      "x": 600,
+      "y": 295,
+      "width": 80,
+      "height": 96,
+      "sprite": "assets/sprites/props/brass_tyrant_npc.png",
+      "solid_rect": [
+        4,
+        74,
+        72,
+        20
+      ]
+    },
+    {
+      "id": "thaddeus_workshop_npc",
+      "prop_type": "npc",
+      "x": 840,
+      "y": 310,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/../thaddeus.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_lyceum_sq3",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "lyceum_courtyard",
+      "target_x": 96,
+      "target_y": 360
+    },
+    {
+      "id": "sq3_coil_a_trig",
+      "trigger_type": "dialogue",
+      "x": 445,
+      "y": 175,
+      "width": 80,
+      "height": 95,
+      "dialogue_id": "sq3_coil_a_dlg"
+    },
+    {
+      "id": "sq3_coil_b_trig",
+      "trigger_type": "dialogue",
+      "x": 445,
+      "y": 445,
+      "width": 80,
+      "height": 95,
+      "dialogue_id": "sq3_coil_b_dlg"
+    },
+    {
+      "id": "talk_brass_tyrant",
+      "trigger_type": "dialogue",
+      "x": 580,
+      "y": 285,
+      "width": 120,
+      "height": 120,
+      "dialogue_id": "sq3_brass_tyrant_boss"
+    },
+    {
+      "id": "talk_thaddeus_sq3",
+      "trigger_type": "dialogue",
+      "x": 825,
+      "y": 295,
+      "width": 95,
+      "height": 110,
+      "dialogue_id": "sq3_thaddeus_recruit"
+    }
+  ]
+}

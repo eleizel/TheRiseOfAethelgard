@@ -153,6 +153,24 @@
       "target_y": 360,
       "required_flag": "mq12_complete",
       "locked_dialogue_id": "priory_east_locked"
+    },
+    {
+      "id": "talk_sq6_bounty",
+      "trigger_type": "dialogue",
+      "x": 740,
+      "y": 310,
+      "width": 80,
+      "height": 80,
+      "dialogue_id": "sq6_bounty_intro"
+    },
+    {
+      "id": "talk_sq9_archivist",
+      "trigger_type": "dialogue",
+      "x": 590,
+      "y": 290,
+      "width": 80,
+      "height": 80,
+      "dialogue_id": "sq9_psalter_intro"
     }
   ]
 }

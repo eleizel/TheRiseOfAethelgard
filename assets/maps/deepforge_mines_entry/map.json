@@ -1,0 +1,132 @@
+{
+  "id": "deepforge_mines_entry",
+  "name": "Deepforge Mines",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/deepforge_mines_entry/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      180,
+      120,
+      100
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "dm_nw",
+      "x": 0,
+      "y": 0,
+      "w": 460,
+      "h": 280
+    },
+    {
+      "id": "dm_ne",
+      "x": 820,
+      "y": 0,
+      "w": 460,
+      "h": 280
+    },
+    {
+      "id": "dm_sw",
+      "x": 0,
+      "y": 440,
+      "w": 460,
+      "h": 280
+    },
+    {
+      "id": "dm_se",
+      "x": 820,
+      "y": 440,
+      "w": 460,
+      "h": 280
+    }
+  ],
+  "props": [
+    {
+      "id": "dm_cart",
+      "prop_type": "prop",
+      "x": 620,
+      "y": 210,
+      "width": 64,
+      "height": 48,
+      "sprite": "assets/sprites/props/minecart_ore_prop.png",
+      "solid_rect": [
+        4,
+        26,
+        56,
+        16
+      ],
+      "light": {
+        "x": 652,
+        "y": 234,
+        "radius": 95,
+        "color": [
+          255,
+          130,
+          50
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "dm_vein",
+      "prop_type": "prop",
+      "x": 490,
+      "y": 420,
+      "width": 48,
+      "height": 48,
+      "sprite": "assets/sprites/props/glowing_ore_vein.png",
+      "solid_rect": [
+        4,
+        26,
+        40,
+        16
+      ],
+      "light": {
+        "x": 514,
+        "y": 444,
+        "radius": 95,
+        "color": [
+          255,
+          130,
+          50
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_amberfell_sq2",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "amberfell_town",
+      "target_x": 96,
+      "target_y": 360
+    },
+    {
+      "id": "exit_to_molten_heart",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "deepforge_molten_heart",
+      "target_x": 1160,
+      "target_y": 360
+    }
+  ]
+}

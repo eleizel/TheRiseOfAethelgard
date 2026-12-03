@@ -189,6 +189,15 @@
       "target_y": 180,
       "required_flag": "varrick_defeated",
       "locked_dialogue_id": "amberfell_bridge_locked"
+    },
+    {
+      "id": "talk_sq5_blightmane",
+      "trigger_type": "dialogue",
+      "x": 540,
+      "y": 210,
+      "width": 95,
+      "height": 95,
+      "dialogue_id": "sq5_blightmane_encounter"
     }
   ]
 }

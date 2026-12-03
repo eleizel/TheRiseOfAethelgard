@@ -10,6 +10,8 @@ from src.data.story.act2_data import ACT2_ENEMIES
 from src.data.story.act3_data import ACT3_ENEMIES
 from src.data.story.act4_data import ACT4_ENEMIES
 from src.data.story.act5_data import ACT5_ENEMIES
+from src.data.story.sidequests_wave2_data import SIDEQUEST_W2_ENEMIES
+from src.data.story.sidequests_world_data import SIDEQUEST_WORLD_ENEMIES
 from src.entities.actor import Stats
 from src.entities.enemy import Enemy, EnemyTier
 
@@ -346,6 +348,8 @@ ENEMY_TEMPLATES: Final[dict[str, dict]] = {
     **ACT3_ENEMIES,
     **ACT4_ENEMIES,
     **ACT5_ENEMIES,
+    **SIDEQUEST_W2_ENEMIES,
+    **SIDEQUEST_WORLD_ENEMIES,
 }
 
 
@@ -381,6 +385,13 @@ MAP_LEVEL_BANDS: Final[dict[str, tuple[int, int]]] = {
     "sanctum_threshold_arena": (25, 27),
     "void_nexus_approach": (25, 28),
     "void_nexus_core_gate": (26, 28),
+    "smuggler_tunnels_pass": (5, 7),
+    "deepforge_mines_entry": (8, 10),
+    "deepforge_molten_heart": (9, 11),
+    "thaddeus_workshop_ruins": (11, 13),
+    "highroad_waystation_inn": (14, 16),
+    "sunken_observatory_entry": (27, 29),
+    "sunken_observatory_sanctum": (28, 30),
     "primal_wellspring_throne": (27, 28),
 }
 
@@ -544,6 +555,21 @@ def generate_encounter_for_map(
         candidates = ["amalgam_of_veins", "chorus_of_damned", "scylla_bone_weaver"]
         weights = [4, 4, 2]
     elif map_id in ("void_nexus_approach", "void_nexus_core_gate", "primal_wellspring_throne"):
+        candidates = ["stareater_wisp", "comet_stalker", "celestial_hermit"]
+        weights = [4, 4, 2]
+    elif map_id == "smuggler_tunnels_pass":
+        candidates = ["crypt_lurker", "council_halberdier", "council_crossbowman"]
+        weights = [4, 4, 3]
+    elif map_id in ("deepforge_mines_entry", "deepforge_molten_heart"):
+        candidates = ["slag_homunculus", "cinder_sprite", "furnace_warden", "ironforge_tyrant"]
+        weights = [4, 4, 1, 1]
+    elif map_id == "thaddeus_workshop_ruins":
+        candidates = ["clockwork_flayer", "retching_alchemist", "possessed_grimoire"]
+        weights = [4, 4, 3]
+    elif map_id == "highroad_waystation_inn":
+        candidates = ["hemomancer_acolyte", "sanguine_thrall"]
+        weights = [4, 4]
+    elif map_id in ("sunken_observatory_entry", "sunken_observatory_sanctum"):
         candidates = ["stareater_wisp", "comet_stalker", "celestial_hermit"]
         weights = [4, 4, 2]
     else:

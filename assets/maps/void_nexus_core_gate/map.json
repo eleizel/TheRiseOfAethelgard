@@ -28,11 +28,18 @@
       "h": 720
     },
     {
-      "id": "vcg_e",
+      "id": "vcg_e_n",
       "x": 860,
       "y": 0,
       "w": 420,
-      "h": 720
+      "h": 290
+    },
+    {
+      "id": "vcg_e_s",
+      "x": 860,
+      "y": 430,
+      "w": 420,
+      "h": 290
     }
   ],
   "props": [
@@ -89,6 +96,21 @@
         "intensity": 1.0,
         "flicker": true
       }
+    },
+    {
+      "id": "sq11_astrolabe",
+      "prop_type": "prop",
+      "x": 790,
+      "y": 460,
+      "width": 48,
+      "height": 64,
+      "sprite": "assets/sprites/props/broken_starlight_astrolabe.png",
+      "solid_rect": [
+        4,
+        42,
+        40,
+        20
+      ]
     }
   ],
   "triggers": [
@@ -133,6 +155,28 @@
       "target_y": 630,
       "required_flag": "singularity_defeated",
       "locked_dialogue_id": "void_throne_locked"
+    },
+    {
+      "id": "talk_sq11_astrolabe",
+      "trigger_type": "dialogue",
+      "x": 775,
+      "y": 445,
+      "width": 80,
+      "height": 90,
+      "dialogue_id": "sq11_astrolabe_intro"
+    },
+    {
+      "id": "exit_to_sunken_observatory",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "sunken_observatory_entry",
+      "target_x": 96,
+      "target_y": 360,
+      "required_flag": "sq11_observatory_unlocked",
+      "locked_dialogue_id": "sq11_observatory_locked"
     }
   ]
 }

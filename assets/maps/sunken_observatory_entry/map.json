@@ -1,0 +1,188 @@
+{
+  "id": "sunken_observatory_entry",
+  "name": "Sunken Observatory Gallery",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/sunken_observatory_entry/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      95,
+      85,
+      165
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "so_nw",
+      "x": 0,
+      "y": 0,
+      "w": 480,
+      "h": 280
+    },
+    {
+      "id": "so_ne",
+      "x": 800,
+      "y": 0,
+      "w": 480,
+      "h": 280
+    },
+    {
+      "id": "so_sw",
+      "x": 0,
+      "y": 440,
+      "w": 480,
+      "h": 280
+    },
+    {
+      "id": "so_se",
+      "x": 800,
+      "y": 440,
+      "w": 480,
+      "h": 280
+    }
+  ],
+  "props": [
+    {
+      "id": "so_orrery_1",
+      "prop_type": "prop",
+      "x": 420,
+      "y": 295,
+      "width": 48,
+      "height": 80,
+      "sprite": "assets/sprites/props/celestial_orrery_pedestal.png",
+      "solid_rect": [
+        4,
+        58,
+        40,
+        20
+      ],
+      "light": {
+        "x": 444,
+        "y": 335,
+        "radius": 95,
+        "color": [
+          140,
+          210,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "so_orrery_2",
+      "prop_type": "prop",
+      "x": 616,
+      "y": 200,
+      "width": 48,
+      "height": 80,
+      "sprite": "assets/sprites/props/celestial_orrery_pedestal.png",
+      "solid_rect": [
+        4,
+        58,
+        40,
+        20
+      ],
+      "light": {
+        "x": 640,
+        "y": 240,
+        "radius": 95,
+        "color": [
+          140,
+          210,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "so_orrery_3",
+      "prop_type": "prop",
+      "x": 810,
+      "y": 295,
+      "width": 48,
+      "height": 80,
+      "sprite": "assets/sprites/props/celestial_orrery_pedestal.png",
+      "solid_rect": [
+        4,
+        58,
+        40,
+        20
+      ],
+      "light": {
+        "x": 834,
+        "y": 335,
+        "radius": 95,
+        "color": [
+          140,
+          210,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_core_gate_sq11",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "void_nexus_core_gate",
+      "target_x": 1140,
+      "target_y": 360
+    },
+    {
+      "id": "sq11_orrery_1_trig",
+      "trigger_type": "dialogue",
+      "x": 405,
+      "y": 285,
+      "width": 80,
+      "height": 95,
+      "dialogue_id": "sq11_orrery_1_dlg"
+    },
+    {
+      "id": "sq11_orrery_2_trig",
+      "trigger_type": "dialogue",
+      "x": 600,
+      "y": 190,
+      "width": 80,
+      "height": 95,
+      "dialogue_id": "sq11_orrery_2_dlg"
+    },
+    {
+      "id": "sq11_orrery_3_trig",
+      "trigger_type": "dialogue",
+      "x": 795,
+      "y": 285,
+      "width": 80,
+      "height": 95,
+      "dialogue_id": "sq11_orrery_3_dlg"
+    },
+    {
+      "id": "exit_to_first_star_sanctum",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "sunken_observatory_sanctum",
+      "target_x": 640,
+      "target_y": 620,
+      "required_flag": "sq11_orrery_aligned",
+      "locked_dialogue_id": "sq11_sanctum_sealed"
+    }
+  ]
+}

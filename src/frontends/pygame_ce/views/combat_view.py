@@ -248,6 +248,22 @@ class CombatView:
                         self.session.party.quest_flags["vaelor_phase2_defeated"] = True
                         if not self.session.party.quest_flags.get("campaign_complete"):
                             self.session.pending_dialogue_id = "vaelor_final_defeat_dialogue"
+                    if "flayed_duelist" in enemy_ids:
+                        self.session.party.quest_flags["flayed_duelist_defeated"] = True
+                    if "molten_sovereign" in enemy_ids:
+                        self.session.party.quest_flags["molten_sovereign_defeated"] = True
+                    if "brass_tyrant_mk4" in enemy_ids:
+                        self.session.party.quest_flags["brass_tyrant_defeated"] = True
+                    if "blood_god_avatar" in enemy_ids:
+                        self.session.party.quest_flags["blood_god_avatar_defeated"] = True
+                    if "blightmane_alpha" in enemy_ids:
+                        self.session.party.quest_flags["blightmane_alpha_defeated"] = True
+                    if "obsidian_reliquary_warden" in enemy_ids:
+                        self.session.party.quest_flags["obsidian_warden_defeated"] = True
+                    if "abyssal_cistern_maw" in enemy_ids:
+                        self.session.party.quest_flags["abyssal_maw_defeated"] = True
+                    if "echo_of_the_first_star" in enemy_ids:
+                        self.session.party.quest_flags["echo_first_star_defeated"] = True
                 self.session.transition_to(GameMode.EXPLORATION)
             return
 

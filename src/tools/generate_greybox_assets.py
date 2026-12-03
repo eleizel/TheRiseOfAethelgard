@@ -1918,11 +1918,632 @@ def generate_act(act_number: int, force: bool = False) -> list[str]:
     return generated_maps
 
 
+SIDEQUEST_W2_MAP_SPECS: tuple[MapGreyboxSpec, ...] = (
+    MapGreyboxSpec(
+        map_id="smuggler_tunnels_pass",
+        name="Smuggler's Pass",
+        act=2,
+        width=1280,
+        height=720,
+        ambient_light=(125, 115, 138),
+        ambient_particles="dust",
+        combat_bg_tint=(65, 60, 75),
+        paths=((0, 290, 1280, 140), (500, 180, 280, 360)),
+        collisions=(
+            ("st_nw", 0, 0, 500, 280),
+            ("st_ne", 780, 0, 500, 280),
+            ("st_sw", 0, 440, 500, 280),
+            ("st_se", 780, 440, 500, 280),
+        ),
+        props=(
+            PropSpec("st_crates", "smuggler_crates_stack.png", "prop", 220, 295, 64, 48, "CRATES"),
+            PropSpec("st_beam", "tunnel_support_beams.png", "prop", 420, 195, 48, 80, "BEAMS"),
+            PropSpec("st_hatch_e", "secret_hatch_door.png", "prop", 1150, 290, 48, 48, "OAKHAVEN\nHATCH"),
+            PropSpec("flayed_duelist_boss_prop", "flayed_duelist_npc.png", "boss", 600, 250, 80, 96, "FLAYED\nDUELIST"),
+            PropSpec("caelen_tunnel_npc", "caelen.png", "npc", 710, 310, 64, 80, "CAELEN", use_existing_npc="../caelen.png"),
+        ),
+        triggers=(
+            TriggerSpec("exit_back_amberfell_sq1", "transition", 0, 310, 48, 100, target_map_id="amberfell_town", target_x=860, target_y=360, arrow_label="<- AMBERFELL"),
+            TriggerSpec("talk_flayed_duelist", "dialogue", 580, 240, 120, 120, dialogue_id="sq1_flayed_duelist_boss", arrow_label="BOSS: DUELIST"),
+            TriggerSpec("talk_caelen_sq1", "dialogue", 695, 295, 95, 110, dialogue_id="sq1_caelen_recruit", arrow_label="CAELEN"),
+            TriggerSpec("exit_to_oakhaven_shortcut", "transition", 1232, 310, 48, 100, target_map_id="oakhaven_village_main", target_x=560, target_y=525, required_flag="sq1_complete", locked_dialogue_id="sq1_oakhaven_exit_locked", arrow_label="OAKHAVEN ->"),
+        ),
+    ),
+    MapGreyboxSpec(
+        map_id="deepforge_mines_entry",
+        name="Deepforge Mines",
+        act=2,
+        width=1280,
+        height=720,
+        ambient_light=(180, 120, 100),
+        ambient_particles="dust",
+        combat_bg_tint=(85, 50, 42),
+        paths=((0, 290, 1280, 140), (460, 200, 360, 320)),
+        collisions=(
+            ("dm_nw", 0, 0, 460, 280),
+            ("dm_ne", 820, 0, 460, 280),
+            ("dm_sw", 0, 440, 460, 280),
+            ("dm_se", 820, 440, 460, 280),
+        ),
+        props=(
+            PropSpec("dm_cart", "minecart_ore_prop.png", "prop", 620, 210, 64, 48, "MINECART", light_rgb=(255, 130, 50)),
+            PropSpec("dm_vein", "glowing_ore_vein.png", "prop", 490, 420, 48, 48, "ORE VEIN", light_rgb=(255, 130, 50)),
+        ),
+        triggers=(
+            TriggerSpec("exit_back_amberfell_sq2", "transition", 1232, 310, 48, 100, target_map_id="amberfell_town", target_x=96, target_y=360, arrow_label="AMBERFELL ->"),
+            TriggerSpec("exit_to_molten_heart", "transition", 0, 310, 48, 100, target_map_id="deepforge_molten_heart", target_x=1160, target_y=360, arrow_label="<- MOLTEN HEART"),
+        ),
+    ),
+    MapGreyboxSpec(
+        map_id="deepforge_molten_heart",
+        name="Deepforge Molten Heart",
+        act=2,
+        width=1280,
+        height=720,
+        ambient_light=(195, 110, 90),
+        ambient_particles="dust",
+        combat_bg_tint=(100, 46, 36),
+        paths=((440, 160, 840, 400),),
+        collisions=(
+            ("mh_w", 0, 0, 420, 720),
+            ("mh_ne", 420, 0, 860, 150),
+            ("mh_se", 420, 570, 860, 150),
+        ),
+        props=(
+            PropSpec("mh_anvil", "molten_anvil_altar.png", "prop", 560, 230, 80, 64, "MOLTEN\nANVIL", light_rgb=(255, 130, 50)),
+            PropSpec("molten_sovereign_boss_prop", "molten_sovereign_npc.png", "boss", 560, 310, 80, 96, "MOLTEN\nSOVEREIGN"),
+            PropSpec("goran_forge_npc", "goran.png", "npc", 740, 310, 64, 80, "GORAN", use_existing_npc="../goran.png"),
+        ),
+        triggers=(
+            TriggerSpec("exit_back_deepforge_entry", "transition", 1232, 310, 48, 100, target_map_id="deepforge_mines_entry", target_x=96, target_y=360, arrow_label="MINES ->"),
+            TriggerSpec("talk_molten_sovereign", "dialogue", 540, 295, 120, 120, dialogue_id="sq2_molten_sovereign_boss", arrow_label="BOSS: SOVEREIGN"),
+            TriggerSpec("talk_goran_sq2", "dialogue", 725, 295, 95, 110, dialogue_id="sq2_goran_recruit", arrow_label="GORAN"),
+        ),
+    ),
+    MapGreyboxSpec(
+        map_id="thaddeus_workshop_ruins",
+        name="Thaddeus' Ley Workshop",
+        act=2,
+        width=1280,
+        height=720,
+        ambient_light=(140, 155, 185),
+        ambient_particles="spores",
+        combat_bg_tint=(55, 72, 95),
+        paths=((380, 150, 900, 420),),
+        collisions=(
+            ("tw_w", 0, 0, 360, 720),
+            ("tw_ne", 360, 0, 920, 140),
+            ("tw_se", 360, 580, 920, 140),
+        ),
+        props=(
+            PropSpec("tw_bench", "clockwork_workbench.png", "prop", 740, 165, 96, 64, "WORKBENCH"),
+            PropSpec("tw_coil_a", "unstable_crystal_coil.png", "prop", 460, 180, 48, 80, "COIL A", light_rgb=(110, 220, 255)),
+            PropSpec("tw_coil_b", "unstable_crystal_coil.png", "prop", 460, 450, 48, 80, "COIL B", light_rgb=(110, 220, 255)),
+            PropSpec("tw_scrap", "scrap_automaton_pile.png", "prop", 860, 460, 64, 48, "SCRAP"),
+            PropSpec("brass_tyrant_boss_prop", "brass_tyrant_npc.png", "boss", 600, 295, 80, 96, "BRASS\nTYRANT"),
+            PropSpec("thaddeus_workshop_npc", "thaddeus.png", "npc", 840, 310, 64, 80, "THADDEUS", use_existing_npc="../thaddeus.png"),
+        ),
+        triggers=(
+            TriggerSpec("exit_back_lyceum_sq3", "transition", 1232, 310, 48, 100, target_map_id="lyceum_courtyard", target_x=96, target_y=360, arrow_label="LYCEUM ->"),
+            TriggerSpec("sq3_coil_a_trig", "dialogue", 445, 175, 80, 95, dialogue_id="sq3_coil_a_dlg", arrow_label="COIL A"),
+            TriggerSpec("sq3_coil_b_trig", "dialogue", 445, 445, 80, 95, dialogue_id="sq3_coil_b_dlg", arrow_label="COIL B"),
+            TriggerSpec("talk_brass_tyrant", "dialogue", 580, 285, 120, 120, dialogue_id="sq3_brass_tyrant_boss", arrow_label="BOSS: TYRANT"),
+            TriggerSpec("talk_thaddeus_sq3", "dialogue", 825, 295, 95, 110, dialogue_id="sq3_thaddeus_recruit", arrow_label="THADDEUS"),
+        ),
+    ),
+    MapGreyboxSpec(
+        map_id="highroad_waystation_inn",
+        name="Highroad Waystation",
+        act=3,
+        width=1280,
+        height=720,
+        ambient_light=(165, 130, 145),
+        ambient_particles="leaves",
+        combat_bg_tint=(82, 55, 65),
+        paths=((340, 160, 940, 400),),
+        collisions=(
+            ("hw_w", 0, 0, 320, 720),
+            ("hw_ne", 320, 0, 960, 150),
+            ("hw_se", 320, 570, 960, 150),
+        ),
+        props=(
+            PropSpec("hw_coach", "traveler_stagecoach.png", "prop", 860, 175, 128, 80, "STAGECOACH"),
+            PropSpec("hw_poster", "wanted_minstrel_poster.png", "prop", 760, 180, 32, 48, "POSTER"),
+            PropSpec("hw_tent", "camp_ambush_tent.png", "prop", 420, 190, 80, 64, "CULT CAMP"),
+            PropSpec("blood_avatar_boss_prop", "blood_god_avatar_npc.png", "boss", 480, 300, 80, 96, "CRIMSON\nAVATAR"),
+            PropSpec("zephyr_inn_npc", "zephyr.png", "npc", 780, 310, 64, 80, "ZEPHYR", use_existing_npc="../zephyr.png"),
+        ),
+        triggers=(
+            TriggerSpec("exit_back_lindenbrook_sq4", "transition", 1232, 310, 48, 100, target_map_id="lindenbrook_village", target_x=96, target_y=360, arrow_label="LINDENBROOK ->"),
+            TriggerSpec("talk_blood_avatar", "dialogue", 460, 290, 120, 120, dialogue_id="sq4_blood_avatar_boss", arrow_label="BOSS: AVATAR"),
+            TriggerSpec("talk_zephyr_sq4", "dialogue", 765, 295, 95, 110, dialogue_id="sq4_zephyr_recruit", arrow_label="ZEPHYR"),
+        ),
+    ),
+)
+
+
+SIDEQUEST_S2_MAP_SPECS: tuple[MapGreyboxSpec, ...] = (
+    MapGreyboxSpec(
+        map_id="sunken_observatory_entry",
+        name="Sunken Observatory Gallery",
+        act=5,
+        width=1280,
+        height=720,
+        ambient_light=(95, 85, 165),
+        ambient_particles="spores",
+        combat_bg_tint=(45, 42, 82),
+        paths=((0, 290, 1280, 140), (500, 0, 280, 720)),
+        collisions=(
+            ("so_nw", 0, 0, 480, 280),
+            ("so_ne", 800, 0, 480, 280),
+            ("so_sw", 0, 440, 480, 280),
+            ("so_se", 800, 440, 480, 280),
+        ),
+        props=(
+            PropSpec("so_orrery_1", "celestial_orrery_pedestal.png", "prop", 420, 295, 48, 80, "ORRERY I", light_rgb=(140, 210, 255)),
+            PropSpec("so_orrery_2", "celestial_orrery_pedestal.png", "prop", 616, 200, 48, 80, "ORRERY II", light_rgb=(140, 210, 255)),
+            PropSpec("so_orrery_3", "celestial_orrery_pedestal.png", "prop", 810, 295, 48, 80, "ORRERY III", light_rgb=(140, 210, 255)),
+        ),
+        triggers=(
+            TriggerSpec("exit_back_core_gate_sq11", "transition", 0, 310, 48, 100, target_map_id="void_nexus_core_gate", target_x=1140, target_y=360, arrow_label="<- CORE GATE"),
+            TriggerSpec("sq11_orrery_1_trig", "dialogue", 405, 285, 80, 95, dialogue_id="sq11_orrery_1_dlg", arrow_label="ORRERY I"),
+            TriggerSpec("sq11_orrery_2_trig", "dialogue", 600, 190, 80, 95, dialogue_id="sq11_orrery_2_dlg", arrow_label="ORRERY II"),
+            TriggerSpec("sq11_orrery_3_trig", "dialogue", 795, 285, 80, 95, dialogue_id="sq11_orrery_3_dlg", arrow_label="ORRERY III"),
+            TriggerSpec("exit_to_first_star_sanctum", "transition", 580, 0, 120, 48, target_map_id="sunken_observatory_sanctum", target_x=640, target_y=620, required_flag="sq11_orrery_aligned", locked_dialogue_id="sq11_sanctum_sealed", arrow_label="^ SANCTUM"),
+        ),
+    ),
+    MapGreyboxSpec(
+        map_id="sunken_observatory_sanctum",
+        name="First Star Sanctum",
+        act=5,
+        width=1280,
+        height=720,
+        ambient_light=(110, 95, 180),
+        ambient_particles="spores",
+        combat_bg_tint=(55, 48, 92),
+        paths=((440, 120, 400, 600),),
+        collisions=(
+            ("fs_w", 0, 0, 420, 720),
+            ("fs_e", 860, 0, 420, 720),
+            ("fs_n", 420, 0, 440, 100),
+        ),
+        props=(
+            PropSpec("fs_mirror_altar", "first_star_mirror_altar.png", "prop", 576, 150, 128, 80, "MIRROR\nALTAR", light_rgb=(175, 225, 255)),
+            PropSpec("echo_first_star_npc", "echo_of_the_first_star_npc.png", "boss", 600, 265, 80, 96, "ECHO OF\nFIRST STAR"),
+        ),
+        triggers=(
+            TriggerSpec("exit_back_observatory_entry", "transition", 580, 672, 120, 48, target_map_id="sunken_observatory_entry", target_x=640, target_y=96, arrow_label="v GALLERY"),
+            TriggerSpec("echo_first_star_boss", "dialogue", 575, 255, 130, 120, dialogue_id="sq11_echo_boss_encounter", arrow_label="SUPERBOSS"),
+            TriggerSpec("sq11_mirror_claim", "dialogue", 565, 140, 150, 95, dialogue_id="sq11_first_star_aftermath", arrow_label="RELIC ALTAR"),
+        ),
+    ),
+)
+
+
+def _patch_map_json_idempotent(
+    map_id: str,
+    new_props: list[dict[str, object]],
+    new_triggers: list[dict[str, object]],
+) -> None:
+    """Idempotently add props and triggers to an existing map.json by ID."""
+    path = MAPS_DIR / map_id / "map.json"
+    if not path.exists():
+        return
+    data = json.loads(path.read_text(encoding="utf-8"))
+    props = data.setdefault("props", [])
+    existing_prop_ids = {p.get("id") for p in props}
+    for p in new_props:
+        if p["id"] not in existing_prop_ids:
+            props.append(p)
+    triggers = data.setdefault("triggers", [])
+    existing_trig_ids = {t.get("id") for t in triggers}
+    for t in new_triggers:
+        if t["id"] not in existing_trig_ids:
+            triggers.append(t)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def generate_sidequest_phase(phase: str, force: bool = False) -> list[str]:
+    """Generate non-destructive greybox assets for a Sidequest Roadmap phase (s0, s1, s2)."""
+    if phase == "s0":
+        create_character_or_enemy_placeholder(SPRITES_DIR / "goran.png", (64, 80), "GORAN", (185, 100, 65, 245), force=force)
+        create_character_or_enemy_placeholder(PORTRAITS_DIR / "goran.png", (128, 128), "GORAN", (185, 100, 65, 255), force=force)
+        create_character_or_enemy_placeholder(SPRITES_DIR / "zephyr.png", (64, 80), "ZEPHYR", (85, 165, 155, 245), force=force)
+        create_character_or_enemy_placeholder(PORTRAITS_DIR / "zephyr.png", (128, 128), "ZEPHYR", (85, 165, 155, 255), force=force)
+        create_character_or_enemy_placeholder(SPRITES_DIR / "thaddeus.png", (64, 80), "THADDEUS", (110, 165, 195, 245), force=force)
+        create_character_or_enemy_placeholder(PORTRAITS_DIR / "thaddeus.png", (128, 128), "THADDEUS", (110, 165, 195, 255), force=force)
+        return []
+    if phase == "s1":
+        for src_name, dst_name, size in (
+            ("flayed_duelist.png", "flayed_duelist.png", (128, 144)),
+            ("slag_homunculus.png", "slag_homunculus.png", (80, 80)),
+            ("furnace_warden.png", "furnace_warden.png", (112, 112)),
+            ("ironforge_tyrant.png", "ironforge_tyrant.png", (112, 112)),
+            ("ironforge_tyrant.png", "brass_tyrant_mk4.png", (128, 144)),
+            ("molten_sovereign.png", "molten_sovereign.png", (128, 144)),
+            ("blood_god_avatar.png", "blood_god_avatar.png", (128, 144)),
+        ):
+            normalize_bck_enemy_sprite(src_name, dst_name, size, force=force)
+
+        generated: list[str] = []
+        for spec in SIDEQUEST_W2_MAP_SPECS:
+            map_dir = MAPS_DIR / spec.map_id
+            map_dir.mkdir(parents=True, exist_ok=True)
+            _draw_greybox_map_background(spec, map_dir / "background.png", force=force)
+            _draw_collision_overlay(spec, map_dir / "collision_overlay.png", force=force)
+            _write_map_json(spec, map_dir / "map.json", force=force)
+            _draw_combat_bg_placeholder(spec, force=force)
+            generated.append(spec.map_id)
+
+        _patch_map_json_idempotent(
+            "amberfell_town",
+            new_props=[
+                {
+                    "id": "sq1_smuggler_npc",
+                    "prop_type": "npc",
+                    "x": 860,
+                    "y": 355,
+                    "width": 64,
+                    "height": 80,
+                    "sprite": "assets/sprites/npcs/npc_variant_06_viajero_capa.png",
+                    "solid_rect": [4, 58, 56, 20],
+                }
+            ],
+            new_triggers=[
+                {
+                    "id": "talk_sq1_smuggler",
+                    "trigger_type": "dialogue",
+                    "x": 845,
+                    "y": 345,
+                    "width": 95,
+                    "height": 95,
+                    "dialogue_id": "sq1_courier_intro",
+                },
+                {
+                    "id": "enter_smuggler_tunnels",
+                    "trigger_type": "transition",
+                    "x": 920,
+                    "y": 360,
+                    "width": 48,
+                    "height": 48,
+                    "target_map_id": "smuggler_tunnels_pass",
+                    "target_x": 96,
+                    "target_y": 360,
+                    "required_flag": "sq1_started",
+                    "locked_dialogue_id": "sq1_hatch_locked",
+                },
+                {
+                    "id": "exit_to_deepforge",
+                    "trigger_type": "transition",
+                    "x": 0,
+                    "y": 310,
+                    "width": 48,
+                    "height": 100,
+                    "target_map_id": "deepforge_mines_entry",
+                    "target_x": 1150,
+                    "target_y": 360,
+                    "required_flag": "sq2_started",
+                    "locked_dialogue_id": "sq2_mines_locked",
+                },
+            ],
+        )
+        _patch_map_json_idempotent(
+            "oakhaven_village_main",
+            new_props=[],
+            new_triggers=[
+                {
+                    "id": "enter_oakhaven_smuggler_hatch",
+                    "trigger_type": "transition",
+                    "x": 535,
+                    "y": 465,
+                    "width": 48,
+                    "height": 48,
+                    "target_map_id": "smuggler_tunnels_pass",
+                    "target_x": 1150,
+                    "target_y": 360,
+                    "required_flag": "sq1_complete",
+                    "locked_dialogue_id": "sq1_oakhaven_hatch_locked",
+                }
+            ],
+        )
+        _patch_map_json_idempotent(
+            "amberfell_inn_interior",
+            new_props=[
+                {
+                    "id": "sq2_goran_inn_npc",
+                    "prop_type": "npc",
+                    "x": 115,
+                    "y": 135,
+                    "width": 64,
+                    "height": 80,
+                    "sprite": "assets/sprites/goran.png",
+                    "solid_rect": [4, 58, 56, 20],
+                }
+            ],
+            new_triggers=[
+                {
+                    "id": "talk_goran_inn",
+                    "trigger_type": "dialogue",
+                    "x": 100,
+                    "y": 125,
+                    "width": 95,
+                    "height": 95,
+                    "dialogue_id": "sq2_goran_inn_intro",
+                }
+            ],
+        )
+        _patch_map_json_idempotent(
+            "lyceum_courtyard",
+            new_props=[
+                {
+                    "id": "sq3_thaddeus_courtyard_npc",
+                    "prop_type": "npc",
+                    "x": 140,
+                    "y": 290,
+                    "width": 64,
+                    "height": 80,
+                    "sprite": "assets/sprites/thaddeus.png",
+                    "solid_rect": [4, 58, 56, 20],
+                }
+            ],
+            new_triggers=[
+                {
+                    "id": "talk_thaddeus_courtyard",
+                    "trigger_type": "dialogue",
+                    "x": 125,
+                    "y": 280,
+                    "width": 95,
+                    "height": 95,
+                    "dialogue_id": "sq3_thaddeus_intro",
+                },
+                {
+                    "id": "exit_to_thaddeus_workshop",
+                    "trigger_type": "transition",
+                    "x": 0,
+                    "y": 300,
+                    "width": 48,
+                    "height": 120,
+                    "target_map_id": "thaddeus_workshop_ruins",
+                    "target_x": 1150,
+                    "target_y": 360,
+                    "required_flag": "sq3_started",
+                    "locked_dialogue_id": "sq3_workshop_locked",
+                },
+            ],
+        )
+        _patch_map_json_idempotent(
+            "lindenbrook_village",
+            new_props=[
+                {
+                    "id": "sq4_stagehand_npc",
+                    "prop_type": "npc",
+                    "x": 115,
+                    "y": 395,
+                    "width": 64,
+                    "height": 80,
+                    "sprite": "assets/sprites/npcs/ciudadano_08_hombre_viajero.png",
+                    "solid_rect": [4, 58, 56, 20],
+                }
+            ],
+            new_triggers=[
+                {
+                    "id": "talk_sq4_stagehand",
+                    "trigger_type": "dialogue",
+                    "x": 100,
+                    "y": 385,
+                    "width": 95,
+                    "height": 95,
+                    "dialogue_id": "sq4_stagehand_intro",
+                },
+                {
+                    "id": "exit_to_highroad_waystation",
+                    "trigger_type": "transition",
+                    "x": 0,
+                    "y": 310,
+                    "width": 48,
+                    "height": 100,
+                    "target_map_id": "highroad_waystation_inn",
+                    "target_x": 1150,
+                    "target_y": 360,
+                    "required_flag": "sq4_started",
+                    "locked_dialogue_id": "sq4_waystation_locked",
+                },
+            ],
+        )
+        return generated
+    if phase == "s2":
+        create_character_or_enemy_placeholder(ENEMIES_DIR / "blightmane_alpha.png", (112, 112), "BLIGHTMANE\nALPHA", (135, 95, 165, 245), force=force)
+        create_character_or_enemy_placeholder(ENEMIES_DIR / "obsidian_reliquary_warden.png", (112, 112), "OBSIDIAN\nWARDEN", (85, 85, 115, 245), force=force)
+        create_character_or_enemy_placeholder(ENEMIES_DIR / "abyssal_cistern_maw.png", (112, 112), "ABYSSAL\nMAW", (60, 115, 135, 245), force=force)
+        create_character_or_enemy_placeholder(ENEMIES_DIR / "echo_of_the_first_star.png", (128, 144), "ECHO OF\nFIRST STAR", (130, 175, 245, 250), force=force)
+        create_character_or_enemy_placeholder(PORTRAITS_DIR / "echo_of_the_first_star.png", (128, 128), "FIRST\nSTAR", (130, 175, 245, 255), force=force)
+
+        for prop_name, psize, plabel, pcol in (
+            ("broken_starlight_astrolabe.png", (48, 64), "ASTROLABE", (140, 210, 255, 240)),
+            ("solar_lantern_post.png", (32, 64), "LANTERN", (255, 200, 100, 240)),
+            ("lyceum_psalter_stand.png", (48, 64), "PSALTER", (205, 185, 125, 240)),
+            ("oakhaven_letter_post.png", (32, 48), "POSTBOX", (165, 120, 75, 240)),
+        ):
+            p_path = PROPS_DIR / prop_name
+            if not p_path.exists() or force:
+                create_character_or_enemy_placeholder(p_path, psize, plabel, pcol, force=True)
+
+        generated: list[str] = []
+        for spec in SIDEQUEST_S2_MAP_SPECS:
+            map_dir = MAPS_DIR / spec.map_id
+            map_dir.mkdir(parents=True, exist_ok=True)
+            _draw_greybox_map_background(spec, map_dir / "background.png", force=force)
+            _draw_collision_overlay(spec, map_dir / "collision_overlay.png", force=force)
+            _write_map_json(spec, map_dir / "map.json", force=force)
+            _draw_combat_bg_placeholder(spec, force=force)
+            generated.append(spec.map_id)
+
+        # Open East corridor in void_nexus_core_gate for SQ11 Superboss
+        vcg_path = MAPS_DIR / "void_nexus_core_gate" / "map.json"
+        if vcg_path.exists():
+            vcg_data = json.loads(vcg_path.read_text(encoding="utf-8"))
+            new_cols = []
+            for c in vcg_data.get("collisions", []):
+                if c.get("id") == "vcg_e":
+                    new_cols.append({"id": "vcg_e_n", "x": 860, "y": 0, "w": 420, "h": 290})
+                    new_cols.append({"id": "vcg_e_s", "x": 860, "y": 430, "w": 420, "h": 290})
+                else:
+                    new_cols.append(c)
+            vcg_data["collisions"] = new_cols
+            vcg_path.write_text(json.dumps(vcg_data, indent=2), encoding="utf-8")
+
+        _patch_map_json_idempotent(
+            "void_nexus_core_gate",
+            new_props=[
+                {
+                    "id": "sq11_astrolabe",
+                    "prop_type": "prop",
+                    "x": 790,
+                    "y": 460,
+                    "width": 48,
+                    "height": 64,
+                    "sprite": "assets/sprites/props/broken_starlight_astrolabe.png",
+                    "solid_rect": [4, 42, 40, 20],
+                }
+            ],
+            new_triggers=[
+                {
+                    "id": "talk_sq11_astrolabe",
+                    "trigger_type": "dialogue",
+                    "x": 775,
+                    "y": 445,
+                    "width": 80,
+                    "height": 90,
+                    "dialogue_id": "sq11_astrolabe_intro",
+                },
+                {
+                    "id": "exit_to_sunken_observatory",
+                    "trigger_type": "transition",
+                    "x": 1232,
+                    "y": 310,
+                    "width": 48,
+                    "height": 100,
+                    "target_map_id": "sunken_observatory_entry",
+                    "target_x": 96,
+                    "target_y": 360,
+                    "required_flag": "sq11_observatory_unlocked",
+                    "locked_dialogue_id": "sq11_observatory_locked",
+                },
+            ],
+        )
+
+        # SQ5 + SQ8 in amberfell_town & amberfell_pass_south
+        _patch_map_json_idempotent(
+            "amberfell_town",
+            new_props=[],
+            new_triggers=[
+                {"id": "talk_sq5_bounty", "trigger_type": "dialogue", "x": 780, "y": 290, "width": 80, "height": 80, "dialogue_id": "sq5_bounty_intro"},
+                {"id": "talk_sq8_messenger", "trigger_type": "dialogue", "x": 450, "y": 310, "width": 80, "height": 80, "dialogue_id": "sq8_oakhaven_intro"},
+            ],
+        )
+        _patch_map_json_idempotent(
+            "amberfell_pass_south",
+            new_props=[],
+            new_triggers=[
+                {"id": "talk_sq5_blightmane", "trigger_type": "dialogue", "x": 540, "y": 210, "width": 95, "height": 95, "dialogue_id": "sq5_blightmane_encounter"},
+            ],
+        )
+        _patch_map_json_idempotent(
+            "oakhaven_village_main",
+            new_props=[
+                {"id": "sq8_postbox", "prop_type": "prop", "x": 605, "y": 455, "width": 32, "height": 48, "sprite": "assets/sprites/props/oakhaven_letter_post.png", "solid_rect": [4, 26, 24, 16]}
+            ],
+            new_triggers=[
+                {"id": "talk_sq8_postbox", "trigger_type": "dialogue", "x": 595, "y": 445, "width": 64, "height": 64, "dialogue_id": "sq8_oakhaven_delivery"},
+            ],
+        )
+
+        # SQ6 + SQ9 in broken_light_priory, priory_catacombs_upper, lyceum_courtyard
+        _patch_map_json_idempotent(
+            "broken_light_priory",
+            new_props=[],
+            new_triggers=[
+                {"id": "talk_sq6_bounty", "trigger_type": "dialogue", "x": 740, "y": 310, "width": 80, "height": 80, "dialogue_id": "sq6_bounty_intro"},
+                {"id": "talk_sq9_archivist", "trigger_type": "dialogue", "x": 590, "y": 290, "width": 80, "height": 80, "dialogue_id": "sq9_psalter_intro"},
+            ],
+        )
+        _patch_map_json_idempotent(
+            "priory_catacombs_upper",
+            new_props=[],
+            new_triggers=[
+                {"id": "talk_sq6_warden", "trigger_type": "dialogue", "x": 600, "y": 290, "width": 95, "height": 95, "dialogue_id": "sq6_warden_encounter"},
+            ],
+        )
+        _patch_map_json_idempotent(
+            "lyceum_courtyard",
+            new_props=[
+                {"id": "sq9_psalter_prop", "prop_type": "prop", "x": 760, "y": 295, "width": 48, "height": 64, "sprite": "assets/sprites/props/lyceum_psalter_stand.png", "solid_rect": [4, 42, 40, 20]}
+            ],
+            new_triggers=[
+                {"id": "talk_sq9_psalter", "trigger_type": "dialogue", "x": 745, "y": 285, "width": 80, "height": 85, "dialogue_id": "sq9_lyceum_comparison"},
+            ],
+        )
+
+        # SQ7 + SQ10 in capital_safehouse_tavern, capital_aqueducts_cistern, capital_lower_district
+        _patch_map_json_idempotent(
+            "capital_safehouse_tavern",
+            new_props=[],
+            new_triggers=[
+                {"id": "talk_sq7_broker", "trigger_type": "dialogue", "x": 380, "y": 140, "width": 85, "height": 85, "dialogue_id": "sq7_bounty_intro"},
+                {"id": "talk_sq10_watchman", "trigger_type": "dialogue", "x": 150, "y": 220, "width": 85, "height": 85, "dialogue_id": "sq10_lanterns_intro"},
+            ],
+        )
+        _patch_map_json_idempotent(
+            "capital_aqueducts_cistern",
+            new_props=[],
+            new_triggers=[
+                {"id": "talk_sq7_maw", "trigger_type": "dialogue", "x": 450, "y": 310, "width": 95, "height": 95, "dialogue_id": "sq7_maw_encounter"},
+            ],
+        )
+        _patch_map_json_idempotent(
+            "capital_lower_district",
+            new_props=[
+                {"id": "sq10_lantern_1_prop", "prop_type": "prop", "x": 360, "y": 310, "width": 32, "height": 64, "sprite": "assets/sprites/props/solar_lantern_post.png", "solid_rect": [4, 42, 24, 20]},
+                {"id": "sq10_lantern_2_prop", "prop_type": "prop", "x": 620, "y": 310, "width": 32, "height": 64, "sprite": "assets/sprites/props/solar_lantern_post.png", "solid_rect": [4, 42, 24, 20]},
+                {"id": "sq10_lantern_3_prop", "prop_type": "prop", "x": 920, "y": 310, "width": 32, "height": 64, "sprite": "assets/sprites/props/solar_lantern_post.png", "solid_rect": [4, 42, 24, 20]},
+            ],
+            new_triggers=[
+                {"id": "talk_sq10_lantern_1", "trigger_type": "dialogue", "x": 345, "y": 300, "width": 65, "height": 80, "dialogue_id": "sq10_lantern_1_dlg"},
+                {"id": "talk_sq10_lantern_2", "trigger_type": "dialogue", "x": 605, "y": 300, "width": 65, "height": 80, "dialogue_id": "sq10_lantern_2_dlg"},
+                {"id": "talk_sq10_lantern_3", "trigger_type": "dialogue", "x": 905, "y": 300, "width": 65, "height": 80, "dialogue_id": "sq10_lantern_3_dlg"},
+            ],
+        )
+
+        # Epilogue Wave 2 cameos in aethelgard_coronation_hall
+        _patch_map_json_idempotent(
+            "aethelgard_coronation_hall",
+            new_props=[
+                {"id": "epi_caelen_npc", "prop_type": "npc", "x": 460, "y": 530, "width": 64, "height": 80, "sprite": "assets/sprites/caelen.png", "solid_rect": [4, 58, 56, 20]},
+                {"id": "epi_goran_npc", "prop_type": "npc", "x": 740, "y": 480, "width": 64, "height": 80, "sprite": "assets/sprites/goran.png", "solid_rect": [4, 58, 56, 20]},
+                {"id": "epi_thaddeus_npc", "prop_type": "npc", "x": 740, "y": 240, "width": 64, "height": 80, "sprite": "assets/sprites/thaddeus.png", "solid_rect": [4, 58, 56, 20]},
+                {"id": "epi_zephyr_npc", "prop_type": "npc", "x": 460, "y": 190, "width": 64, "height": 80, "sprite": "assets/sprites/zephyr.png", "solid_rect": [4, 58, 56, 20]},
+            ],
+            new_triggers=[
+                {"id": "dlg_epi_caelen", "trigger_type": "dialogue", "x": 445, "y": 515, "width": 95, "height": 100, "dialogue_id": "epilogue_wave2_caelen"},
+                {"id": "dlg_epi_goran", "trigger_type": "dialogue", "x": 725, "y": 465, "width": 95, "height": 100, "dialogue_id": "epilogue_wave2_goran"},
+                {"id": "dlg_epi_thaddeus", "trigger_type": "dialogue", "x": 725, "y": 225, "width": 95, "height": 100, "dialogue_id": "epilogue_wave2_thaddeus"},
+                {"id": "dlg_epi_zephyr", "trigger_type": "dialogue", "x": 445, "y": 175, "width": 95, "height": 100, "dialogue_id": "epilogue_wave2_zephyr"},
+            ],
+        )
+        return generated
+    return []
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate non-destructive greybox maps and placeholder assets.")
     parser.add_argument("--act", type=int, default=1, help="Act number to generate (currently 1).")
+    parser.add_argument("--sidequest-phase", choices=("s0", "s1", "s2"), default=None, help="Sidequest phase to generate.")
     parser.add_argument("--force", action="store_true", help="Overwrite existing files (disabled by default).")
     args = parser.parse_args()
+    if args.sidequest_phase is not None:
+        maps = generate_sidequest_phase(args.sidequest_phase, force=args.force)
+        print(f"Generated Sidequest Phase {args.sidequest_phase} assets (maps: {', '.join(maps) if maps else 'none'})")
+        return
     maps = generate_act(args.act, force=args.force)
     print(f"Generated Act {args.act} greybox assets for maps: {', '.join(maps)}")
 

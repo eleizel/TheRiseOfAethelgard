@@ -9,6 +9,8 @@ from src.data.story.act2_data import ACT2_QUESTS
 from src.data.story.act3_data import ACT3_QUESTS
 from src.data.story.act4_data import ACT4_QUESTS
 from src.data.story.act5_data import ACT5_QUESTS
+from src.data.story.sidequests_wave2_data import SIDEQUEST_W2_QUESTS
+from src.data.story.sidequests_world_data import SIDEQUEST_WORLD_QUESTS
 from src.systems.quests.quest_models import (
     ObjectiveType,
     QuestCategory,
@@ -180,4 +182,6 @@ QUEST_REGISTRY: Final[dict[str, QuestDefinition]] = {
     **ACT3_QUESTS,
     **ACT4_QUESTS,
     **ACT5_QUESTS,
+    **SIDEQUEST_W2_QUESTS,
+    **SIDEQUEST_WORLD_QUESTS,
 }

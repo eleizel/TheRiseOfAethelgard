@@ -9,6 +9,8 @@ from src.data.story.act2_data import ACT2_DIALOGUES
 from src.data.story.act3_data import ACT3_DIALOGUES
 from src.data.story.act4_data import ACT4_DIALOGUES
 from src.data.story.act5_data import ACT5_DIALOGUES
+from src.data.story.sidequests_wave2_data import SIDEQUEST_W2_DIALOGUES
+from src.data.story.sidequests_world_data import SIDEQUEST_WORLD_DIALOGUES
 from src.systems.dialogue.dialogue_models import DialogueChoice, DialogueNode, DialogueTree
 
 PROLOGUE_INTRO_NODES: Final[dict[str, DialogueNode]] = {
@@ -680,6 +682,8 @@ DIALOGUE_REGISTRY: Final[dict[str, DialogueTree]] = {
     **ACT3_DIALOGUES,
     **ACT4_DIALOGUES,
     **ACT5_DIALOGUES,
+    **SIDEQUEST_W2_DIALOGUES,
+    **SIDEQUEST_WORLD_DIALOGUES,
 }
 
 

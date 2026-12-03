@@ -1,0 +1,153 @@
+{
+  "id": "highroad_waystation_inn",
+  "name": "Highroad Waystation",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/highroad_waystation_inn/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      165,
+      130,
+      145
+    ],
+    "ambient_particles": "leaves",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "hw_w",
+      "x": 0,
+      "y": 0,
+      "w": 320,
+      "h": 720
+    },
+    {
+      "id": "hw_ne",
+      "x": 320,
+      "y": 0,
+      "w": 960,
+      "h": 150
+    },
+    {
+      "id": "hw_se",
+      "x": 320,
+      "y": 570,
+      "w": 960,
+      "h": 150
+    }
+  ],
+  "props": [
+    {
+      "id": "hw_coach",
+      "prop_type": "prop",
+      "x": 860,
+      "y": 175,
+      "width": 128,
+      "height": 80,
+      "sprite": "assets/sprites/props/traveler_stagecoach.png",
+      "solid_rect": [
+        4,
+        58,
+        120,
+        20
+      ]
+    },
+    {
+      "id": "hw_poster",
+      "prop_type": "prop",
+      "x": 760,
+      "y": 180,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/wanted_minstrel_poster.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ]
+    },
+    {
+      "id": "hw_tent",
+      "prop_type": "prop",
+      "x": 420,
+      "y": 190,
+      "width": 80,
+      "height": 64,
+      "sprite": "assets/sprites/props/camp_ambush_tent.png",
+      "solid_rect": [
+        4,
+        42,
+        72,
+        20
+      ]
+    },
+    {
+      "id": "blood_avatar_boss_prop",
+      "prop_type": "prop",
+      "x": 480,
+      "y": 300,
+      "width": 80,
+      "height": 96,
+      "sprite": "assets/sprites/props/blood_god_avatar_npc.png",
+      "solid_rect": [
+        4,
+        74,
+        72,
+        20
+      ]
+    },
+    {
+      "id": "zephyr_inn_npc",
+      "prop_type": "npc",
+      "x": 780,
+      "y": 310,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/../zephyr.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_lindenbrook_sq4",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "lindenbrook_village",
+      "target_x": 96,
+      "target_y": 360
+    },
+    {
+      "id": "talk_blood_avatar",
+      "trigger_type": "dialogue",
+      "x": 460,
+      "y": 290,
+      "width": 120,
+      "height": 120,
+      "dialogue_id": "sq4_blood_avatar_boss"
+    },
+    {
+      "id": "talk_zephyr_sq4",
+      "trigger_type": "dialogue",
+      "x": 765,
+      "y": 295,
+      "width": 95,
+      "height": 110,
+      "dialogue_id": "sq4_zephyr_recruit"
+    }
+  ]
+}

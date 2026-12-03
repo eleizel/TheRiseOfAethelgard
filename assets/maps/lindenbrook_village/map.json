@@ -87,6 +87,21 @@
         56,
         20
       ]
+    },
+    {
+      "id": "sq4_stagehand_npc",
+      "prop_type": "npc",
+      "x": 115,
+      "y": 395,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/ciudadano_08_hombre_viajero.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
     }
   ],
   "triggers": [
@@ -133,6 +148,28 @@
       "target_y": 630,
       "required_flag": "priory_siege_active",
       "locked_dialogue_id": "lindenbrook_north_locked"
+    },
+    {
+      "id": "talk_sq4_stagehand",
+      "trigger_type": "dialogue",
+      "x": 100,
+      "y": 385,
+      "width": 95,
+      "height": 95,
+      "dialogue_id": "sq4_stagehand_intro"
+    },
+    {
+      "id": "exit_to_highroad_waystation",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "highroad_waystation_inn",
+      "target_x": 1150,
+      "target_y": 360,
+      "required_flag": "sq4_started",
+      "locked_dialogue_id": "sq4_waystation_locked"
     }
   ]
 }

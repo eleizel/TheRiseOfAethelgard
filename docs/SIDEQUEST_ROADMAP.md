@@ -299,9 +299,9 @@ Cuando el jugador derrota a Vaelor en `MQ22` y camina por el Salón de la Corona
 
 | Fase | Nombre | Estado | Mapas Nuevos | Objetivo Clave |
 | :--- | :--- | :---: | :---: | :--- |
-| **Fase S0** | Fundación Mecánica Wave 2 y Placeholders | `Pendiente` | 0 | Completar habilidades, equipo, skill trees y placeholders de Goran, Zephyr y Thaddeus |
-| **Fase S1** | Reclutamientos Wave 2 (`SQ1–SQ4`) | `Pendiente` | 5 | Implementar 4 cadenas de reclutamiento, 6 sprites `bck/`, atajo SQ1 y tests E2E |
-| **Fase S2** | Mundo Vivo (`SQ5–SQ10`), Superboss (`SQ11`), Epílogo y Guías | `Pendiente` | 2 | Implementar cacerías, misiones de lore, Observatorio Hundido, cameos de Epílogo y sync de guías |
+| **Fase S0** | Fundación Mecánica Wave 2 y Placeholders | `Completada` | 0 | Completar habilidades, equipo, skill trees y placeholders de Goran, Zephyr y Thaddeus |
+| **Fase S1** | Reclutamientos Wave 2 (`SQ1–SQ4`) | `Completada` | 5 | Implementar 4 cadenas de reclutamiento, 6 sprites `bck/`, atajo SQ1 y tests E2E |
+| **Fase S2** | Mundo Vivo (`SQ5–SQ10`), Superboss (`SQ11`), Epílogo y Guías | `Completada` | 2 | Implementar cacerías, misiones de lore, Observatorio Hundido, cameos de Epílogo y sync de guías |
 
 ---
 

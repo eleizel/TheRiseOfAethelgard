@@ -130,6 +130,51 @@
       "width": 64,
       "height": 48,
       "sprite": "assets/sprites/props/aqueduct_grate_locked.png"
+    },
+    {
+      "id": "sq10_lantern_1_prop",
+      "prop_type": "prop",
+      "x": 360,
+      "y": 310,
+      "width": 32,
+      "height": 64,
+      "sprite": "assets/sprites/props/solar_lantern_post.png",
+      "solid_rect": [
+        4,
+        42,
+        24,
+        20
+      ]
+    },
+    {
+      "id": "sq10_lantern_2_prop",
+      "prop_type": "prop",
+      "x": 620,
+      "y": 310,
+      "width": 32,
+      "height": 64,
+      "sprite": "assets/sprites/props/solar_lantern_post.png",
+      "solid_rect": [
+        4,
+        42,
+        24,
+        20
+      ]
+    },
+    {
+      "id": "sq10_lantern_3_prop",
+      "prop_type": "prop",
+      "x": 920,
+      "y": 310,
+      "width": 32,
+      "height": 64,
+      "sprite": "assets/sprites/props/solar_lantern_post.png",
+      "solid_rect": [
+        4,
+        42,
+        24,
+        20
+      ]
     }
   ],
   "triggers": [
@@ -202,6 +247,33 @@
       "target_y": 630,
       "required_flag": "audience_hall_unlocked",
       "locked_dialogue_id": "capital_audience_locked"
+    },
+    {
+      "id": "talk_sq10_lantern_1",
+      "trigger_type": "dialogue",
+      "x": 345,
+      "y": 300,
+      "width": 65,
+      "height": 80,
+      "dialogue_id": "sq10_lantern_1_dlg"
+    },
+    {
+      "id": "talk_sq10_lantern_2",
+      "trigger_type": "dialogue",
+      "x": 605,
+      "y": 300,
+      "width": 65,
+      "height": 80,
+      "dialogue_id": "sq10_lantern_2_dlg"
+    },
+    {
+      "id": "talk_sq10_lantern_3",
+      "trigger_type": "dialogue",
+      "x": 905,
+      "y": 300,
+      "width": 65,
+      "height": 80,
+      "dialogue_id": "sq10_lantern_3_dlg"
     }
   ]
 }

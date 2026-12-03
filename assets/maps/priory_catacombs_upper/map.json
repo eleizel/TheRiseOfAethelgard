@@ -147,6 +147,15 @@
       "target_y": 630,
       "required_flag": "priory_censers_unlocked",
       "locked_dialogue_id": "priory_reliquary_locked"
+    },
+    {
+      "id": "talk_sq6_warden",
+      "trigger_type": "dialogue",
+      "x": 600,
+      "y": 290,
+      "width": 95,
+      "height": 95,
+      "dialogue_id": "sq6_warden_encounter"
     }
   ]
 }

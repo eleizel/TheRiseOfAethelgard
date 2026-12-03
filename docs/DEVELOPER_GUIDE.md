@@ -263,3 +263,13 @@ All new sprites **MUST** strictly follow these pixel dimensions (enforced across
 
 - `map_editor.py` stamps NPC/sprite props at their **native image dimensions** without scaling, so exporting sprites at the exact target size guarantees consistent world proportions.
 - For complete art-style rules, color/lighting guidelines, VFX sheets, maps, combat backdrops, and how every asset is loaded in code, see [aethelgard-asset-guide/SKILL.md](file:///c:/Users/Sergio/PycharmProjects/TheRiseOfAethelgard/.agents/skills/aethelgard-asset-guide/SKILL.md).
+
+---
+
+## Sidequest Expansion (Wave 2, Living World & Act V Superboss)
+
+- **Quest & Narrative Data Modules (Pure Domain):**
+  - `src/data/story/sidequests_wave2_data.py` (`SIDEQUEST_W2_QUESTS`, `SIDEQUEST_W2_DIALOGUES`, `SIDEQUEST_W2_ENEMIES`, `SIDEQUEST_W2_ITEMS`) — `SQ1–SQ4` recruiting `caelen`, `goran`, `thaddeus`, and `zephyr` across 5 greybox maps (`smuggler_tunnels_pass`, `deepforge_mines_entry`, `deepforge_molten_heart`, `thaddeus_workshop_ruins`, `highroad_waystation_inn`) plus the Oakhaven↔Amberfell underground shortcut.
+  - `src/data/story/sidequests_world_data.py` (`SIDEQUEST_WORLD_QUESTS`, `SIDEQUEST_WORLD_DIALOGUES`, `SIDEQUEST_WORLD_ENEMIES`, `SIDEQUEST_WORLD_ITEMS`) — `SQ5–SQ7` elite bounties, `SQ8–SQ10` hub lore/bond quests, `SQ11` (*Echo of the First Star*) in `sunken_observatory_entry` / `sunken_observatory_sanctum`, and conditional Epilogue Wave 2 cameos in `aethelgard_coronation_hall`.
+- **Wave 2 Playable Trees:** `GORAN_TREE_NODES`, `ZEPHYR_TREE_NODES`, and `THADDEUS_TREE_NODES` registered in `CHARACTER_TREES` (`src/data/skill_trees.py`), alongside their abilities (`src/data/abilities.py`) and starting gear (`src/data/items.py`).
+- **Greybox Generator CLI:** Run `.venv\Scripts\python.exe -m src.tools.generate_greybox_assets --sidequest-phase s0|s1|s2` to generate Wave 2 placeholders, sidequest maps, promoted `bck/` sprites, and idempotent anchor map triggers.

@@ -114,6 +114,66 @@
         56,
         20
       ]
+    },
+    {
+      "id": "epi_caelen_npc",
+      "prop_type": "npc",
+      "x": 460,
+      "y": 530,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/caelen.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "epi_goran_npc",
+      "prop_type": "npc",
+      "x": 740,
+      "y": 480,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/goran.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "epi_thaddeus_npc",
+      "prop_type": "npc",
+      "x": 740,
+      "y": 240,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/thaddeus.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "epi_zephyr_npc",
+      "prop_type": "npc",
+      "x": 460,
+      "y": 190,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/zephyr.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
     }
   ],
   "triggers": [
@@ -163,6 +223,42 @@
       "width": 160,
       "height": 120,
       "dialogue_id": "coronation_epilogue_ceremony"
+    },
+    {
+      "id": "dlg_epi_caelen",
+      "trigger_type": "dialogue",
+      "x": 445,
+      "y": 515,
+      "width": 95,
+      "height": 100,
+      "dialogue_id": "epilogue_wave2_caelen"
+    },
+    {
+      "id": "dlg_epi_goran",
+      "trigger_type": "dialogue",
+      "x": 725,
+      "y": 465,
+      "width": 95,
+      "height": 100,
+      "dialogue_id": "epilogue_wave2_goran"
+    },
+    {
+      "id": "dlg_epi_thaddeus",
+      "trigger_type": "dialogue",
+      "x": 725,
+      "y": 225,
+      "width": 95,
+      "height": 100,
+      "dialogue_id": "epilogue_wave2_thaddeus"
+    },
+    {
+      "id": "dlg_epi_zephyr",
+      "trigger_type": "dialogue",
+      "x": 445,
+      "y": 175,
+      "width": 95,
+      "height": 100,
+      "dialogue_id": "epilogue_wave2_zephyr"
     }
   ]
 }

@@ -113,6 +113,15 @@
       "target_y": 630,
       "required_flag": "mq15_complete",
       "locked_dialogue_id": "aqueduct_crypts_locked"
+    },
+    {
+      "id": "talk_sq7_maw",
+      "trigger_type": "dialogue",
+      "x": 450,
+      "y": 310,
+      "width": 95,
+      "height": 95,
+      "dialogue_id": "sq7_maw_encounter"
     }
   ]
 }

@@ -99,6 +99,38 @@ class DialogueView:
             "the_terraformed_throne",
             "defeat_vaelor_phase2",
         ),
+        "START_COMBAT:flayed_duelist:council_halberdier,crypt_lurker": (
+            "sq1_smuggler_tunnels",
+            "defeat_flayed_duelist",
+        ),
+        "START_COMBAT:molten_sovereign:slag_homunculus,furnace_warden": (
+            "sq2_deepforge_vein",
+            "defeat_molten_sovereign",
+        ),
+        "START_COMBAT:brass_tyrant_mk4:clockwork_flayer,possessed_grimoire": (
+            "sq3_runaway_experiment",
+            "defeat_brass_tyrant",
+        ),
+        "START_COMBAT:blood_god_avatar:hemomancer_acolyte,sanguine_thrall": (
+            "sq4_phantom_regent_ballad",
+            "defeat_blood_god_avatar",
+        ),
+        "START_COMBAT:blightmane_alpha:rotting_woodwose": (
+            "sq5_hunt_briarwood_stalker",
+            "defeat_blightmane_alpha",
+        ),
+        "START_COMBAT:obsidian_reliquary_warden:belltower_gargoyle": (
+            "sq6_hunt_priory_gargoyle",
+            "defeat_obsidian_warden",
+        ),
+        "START_COMBAT:abyssal_cistern_maw:drowned_skulls": (
+            "sq7_hunt_aqueduct_leviathan",
+            "defeat_abyssal_maw",
+        ),
+        "START_COMBAT:echo_of_the_first_star:celestial_hermit,stareater_wisp": (
+            "sq11_echo_of_the_first_star",
+            "defeat_echo_first_star",
+        ),
     }
     _DEFEATED_ENCOUNTER_DIALOGUES: dict[str, tuple[str, str, str]] = {
         "treant_boss": (
@@ -191,6 +223,46 @@ class DialogueView:
             "defeat_vaelor_phase1",
             "Lord Chancellor Vaelor has already been banished from the Primal Wellspring.",
         ),
+        "sq1_flayed_duelist_boss": (
+            "sq1_smuggler_tunnels",
+            "defeat_flayed_duelist",
+            "The Flayed Duelist lies defeated. Smuggler's Pass is clear.",
+        ),
+        "sq2_molten_sovereign_boss": (
+            "sq2_deepforge_vein",
+            "defeat_molten_sovereign",
+            "The Molten Sovereign has cooled to slag beside the Deepforge anvil.",
+        ),
+        "sq3_brass_tyrant_boss": (
+            "sq3_runaway_experiment",
+            "defeat_brass_tyrant",
+            "The Brass Tyrant Mk. IV lies powered down amid the ley ruins.",
+        ),
+        "sq4_blood_avatar_boss": (
+            "sq4_phantom_regent_ballad",
+            "defeat_blood_god_avatar",
+            "The Crimson Pact Avatar has been banished from the Highroad Waystation.",
+        ),
+        "sq5_blightmane_encounter": (
+            "sq5_hunt_briarwood_stalker",
+            "defeat_blightmane_alpha",
+            "The Blightmane Alpha has already been slain along the southern pass.",
+        ),
+        "sq6_warden_encounter": (
+            "sq6_hunt_priory_gargoyle",
+            "defeat_obsidian_warden",
+            "The Obsidian Reliquary Warden lies shattered outside the ossuary.",
+        ),
+        "sq7_maw_encounter": (
+            "sq7_hunt_aqueduct_leviathan",
+            "defeat_abyssal_maw",
+            "The Abyssal Cistern Maw has been felled; the blackwater is still.",
+        ),
+        "sq11_echo_boss_encounter": (
+            "sq11_echo_of_the_first_star",
+            "defeat_echo_first_star",
+            "The Echo of the First Star has dissolved into quiet starlight.",
+        ),
     }
 
     def __init__(
@@ -268,6 +340,31 @@ class DialogueView:
         elif tree_id == "oakhaven_north_gate":
             if not self.session.party.quest_flags.get("oakhaven_north_unlocked"):
                 return "oakhaven_north_locked"
+        turnin_routes = {
+            "sq5_bounty_intro": ("sq5_hunt_briarwood_stalker", "turnin_sq5", "sq5_bounty_turnin"),
+            "sq6_bounty_intro": ("sq6_hunt_priory_gargoyle", "turnin_sq6", "sq6_bounty_turnin"),
+            "sq7_bounty_intro": ("sq7_hunt_aqueduct_leviathan", "turnin_sq7", "sq7_bounty_turnin"),
+            "sq8_oakhaven_intro": ("sq8_oakhaven_letters", "turnin_sq8", "sq8_oakhaven_turnin"),
+            "sq9_psalter_intro": ("sq9_torn_psalter", "turnin_sq9", "sq9_psalter_turnin"),
+            "sq10_lanterns_intro": ("sq10_lanterns_of_the_lower_ward", "turnin_sq10", "sq10_lanterns_turnin"),
+        }
+        if tree_id in turnin_routes:
+            qid, step_id, turnin_id = turnin_routes[tree_id]
+            if qm.is_step_active(qid, step_id):
+                return turnin_id
+        epilogue_cameos = {
+            "epilogue_wave2_caelen": ("caelen", "sq1_complete"),
+            "epilogue_wave2_goran": ("goran", "sq2_complete"),
+            "epilogue_wave2_thaddeus": ("thaddeus", "sq3_complete"),
+            "epilogue_wave2_zephyr": ("zephyr", "sq4_complete"),
+        }
+        if tree_id in epilogue_cameos:
+            cid, flag = epilogue_cameos[tree_id]
+            if self.session.has_character(cid) or self.session.party.quest_flags.get(flag):
+                return tree_id
+            return "epilogue_wave2_unrecruited"
+        if tree_id == "epilogue_tomas_dlg" and self.session.party.quest_flags.get("sq11_complete"):
+            return "epilogue_first_star_tribute"
         return tree_id
 
     def start_dialogue(self, tree_id: str) -> None:
@@ -292,6 +389,68 @@ class DialogueView:
             quest_id, step_id, defeated_text = defeated_info
             if self.session.quest_manager.is_step_completed(quest_id, step_id):
                 self._show_single_node_message(f"{tree_id}_defeated", defeated_text)
+                return
+        if tree_id == "sq3_brass_tyrant_boss" and not self.session.party.quest_flags.get("sq3_coils_stabilized"):
+            self._show_single_node_message(
+                "sq3_coils_locked",
+                "An arcane barrier shields the Brass Tyrant Mk. IV. Stabilize both unstable crystal coils first!",
+            )
+            return
+        hunt_guards = {
+            "sq5_blightmane_encounter": ("sq5_started", "Fresh claw marks scar the stone here, but the beast isn't out yet. Check the Amberfell bounty clerk."),
+            "sq6_warden_encounter": ("sq6_started", "An obsidian gargoyle statue looms motionless beside the ossuary."),
+            "sq7_maw_encounter": ("sq7_started", "Deep ripples stir the cistern water. Ask the Safehouse resistance broker about rumors here."),
+        }
+        if tree_id in hunt_guards:
+            req_flag, hint_msg = hunt_guards[tree_id]
+            if not self.session.party.quest_flags.get(req_flag):
+                self._show_single_node_message(f"{tree_id}_unstarted", hint_msg)
+                return
+        if tree_id == "sq11_first_star_aftermath" and not self.session.quest_manager.is_step_completed(
+            "sq11_echo_of_the_first_star", "defeat_echo_first_star"
+        ):
+            self._show_single_node_message(
+                "sq11_relics_locked",
+                "The Echo of the First Star still guards the Mirror Altar. Defeat it first!",
+            )
+            return
+        recruit_guards = {
+            "sq1_caelen_recruit": (
+                "sq1_smuggler_tunnels",
+                "defeat_flayed_duelist",
+                "caelen",
+                "We're pinned down! Clear The Flayed Duelist in the tunnel first, then we can talk.",
+                "The secret passage between Amberfell and Oakhaven is open whenever you need it.",
+            ),
+            "sq2_goran_recruit": (
+                "sq2_deepforge_vein",
+                "defeat_molten_sovereign",
+                "goran",
+                "The Molten Sovereign is still raging by the anvil! Bring it down first!",
+                "The Deepforge miners are safe and heading back to Amberfell.",
+            ),
+            "sq3_thaddeus_recruit": (
+                "sq3_runaway_experiment",
+                "defeat_brass_tyrant",
+                "thaddeus",
+                "Whoa—my Brass Tyrant Mk. IV is still rampaging! Shut it down first!",
+                "My leyline flasks are packed and ready whenever you need them.",
+            ),
+            "sq4_zephyr_recruit": (
+                "sq4_phantom_regent_ballad",
+                "defeat_blood_god_avatar",
+                "zephyr",
+                "Those cultists summoned a Crimson Pact Avatar! Defeat it first so I can grab my lute!",
+                "My lute's tuned and my bow's strung—onward to the capital!",
+            ),
+        }
+        if tree_id in recruit_guards:
+            qid, boss_step, char_id, pre_msg, post_msg = recruit_guards[tree_id]
+            if not self.session.quest_manager.is_step_completed(qid, boss_step):
+                self._show_single_node_message(f"{tree_id}_locked", pre_msg)
+                return
+            if self.session.has_character(char_id) and self.session.quest_manager.is_quest_completed(qid):
+                self._show_single_node_message(f"{tree_id}_done", post_msg)
                 return
         try:
             self.current_tree = get_dialogue_tree(tree_id)

@@ -47,7 +47,7 @@ All character, NPC, and enemy sprites **MUST** match these exact pixel dimension
 | **Character Portrait** | `64×64` or `128×128` (square) | Front / 3-4 bust | `assets/portraits/<char_id>.png` |
 | **Status Icon** | `24×24` | Centered badge | `assets/sprites/status/<status>.png` |
 
-> **Combat Facing Rule:** Party members stand on the **right** side of the battle arena and **face left** (`←`). Enemies stand on the **left** side and **face right** (`→`). Projectiles created for player skills should travel **right-to-left** (`←`); when an enemy casts a registered VFX, `CombatView` mirrors `flip_x` automatically if `flip_for_enemy=True`.
+> **Combat Facing Rule:** Party members stand on the **right** side of the battle arena and **face left** (`←`). Enemies stand on the **left** side and **face right** (`→`). **ALL directional player-skill VFX** — projectiles, arrows, slashes, cleaves, thrusts, sweeps, waves, cones, and diagonal rains/barrages — **MUST travel or arc right-to-left (`←` / `↙`)**, with slash arcs opening to the left `(` and striking from the party member (right) toward the enemy (left). When an enemy casts a registered VFX, `CombatView` mirrors `flip_x` automatically if `flip_for_enemy=True`.
 
 ---
 
@@ -160,10 +160,11 @@ As long as PixelLab's `vfx_workbench` remains free (`0` generations) on the acti
    - Do **not** patch top-level `width`/`height` (rejected by schema); if the rendered span exceeds the target cell (`80×80` standard or `160×160` AoE/ultimate), shrink inside `vfx_workbench` via `{"op": "scale", "factor": ...}` before exporting.
 4. **Export & Pack to `4×2` Without Resampling (0 gens):**
    - Export with `vfx_workbench(argv=["<step_id>", "export", "--name", "<skill_id>"])` and download `<slug>.png` from the returned URL.
+   - **Check facing direction (`←` / `↙`) before packing:** Many `vfx_workbench` directional parts (`heavy_slash`, `slash_trail`, `dash_slash`, `combo_slash`, `cross_slash`, `spin_slash`, `thrust_streak`, `wave_slash`, `arrow_volley`, `fire_bolt`, `ice_lance`, `magic_orb`, `blaster_bolt`, `breath_cone`, `flame_jet`) default to left-to-right (`→` / `↘`). Whenever a directional part moves/arcs `→` or `↘`, apply lossless `frame.transpose(Image.FLIP_LEFT_RIGHT)` to every frame when packing so it strikes/travels strictly **right-to-left (`←` / `↙`)**. Do **not** flip radially symmetric buffs, auras, or charges.
    - Slice all 8 frames using the exact exported `fw × fh` cell dimensions and center each frame with integer padding/cropping (never resample!) into:
      - **`320×160` (`4×2` of `80×80`)** for standard `charge_4x2.png`, `projectile_4x2.png`, `buff_4x2.png`, `impact_4x2.png`.
      - **`640×320` (`4×2` of `160×160`)** for massive AoE / Ultimate `impact_4x2.png`.
-5. **Wire & Verify:** Register `SkillVFXConfig` in `src/frontends/pygame_ce/skill_vfx.py` (`SKILL_VFX_REGISTRY`), assert `EnemySpriteManager().get_effect_frame_count(effect_id, prefix) == 8`, inspect a dark-background QA preview, run `pytest -q` + `ruff check src tests`, and confirm `0` generations spent via `get_balance`.
+5. **Wire & Verify:** Register `SkillVFXConfig` in `src/frontends/pygame_ce/skill_vfx.py` (`SKILL_VFX_REGISTRY`), assert `EnemySpriteManager().get_effect_frame_count(effect_id, prefix) == 8`, inspect a dark-background QA preview (confirming `←` / `↙` direction on all directional VFX), run `pytest -q` + `ruff check src tests`, and confirm `0` generations spent via `get_balance`.
 
 ---
 
@@ -171,6 +172,6 @@ As long as PixelLab's `vfx_workbench` remains free (`0` generations) on the acti
 
 1. **RGBA transparency verified** (no white/black matte boxes or stray alpha fringe pixels).
 2. **Exact dimensions** match Section 2 (`64×64`, `64×80`, `80×96`, `80×80`, `112×112`, `128×144`, `1280×720`, `24×24`).
-3. **Correct facing direction** (party & player projectiles face **left** `←`; enemies face **right** `→`).
+3. **Correct facing direction** (party & **all** directional player-skill VFX — projectiles, slashes, cleaves, thrusts, waves, and diagonal rains — face/travel **left** `←` / `↙`; enemies face **right** `→`).
 4. **No `pygame` imports** introduced in `src/data/` or `src/core/` (verified by `tests/test_architecture_boundary.py`).
 5. Run `python -m pytest -q` and `python -m ruff check src tests` after adding/wiring assets.

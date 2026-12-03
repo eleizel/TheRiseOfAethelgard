@@ -273,3 +273,8 @@ All new sprites **MUST** strictly follow these pixel dimensions (enforced across
 
 - `map_editor.py` stamps NPC/sprite props at their **native image dimensions** without scaling, so exporting sprites at the exact target size guarantees consistent world proportions.
 - For complete art-style rules, color/lighting guidelines, VFX sheets, maps, combat backdrops, and how every asset is loaded in code, see the dedicated **`aethelgard-asset-guide`** skill (`.agents/skills/aethelgard-asset-guide/SKILL.md`).
+
+## Sidequest Expansion (`SQ1–SQ11`)
+- **Wave 2 Companion Chains (`SQ1–SQ4`):** `src/data/story/sidequests_wave2_data.py` (Caelen, Goran, Thaddeus, Zephyr + 5 maps + `GORAN_TREE_NODES`/`ZEPHYR_TREE_NODES`/`THADDEUS_TREE_NODES`).
+- **Living World & Superboss (`SQ5–SQ11`):** `src/data/story/sidequests_world_data.py` (3 elite hunts, 3 hub lore quests, Act V Superboss `echo_of_the_first_star` in `sunken_observatory_entry`/`sunken_observatory_sanctum`, and Epilogue Wave 2 cameos).
+- **Generator:** `.venv\Scripts\python.exe -m src.tools.generate_greybox_assets --sidequest-phase s0|s1|s2`.

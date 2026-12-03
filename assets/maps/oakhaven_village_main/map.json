@@ -820,6 +820,21 @@
         20
       ],
       "sprite": "assets/sprites/npcs/npc_01_herrero.png"
+    },
+    {
+      "id": "sq8_postbox",
+      "prop_type": "prop",
+      "x": 605,
+      "y": 455,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/oakhaven_letter_post.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ]
     }
   ],
   "triggers": [
@@ -895,6 +910,28 @@
       "target_y": 600,
       "required_flag": "oakhaven_north_unlocked",
       "locked_dialogue_id": "oakhaven_north_locked"
+    },
+    {
+      "id": "enter_oakhaven_smuggler_hatch",
+      "trigger_type": "transition",
+      "x": 535,
+      "y": 465,
+      "width": 48,
+      "height": 48,
+      "target_map_id": "smuggler_tunnels_pass",
+      "target_x": 1150,
+      "target_y": 360,
+      "required_flag": "sq1_complete",
+      "locked_dialogue_id": "sq1_oakhaven_hatch_locked"
+    },
+    {
+      "id": "talk_sq8_postbox",
+      "trigger_type": "dialogue",
+      "x": 595,
+      "y": 445,
+      "width": 64,
+      "height": 64,
+      "dialogue_id": "sq8_oakhaven_delivery"
     }
   ]
 }
