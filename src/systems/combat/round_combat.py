@@ -258,57 +258,86 @@ class RoundCombat:
         # 3. Item Action
         if action.action_type == ActionType.ITEM and action.item_id:
             item_def = ITEM_REGISTRY.get(action.item_id)
-            if item_def and item_def.revive:
+            if item_def and item_def.target_all_allies:
+                targets = list(self.living_party)
+            elif item_def and item_def.revive:
                 ko_allies = [c for c in self.party.active_members if not c.is_alive]
-                target = next((c for c in ko_allies if c.id == action.target_id), ko_allies[0] if ko_allies else None)
+                chosen = next((c for c in ko_allies if c.id == action.target_id), ko_allies[0] if ko_allies else None)
+                targets = [chosen] if chosen else []
             else:
-                target = next(
+                chosen = next(
                     (c for c in self.living_party if c.id == action.target_id),
                     self.living_party[0] if self.living_party else None,
                 )
-            if not target or not self.party.remove_item(action.item_id, 1):
+                targets = [chosen] if chosen else []
+
+            if not targets or not self.party.remove_item(action.item_id, 1):
                 return None
 
             item_name = item_def.name if item_def else action.item_id.replace("_", " ").title()
             effects: list[str] = []
-            actual_heal = 0
+            heals: list[int] = []
+            applied_status: str | None = None
 
-            if item_def and item_def.revive and not target.is_alive:
-                revive_hp = max(1, int(target.base_stats.max_hp * 0.4))
-                target.current_hp = revive_hp
-                actual_heal = revive_hp
-                effects.append(f"revived with {revive_hp} HP")
-            elif item_def and item_def.heal_hp > 0:
-                actual_heal = target.heal(item_def.heal_hp)
-                effects.append(f"+{actual_heal} HP")
-            elif not item_def:
-                heal_val = 60 if action.item_id == "healing_poultice" else 30
-                actual_heal = target.heal(heal_val)
-                effects.append(f"+{actual_heal} HP")
+            for t in targets:
+                t_heal = 0
+                if item_def and item_def.revive and not t.is_alive:
+                    ratio = getattr(item_def, "revive_hp_ratio", 0.40)
+                    revive_hp = max(1, int(t.effective_stats.max_hp * ratio))
+                    t.current_hp = revive_hp
+                    t_heal = revive_hp
+                    if f"revived with {revive_hp} HP" not in effects:
+                        effects.append(f"revived with {revive_hp} HP")
+                elif item_def and item_def.heal_hp > 0:
+                    t_heal = t.heal(item_def.heal_hp)
+                    if not item_def.target_all_allies or not effects:
+                        effects.append(f"+{t_heal} HP")
+                elif not item_def:
+                    heal_val = 60 if action.item_id == "healing_poultice" else 30
+                    t_heal = t.heal(heal_val)
+                    effects.append(f"+{t_heal} HP")
 
-            if item_def and item_def.heal_mp > 0:
-                old_mp = target.current_mp
-                target.current_mp = min(target.base_stats.max_mp, target.current_mp + item_def.heal_mp)
-                actual_mp = target.current_mp - old_mp
-                effects.append(f"+{actual_mp} MP")
+                if t_heal > 0:
+                    heals.append(t_heal)
 
-            if item_def and item_def.cleanse_status:
-                before = len(target.statuses)
-                target.statuses = [s for s in target.statuses if s.status not in NEGATIVE_STATUSES]
-                removed = before - len(target.statuses)
-                effects.append("cleansed statuses" if removed > 0 else "no ailments to cleanse")
+                if item_def and item_def.heal_mp > 0:
+                    actual_mp = t.restore_mp(item_def.heal_mp)
+                    if not item_def.target_all_allies or f"+{actual_mp} MP" not in effects:
+                        effects.append(f"+{actual_mp} MP")
+
+                if item_def and item_def.cleanse_status:
+                    before = len(t.statuses)
+                    t.statuses = [s for s in t.statuses if s.status not in NEGATIVE_STATUSES]
+                    removed = before - len(t.statuses)
+                    if removed > 0 and "cleansed statuses" not in effects:
+                        effects.append("cleansed statuses")
+
+                if item_def and item_def.apply_status:
+                    st_type = resolve_status_type(item_def.apply_status)
+                    if st_type is not None:
+                        self._apply_status(
+                            t,
+                            st_type,
+                            duration=item_def.apply_status_duration,
+                            magnitude=item_def.apply_status_magnitude,
+                        )
+                        applied_status = st_type.name
+                        st_label = st_type.name.replace("_", " ").title()
+                        if st_label not in effects:
+                            effects.append(st_label)
 
             self.event_bus.emit_audio(AudioCue.HEAL)
             effect_str = ", ".join(effects) if effects else "used"
+            target_desc = "the party" if (item_def and item_def.target_all_allies) else targets[0].name
             return ActionResult(
                 source_name=source_name,
                 action_name=item_name,
-                target_names=[target.name],
+                target_names=[t.name for t in targets],
                 damage_dealt=[],
-                healing_dealt=[actual_heal] if actual_heal > 0 else [],
+                healing_dealt=heals,
                 is_crit=False,
-                status_applied=None,
-                message=f"{source_name} used {item_name} on {target.name} ({effect_str})!",
+                status_applied=applied_status,
+                message=f"{source_name} used {item_name} on {target_desc} ({effect_str})!",
             )
 
         # 4. Attack or Ability

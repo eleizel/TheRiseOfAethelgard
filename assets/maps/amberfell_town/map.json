@@ -269,6 +269,28 @@
       "width": 80,
       "height": 80,
       "dialogue_id": "sq8_oakhaven_intro"
+    },
+    {
+      "id": "enter_amberfell_armory",
+      "trigger_type": "transition",
+      "x": 360,
+      "y": 275,
+      "width": 72,
+      "height": 35,
+      "target_map_id": "armory_interior_amberfell",
+      "target_x": 320,
+      "target_y": 295
+    },
+    {
+      "id": "enter_amberfell_shop",
+      "trigger_type": "transition",
+      "x": 390,
+      "y": 405,
+      "width": 80,
+      "height": 35,
+      "target_map_id": "shop_interior_amberfell",
+      "target_x": 320,
+      "target_y": 295
     }
   ]
 }

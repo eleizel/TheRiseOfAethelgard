@@ -20,7 +20,12 @@ from src.core.fsm import GameMode
 from src.data.items import ITEM_REGISTRY, ItemType
 from src.frontends.pygame_ce.combat_animator import EnemySpriteManager
 from src.frontends.pygame_ce.music_engine import DynamicMusicEngine
-from src.frontends.pygame_ce.ui_manager import GameUIManager, StatBar, attach_ornate_corners
+from src.frontends.pygame_ce.ui_manager import (
+    GameUIManager,
+    StatBar,
+    attach_ornate_corners,
+    ensure_row_visible,
+)
 
 if TYPE_CHECKING:
     from src.core.session import GameSession
@@ -82,11 +87,22 @@ class MenuView:
         self._roster_detail_char_id: str | None = None
         self._roster_sig: tuple | None = None
         self._skill_node_buttons: list[UIButton] = []
+        self._skill_canvas_img: UIImage | None = None
+        self._skill_header_label: UILabel | None = None
+        self._skill_header_focused: bool = False
+        self._skill_rows: list[list[str]] = []
+        self._skill_node_rects: dict[str, pygame.Rect] = {}
         self._skill_desc_box: UITextBox | None = None
         self._skill_sig: tuple | None = None
         self._inv_buttons: list[tuple[UIButton, str]] = []
+        self._inv_scroll: UIScrollingContainer | None = None
+        self._inv_scroll_y: float = 0.0
         self._inv_desc_box: UITextBox | None = None
         self._inv_sig: tuple | None = None
+        self._quest_scroll: UIScrollingContainer | None = None
+        self._quest_scroll_y: float = 0.0
+        self._equip_picker_scroll: UIScrollingContainer | None = None
+        self._equip_picker_scroll_y: float = 0.0
         self._equip_cards: list[tuple[UIPanel, UILabel, str]] = []
         self._equip_sig: tuple | None = None
         self._save_buttons: list[tuple[UIButton, str]] = []
@@ -125,11 +141,19 @@ class MenuView:
         self._roster_detail_char_id = None
         self._roster_sig = None
         self._skill_node_buttons.clear()
+        self._skill_canvas_img = None
+        self._skill_header_label = None
+        self._skill_header_focused = False
+        self._skill_rows.clear()
+        self._skill_node_rects.clear()
         self._skill_desc_box = None
         self._skill_sig = None
         self._inv_buttons.clear()
+        self._inv_scroll = None
         self._inv_desc_box = None
         self._inv_sig = None
+        self._quest_scroll = None
+        self._equip_picker_scroll = None
         self._equip_cards.clear()
         self._equip_sig = None
         self._save_buttons.clear()
@@ -192,6 +216,9 @@ class MenuView:
         self.item_index = 0
         self.node_index = 0
         self.slot_index = 0
+        self._inv_scroll_y = 0.0
+        self._quest_scroll_y = 0.0
+        self._equip_picker_scroll_y = 0.0
         self.equipment_picking = False
         self.inventory_target_picker = False
         self.roster_reordering = False
@@ -242,6 +269,26 @@ class MenuView:
             item_id, _qty = items[self.item_index]
             item_def = ITEM_REGISTRY.get(item_id)
             if item_def:
+                if item_def.item_type == ItemType.MATERIAL:
+                    self.status_message = "Materials have no field effect — sell them at any shop for gold."
+                    return
+                if (
+                    item_def.item_type == ItemType.CONSUMABLE
+                    and item_def.apply_status
+                    and item_def.heal_hp == 0
+                    and item_def.heal_mp == 0
+                    and not item_def.cleanse_status
+                    and not item_def.revive
+                ):
+                    self.status_message = f"{item_def.name} can only be used in combat."
+                    return
+                if item_def.item_type == ItemType.CONSUMABLE and item_def.target_all_allies:
+                    living = [m for m in self.session.party.active_members if m.is_alive]
+                    if living:
+                        total_healed = sum(m.heal(item_def.heal_hp) for m in living)
+                        self.session.party.remove_item(item_id, 1)
+                        self.status_message = f"Used {item_def.name} on the party (+{total_healed} total HP)!"
+                    return
                 self.inventory_target_picker = True
                 self.target_char_index = self.char_index
 
@@ -270,14 +317,23 @@ class MenuView:
                 return
 
             if item_def.item_type == ItemType.CONSUMABLE:
-                if item_def.heal_hp > 0:
+                parts: list[str] = []
+                if item_def.revive and not target.is_alive:
+                    revive_hp = max(1, int(target.effective_stats.max_hp * item_def.revive_hp_ratio))
+                    target.current_hp = revive_hp
+                    parts.append(f"revived with {revive_hp} HP")
+                elif item_def.heal_hp > 0:
                     healed = target.heal(item_def.heal_hp)
-                    self.session.party.remove_item(item_id, 1)
-                    self.status_message = f"Used {item_def.name} on {target.name} (+{healed} HP)!"
-                elif item_def.heal_mp > 0:
+                    parts.append(f"+{healed} HP")
+                if item_def.heal_mp > 0:
                     restored = target.restore_mp(item_def.heal_mp)
-                    self.session.party.remove_item(item_id, 1)
-                    self.status_message = f"Used {item_def.name} on {target.name} (+{restored} MP)!"
+                    parts.append(f"+{restored} MP")
+                if item_def.cleanse_status:
+                    target.clear_negative_statuses()
+                    parts.append("cleansed")
+                self.session.party.remove_item(item_id, 1)
+                effect_str = ", ".join(parts) if parts else "used"
+                self.status_message = f"Used {item_def.name} on {target.name} ({effect_str})!"
             elif item_def.item_type == ItemType.WEAPON:
                 old = target.equipment.weapon
                 if old:
@@ -387,25 +443,74 @@ class MenuView:
         members = self.session.party.active_members
         if not members:
             return
-        if event.key in (pygame.K_LEFT, pygame.K_a):
-            self.char_index = (self.char_index - 1) % len(members)
-            self.node_index = 0
-        elif event.key in (pygame.K_RIGHT, pygame.K_d):
-            self.char_index = (self.char_index + 1) % len(members)
-            self.node_index = 0
 
-        char = members[self.char_index]
+        # Direct character switching via Tab or 1-4
+        if event.key == pygame.K_TAB:
+            mods = pygame.key.get_mods()
+            step = -1 if (mods & pygame.KMOD_SHIFT) else 1
+            self.char_index = (self.char_index + step) % len(members)
+            self.node_index = 0
+            self._skill_header_focused = False
+            return
+        for num_idx, key_code in enumerate((pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4)):
+            if event.key == key_code and num_idx < len(members):
+                self.char_index = num_idx
+                self.node_index = 0
+                self._skill_header_focused = False
+                return
+
+        char = members[min(self.char_index, len(members) - 1)]
         tree = self.session.skill_trees.get(char.id)
-        if not tree:
+        if not tree or not tree.nodes:
             return
         node_ids = list(tree.nodes.keys())
-        if not node_ids:
+        self.node_index = min(self.node_index, len(node_ids) - 1)
+
+        if self._skill_header_focused:
+            if event.key in (pygame.K_LEFT, pygame.K_a):
+                self.char_index = (self.char_index - 1) % len(members)
+                self.node_index = 0
+                return
+            if event.key in (pygame.K_RIGHT, pygame.K_d):
+                self.char_index = (self.char_index + 1) % len(members)
+                self.node_index = 0
+                return
+            if event.key in (pygame.K_DOWN, pygame.K_s, pygame.K_RETURN, pygame.K_SPACE):
+                self._skill_header_focused = False
+                return
             return
 
-        if event.key in (pygame.K_UP, pygame.K_w):
-            self.node_index = (self.node_index - 1) % len(node_ids)
+        rows = self._compute_skill_tree_rows(tree)
+        cur_id = node_ids[self.node_index]
+        cur_row, cur_col = 0, 0
+        for r_i, r_nodes in enumerate(rows):
+            if cur_id in r_nodes:
+                cur_row = r_i
+                cur_col = r_nodes.index(cur_id)
+                break
+
+        if event.key in (pygame.K_LEFT, pygame.K_a):
+            row_nodes = rows[cur_row]
+            target_id = row_nodes[(cur_col - 1) % len(row_nodes)]
+            self.node_index = node_ids.index(target_id)
+        elif event.key in (pygame.K_RIGHT, pygame.K_d):
+            row_nodes = rows[cur_row]
+            target_id = row_nodes[(cur_col + 1) % len(row_nodes)]
+            self.node_index = node_ids.index(target_id)
+        elif event.key in (pygame.K_UP, pygame.K_w):
+            if cur_row == 0:
+                self._skill_header_focused = True
+            else:
+                target_row = rows[cur_row - 1]
+                frac = (cur_col + 0.5) / max(1, len(rows[cur_row]))
+                t_col = min(len(target_row) - 1, max(0, int(frac * len(target_row))))
+                self.node_index = node_ids.index(target_row[t_col])
         elif event.key in (pygame.K_DOWN, pygame.K_s):
-            self.node_index = (self.node_index + 1) % len(node_ids)
+            if cur_row < len(rows) - 1:
+                target_row = rows[cur_row + 1]
+                frac = (cur_col + 0.5) / max(1, len(rows[cur_row]))
+                t_col = min(len(target_row) - 1, max(0, int(frac * len(target_row))))
+                self.node_index = node_ids.index(target_row[t_col])
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
             node_id = node_ids[self.node_index]
             can, reason = tree.can_unlock(node_id, char.skill_points)
@@ -558,7 +663,7 @@ class MenuView:
             c = members[c_idx]
             tr = self.session.skill_trees.get(c.id)
             s_sig = (c.id, tuple(sorted(tr.unlocked_nodes)) if tr else (), c.skill_points)
-            if s_sig == self._skill_sig and self._skill_node_buttons:
+            if s_sig == self._skill_sig and self._skill_canvas_img is not None:
                 self._update_skill_tree_in_place()
                 return
 
@@ -608,11 +713,19 @@ class MenuView:
         self._roster_detail_char_id = None
         self._roster_sig = None
         self._skill_node_buttons.clear()
+        self._skill_canvas_img = None
+        self._skill_header_label = None
+        self._skill_header_focused = False
+        self._skill_rows.clear()
+        self._skill_node_rects.clear()
         self._skill_desc_box = None
         self._skill_sig = None
         self._inv_buttons.clear()
+        self._inv_scroll = None
         self._inv_desc_box = None
         self._inv_sig = None
+        self._quest_scroll = None
+        self._equip_picker_scroll = None
         self._equip_cards.clear()
         self._equip_sig = None
         self._save_buttons.clear()
@@ -809,11 +922,15 @@ class MenuView:
             return
 
         self.quest_index = min(self.quest_index, len(entries) - 1)
+        scroll_rect = r(18, 22, 530, 470)
         scroll = UIScrollingContainer(
-            relative_rect=r(18, 22, 530, 470),
+            relative_rect=scroll_rect,
             manager=mgr,
             container=left_panel,
         )
+        self._quest_scroll = scroll
+        total_h = r(0, 0, 1, max(466, len(entries) * 54 + 16)).height
+        scroll.set_scrollable_area_dimensions((max(100, scroll_rect.width - 28), total_h))
 
         for idx, (qid, is_done) in enumerate(entries):
             defn = qm.registry.get(qid)
@@ -835,6 +952,11 @@ class MenuView:
                 container=scroll,
                 object_id=ObjectID(class_id="@rpg_button_selected" if is_sel else "@rpg_button"),
             )
+
+        q_rect = r(8, 8 + self.quest_index * 54, 492, 46)
+        self._quest_scroll_y = ensure_row_visible(
+            scroll, float(q_rect.top), float(q_rect.bottom + 8), prev_scroll_y=self._quest_scroll_y
+        )
 
         sel_qid, sel_done = entries[self.quest_index]
         defn = qm.registry.get(sel_qid)
@@ -944,13 +1066,16 @@ class MenuView:
             return
 
         self.item_index = min(self.item_index, len(items) - 1)
+        scroll_rect = r(28, 28, 544, 456)
         scroll = UIScrollingContainer(
-            relative_rect=r(28, 28, 544, 456),
+            relative_rect=scroll_rect,
             manager=mgr,
             container=left_panel,
         )
+        self._inv_scroll = scroll
         row_h = 46
-        scroll.set_scrollable_area_dimensions((516, max(452, len(items) * row_h + 10)))
+        total_h = r(0, 0, 1, max(452, len(items) * row_h + 10)).height
+        scroll.set_scrollable_area_dimensions((max(100, scroll_rect.width - 28), total_h))
 
         for idx, (it_id, qty) in enumerate(items):
             is_sel = idx == self.item_index
@@ -969,6 +1094,11 @@ class MenuView:
             )
             self._inv_buttons.append((btn, base_text))
 
+        inv_rect = r(4, 4 + self.item_index * row_h, 508, 40)
+        self._inv_scroll_y = ensure_row_visible(
+            scroll, float(inv_rect.top), float(inv_rect.bottom + 8), prev_scroll_y=self._inv_scroll_y
+        )
+
         sel_id, _ = items[self.item_index]
         self._inv_desc_box = UITextBox(
             html_text=self._format_item_info_html(sel_id),
@@ -983,11 +1113,15 @@ class MenuView:
         it_def = ITEM_REGISTRY.get(item_id)
         if not it_def:
             return ""
-        action_hint = (
-            "Press [ENTER] to Use on Companion"
-            if it_def.item_type == ItemType.CONSUMABLE
-            else "Press [ENTER] to Equip on Companion"
-        )
+        if it_def.item_type == ItemType.MATERIAL:
+            action_hint = f"Junk / Material — Sell at any shop for {it_def.value} G."
+        elif it_def.item_type == ItemType.CONSUMABLE:
+            if it_def.apply_status and it_def.heal_hp == 0 and it_def.heal_mp == 0 and not it_def.cleanse_status:
+                action_hint = "Combat Tonic — Use during battle."
+            else:
+                action_hint = "Press [ENTER] to Use on Companion"
+        else:
+            action_hint = "Press [ENTER] to Equip on Companion"
         bonuses: list[str] = []
         sb = it_def.stat_bonus
         if sb:
@@ -1026,6 +1160,15 @@ class MenuView:
                 btn.change_object_id(ObjectID(class_id=want_cls))
                 prefix = "> " if is_sel else "  "
                 btn.set_text(f"{prefix}{base_text}")
+        if self._inv_scroll is not None:
+            r = self.ui_manager.rect
+            inv_rect = r(4, 4 + self.item_index * 46, 508, 40)
+            self._inv_scroll_y = ensure_row_visible(
+                self._inv_scroll,
+                float(inv_rect.top),
+                float(inv_rect.bottom + 8),
+                prev_scroll_y=self._inv_scroll_y,
+            )
         if self._inv_desc_box is not None:
             sel_id, _ = items[self.item_index]
             self._inv_desc_box.set_text(self._format_item_info_html(sel_id))
@@ -1142,6 +1285,227 @@ class MenuView:
                 prefix = "> " if is_sel else ""
                 slot_lbl.set_text(f"{prefix}{slot_name}")
 
+    @staticmethod
+    def _compute_skill_tree_rows(tree) -> list[list[str]]:
+        node_ids = list(tree.nodes.keys())
+        tiers = sorted({tree.nodes[nid].tier for nid in node_ids})
+        col_pos: dict[str, float] = {}
+        rows: list[list[str]] = []
+        for t_idx, t_val in enumerate(tiers):
+            row_nodes = [nid for nid in node_ids if tree.nodes[nid].tier == t_val]
+            if t_idx > 0:
+                def _prereq_pos(nid: str) -> float:
+                    pres = [col_pos[p] for p in tree.nodes[nid].prerequisites if p in col_pos]
+                    return sum(pres) / len(pres) if pres else 0.5
+
+                row_nodes.sort(key=_prereq_pos)
+            rows.append(row_nodes)
+            for c_idx, nid in enumerate(row_nodes):
+                col_pos[nid] = (c_idx + 0.5) / max(1, len(row_nodes))
+        return rows
+
+    def _skill_header_text(self, members, active_idx: int) -> str:
+        pills: list[str] = []
+        for idx, m in enumerate(members):
+            if idx == active_idx:
+                pills.append(f"[{idx + 1}] > {m.name} ({m.skill_points} SP) <")
+            else:
+                pills.append(f"[{idx + 1}] {m.name}")
+        focus_tag = "  [A/D Switch | S Tree]" if self._skill_header_focused else "  [Tab / 1-4 Switch]"
+        return "   ".join(pills) + focus_tag
+
+    def _format_skill_inspector_html(self, tree, char, node_id: str) -> str:
+        from src.data.abilities import ABILITY_REGISTRY
+
+        node = tree.nodes[node_id]
+        can_unlock, reason = tree.can_unlock(node_id, char.skill_points)
+        if node_id in tree.unlocked_nodes:
+            status_html = "<font color='#78E68C'><b>Status: UNLOCKED</b></font>"
+        elif can_unlock:
+            status_html = "<font color='#FFE078'><b>Status: READY TO UNLOCK [ENTER]</b></font>"
+        else:
+            status_html = f"<font color='#EB7878'><b>Status: {html.escape(reason)}</b></font>"
+
+        extra_html = ""
+        if node.node_type.name == "ABILITY" and node.unlocked_ability_id:
+            ab = ABILITY_REGISTRY.get(node.unlocked_ability_id)
+            if ab:
+                extra_html = (
+                    f"<br><font color='#8CD8FF'>MP: {ab.mp_cost}  •  Power: {ab.power}  •  "
+                    f"{html.escape(ab.element.name.title())} ({html.escape(ab.scope.name.replace('_', ' ').title())})</font>"
+                )
+        elif node.node_type.name == "STAT_BOOST" and node.stat_boost:
+            sb = node.stat_boost
+            parts = []
+            for attr, lbl in (
+                ("max_hp", "HP"), ("max_mp", "MP"), ("attack", "ATK"),
+                ("defense", "DEF"), ("magic_attack", "MAG"), ("magic_defense", "MDEF"), ("speed", "SPD"),
+            ):
+                val = getattr(sb, attr, 0)
+                if val:
+                    parts.append(f"+{val} {lbl}")
+            if sb.crit_chance:
+                parts.append(f"+{int(round(sb.crit_chance * 100))}% CRIT")
+            if parts:
+                extra_html = f"<br><font color='#8CD8FF'>Stat Bonus: {', '.join(parts)}</font>"
+
+        prereq_html = ""
+        if node.prerequisites:
+            p_lines = []
+            for pid in node.prerequisites:
+                pnode = tree.nodes.get(pid)
+                pname = pnode.name if pnode else pid
+                done = pid in tree.unlocked_nodes
+                col = "#78E68C" if done else "#EB7878"
+                mark = "[OK]" if done else "[X]"
+                p_lines.append(f"<font color='{col}'>{mark} {html.escape(pname)}</font>")
+            prereq_html = "<br><br><b>Prerequisites:</b><br>" + "<br>".join(p_lines)
+
+        return (
+            f"<b><font color='#FFE078' size=5>{html.escape(node.name)}</font></b><br>"
+            f"<font color='#A6B0C8'>Type: {html.escape(node.node_type.name.replace('_', ' ').title())}  •  "
+            f"Tier {node.tier}  •  Cost: {node.cost_sp} SP</font>"
+            f"{extra_html}<br><br>"
+            f"{html.escape(node.description)}"
+            f"{prereq_html}<br><br>"
+            f"{status_html}"
+        )
+
+    def _render_skill_tree_surface(self, tree, char, width: int, height: int) -> pygame.Surface:
+        from src.frontends.pygame_ce.font_utils import get_font
+
+        surf = pygame.Surface((max(64, width), max(64, height)), pygame.SRCALPHA)
+        surf.fill((14, 18, 30, 255))
+
+        rows = self._compute_skill_tree_rows(tree)
+        self._skill_rows = rows
+        self._skill_node_rects.clear()
+        if not rows:
+            return surf
+
+        node_ids = list(tree.nodes.keys())
+        sel_id = node_ids[min(self.node_index, len(node_ids) - 1)]
+
+        num_rows = len(rows)
+        left_margin = 44
+        right_margin = 16
+        top_margin = 14
+        bottom_margin = 14
+        usable_w = max(200, width - left_margin - right_margin)
+        usable_h = max(120, height - top_margin - bottom_margin)
+        row_step = usable_h / num_rows
+        card_h = min(92, max(64, int(row_step * 0.68)))
+
+        font_tag = get_font(max(11, int(height * 0.026)), bold=True)
+        font_name = get_font(max(13, int(height * 0.032)), bold=True)
+        font_tier = get_font(max(12, int(height * 0.028)), bold=True)
+
+        centers: dict[str, tuple[int, int]] = {}
+        for r_idx, r_nodes in enumerate(rows):
+            cy = int(top_margin + (r_idx + 0.5) * row_step)
+            tier_num = tree.nodes[r_nodes[0]].tier
+            if r_idx > 0:
+                div_y = int(top_margin + r_idx * row_step)
+                pygame.draw.line(surf, (38, 46, 72), (10, div_y), (width - 10, div_y), 1)
+            t_lbl = font_tier.render(f"T{tier_num}", True, (130, 145, 185))
+            surf.blit(t_lbl, (10, cy - t_lbl.get_height() // 2))
+
+            cols = len(r_nodes)
+            gap = 14
+            card_w = min(180, max(96, (usable_w - (cols - 1) * gap) // max(1, cols)))
+            total_row_w = cols * card_w + (cols - 1) * gap
+            start_x = left_margin + (usable_w - total_row_w) // 2
+            for c_idx, nid in enumerate(r_nodes):
+                x = start_x + c_idx * (card_w + gap)
+                y = cy - card_h // 2
+                rect = pygame.Rect(x, y, card_w, card_h)
+                self._skill_node_rects[nid] = rect
+                centers[nid] = (rect.centerx, rect.centery)
+
+        # Draw orthogonal/elbow connectors in gutters behind cards
+        for nid in node_ids:
+            node = tree.nodes[nid]
+            r2 = self._skill_node_rects.get(nid)
+            if r2 is None:
+                continue
+            for pre_id in node.prerequisites:
+                r1 = self._skill_node_rects.get(pre_id)
+                if r1 is None:
+                    continue
+                if nid in tree.unlocked_nodes and pre_id in tree.unlocked_nodes:
+                    col, lw = (230, 184, 76), 3
+                elif pre_id in tree.unlocked_nodes:
+                    col, lw = (92, 185, 245), 3
+                else:
+                    col, lw = (62, 74, 105), 2
+                p1 = (r1.centerx, r1.bottom)
+                p2 = (r2.centerx, r2.top)
+                mid_y = (p1[1] + p2[1]) // 2
+                pygame.draw.lines(surf, col, False, [p1, (p1[0], mid_y), (p2[0], mid_y), p2], lw)
+                pygame.draw.circle(surf, col, p1, 3)
+                pygame.draw.circle(surf, col, p2, 3)
+
+        # Draw node cards
+        for nid in node_ids:
+            node = tree.nodes[nid]
+            rect = self._skill_node_rects[nid]
+            is_sel = (nid == sel_id) and not self._skill_header_focused
+            is_unlocked = nid in tree.unlocked_nodes
+            can_unlock, _ = tree.can_unlock(nid, char.skill_points)
+
+            if is_unlocked:
+                bg = (46, 38, 22)
+                border = (230, 184, 76)
+                status_txt, status_col = "UNLOCKED", (120, 230, 140)
+            elif can_unlock:
+                bg = (22, 42, 68)
+                border = (92, 196, 255)
+                status_txt, status_col = "READY", (255, 224, 120)
+            else:
+                bg = (20, 24, 38)
+                border = (59, 67, 92)
+                status_txt, status_col = "LOCKED", (130, 140, 168)
+
+            pygame.draw.rect(surf, bg, rect, border_radius=8)
+            pygame.draw.rect(surf, (255, 230, 128) if is_sel else border, rect, 3 if is_sel else 2, border_radius=8)
+
+            # Top row: type + SP cost
+            type_tag = "SKILL" if node.node_type.name == "ABILITY" else "STAT"
+            t_surf = font_tag.render(type_tag, True, (166, 176, 200))
+            sp_surf = font_tag.render(f"{node.cost_sp} SP", True, (255, 224, 120))
+            surf.blit(t_surf, (rect.x + 8, rect.y + 6))
+            surf.blit(sp_surf, (rect.right - sp_surf.get_width() - 8, rect.y + 6))
+
+            # Center: 1-2 line wrapped name
+            words = node.name.split()
+            lines: list[str] = []
+            cur = ""
+            max_tw = rect.width - 14
+            for w in words:
+                test = f"{cur} {w}".strip()
+                if font_name.size(test)[0] <= max_tw:
+                    cur = test
+                else:
+                    if cur:
+                        lines.append(cur)
+                    cur = w
+            if cur:
+                lines.append(cur)
+            lines = lines[:2]
+            line_h = font_name.get_height()
+            total_th = len(lines) * line_h
+            ty = rect.y + 24 + max(0, (rect.height - 44 - total_th) // 2)
+            for ln in lines:
+                ln_surf = font_name.render(ln, True, (242, 238, 228) if (is_unlocked or can_unlock or is_sel) else (165, 174, 198))
+                surf.blit(ln_surf, (rect.centerx - ln_surf.get_width() // 2, ty))
+                ty += line_h
+
+            # Bottom status
+            st_surf = font_tag.render(status_txt, True, status_col)
+            surf.blit(st_surf, (rect.centerx - st_surf.get_width() // 2, rect.bottom - st_surf.get_height() - 6))
+
+        return surf
+
     def _build_skill_tree_tab(self, mgr, r) -> None:
         members = self.session.party.active_members
         if not members:
@@ -1150,16 +1514,16 @@ class MenuView:
         char = members[self.char_index]
         tree = self.session.skill_trees.get(char.id)
 
-        UILabel(
-            relative_rect=r(28, 120, 1224, 34),
-            text=f"<  {char.name}'s Talent Tree (Available SP: {char.skill_points})  >   [Left/Right to Switch]",
+        self._skill_header_label = UILabel(
+            relative_rect=r(28, 116, 1224, 34),
+            text=self._skill_header_text(members, self.char_index),
             manager=mgr,
             container=self._tab_container,
-            object_id=ObjectID(class_id="@sub_header_label"),
+            object_id=ObjectID(class_id="@header_label" if self._skill_header_focused else "@sub_header_label"),
         )
 
         left_panel = UIPanel(
-            relative_rect=r(28, 160, 600, 478),
+            relative_rect=r(28, 156, 832, 482),
             starting_height=2,
             manager=mgr,
             container=self._tab_container,
@@ -1167,7 +1531,7 @@ class MenuView:
         )
         attach_ornate_corners(left_panel, self.ui_manager)
         right_panel = UIPanel(
-            relative_rect=r(648, 160, 604, 478),
+            relative_rect=r(874, 156, 378, 482),
             starting_height=2,
             manager=mgr,
             container=self._tab_container,
@@ -1180,106 +1544,22 @@ class MenuView:
 
         node_ids = list(tree.nodes.keys())
         self.node_index = min(self.node_index, len(node_ids) - 1)
-
-        # Build 2D tree graph layout grouped by tier (aligned by prereq x to avoid crossed lines)
-        gx, gy, gw, gh = 24, 26, 544, 418
-        tiers = sorted({tree.nodes[nid].tier for nid in node_ids})
-        num_tiers = max(1, len(tiers))
-        tier_rows: dict[int, list[str]] = {}
-        centers: dict[str, tuple[int, int]] = {}
-        for t_idx, t_val in enumerate(tiers):
-            row_nodes = [nid for nid in node_ids if tree.nodes[nid].tier == t_val]
-            if t_idx > 0:
-                def _prereq_x(nid: str) -> float:
-                    pres = [centers[p][0] for p in tree.nodes[nid].prerequisites if p in centers]
-                    return sum(pres) / len(pres) if pres else float(gw / 2)
-
-                row_nodes.sort(key=_prereq_x)
-            tier_rows[t_val] = row_nodes
-            cy = int(gh * (t_idx + 0.5) / num_tiers)
-            for c_idx, nid in enumerate(row_nodes):
-                cx = int(gw * (c_idx + 0.5) / max(1, len(row_nodes)))
-                centers[nid] = (cx, cy)
-
-        # Render branch connection lines behind node buttons
-        graph_rect = r(gx, gy, gw, gh)
-        line_surf = pygame.Surface((graph_rect.width, graph_rect.height), pygame.SRCALPHA)
-        sx = graph_rect.width / gw
-        sy = graph_rect.height / gh
-        for nid in node_ids:
-            node = tree.nodes[nid]
-            x2, y2 = centers[nid]
-            p2 = (int(x2 * sx), int(y2 * sy))
-            for pre_id in node.prerequisites:
-                if pre_id not in centers:
-                    continue
-                x1, y1 = centers[pre_id]
-                p1 = (int(x1 * sx), int(y1 * sy))
-                if nid in tree.unlocked_nodes and pre_id in tree.unlocked_nodes:
-                    col, w = (230, 184, 76), 3
-                elif pre_id in tree.unlocked_nodes:
-                    col, w = (110, 175, 240), 3
-                else:
-                    col, w = (65, 78, 110), 2
-                pygame.draw.line(line_surf, col, p1, p2, w)
-                pygame.draw.circle(line_surf, col, p1, 4)
-                pygame.draw.circle(line_surf, col, p2, 4)
-
-        UIImage(
-            relative_rect=graph_rect,
-            image_surface=line_surf,
-            manager=mgr,
-            container=left_panel,
-            starting_height=1,
-        )
-
-        # Render interactive node buttons at each tree coordinate
         self._skill_node_buttons.clear()
         self._skill_sig = (char.id, tuple(sorted(tree.unlocked_nodes)), char.skill_points)
-        for idx, n_id in enumerate(node_ids):
-            node = tree.nodes[n_id]
-            cx, cy = centers[n_id]
-            row_count = len(tier_rows[node.tier])
-            btn_w = 248 if row_count >= 2 else 290
-            btn_h = 54
-            bx = gx + cx - btn_w // 2
-            by = gy + cy - btn_h // 2
 
-            is_sel = idx == self.node_index
-            is_unlocked = n_id in tree.unlocked_nodes
-            can_unlock, _ = tree.can_unlock(n_id, char.skill_points)
-            badge = "[OK]" if is_unlocked else ("[*]" if can_unlock else "[ ]")
-            btn = UIButton(
-                relative_rect=r(bx, by, btn_w, btn_h),
-                text=f"{badge} {node.name} ({node.cost_sp} SP)",
-                manager=mgr,
-                container=left_panel,
-                starting_height=3,
-                object_id=ObjectID(
-                    class_id="@rpg_button_selected" if is_sel else "@rpg_button"
-                ),
-            )
-            self._skill_node_buttons.append(btn)
+        canvas_rect = r(18, 18, 796, 446)
+        tree_surf = self._render_skill_tree_surface(tree, char, canvas_rect.width, canvas_rect.height)
+        self._skill_canvas_img = UIImage(
+            relative_rect=canvas_rect,
+            image_surface=tree_surf,
+            manager=mgr,
+            container=left_panel,
+        )
 
         sel_id = node_ids[self.node_index]
-        node = tree.nodes[sel_id]
-        can_unlock, reason = tree.can_unlock(sel_id, char.skill_points)
-        if sel_id in tree.unlocked_nodes:
-            status_html = "<font color='#78E68C'><b>Status: UNLOCKED</b></font>"
-        elif can_unlock:
-            status_html = "<font color='#FFE078'><b>Status: READY TO UNLOCK (Press [ENTER])</b></font>"
-        else:
-            status_html = f"<font color='#EB7878'><b>Status: {html.escape(reason)}</b></font>"
-
-        desc_html = (
-            f"<b><font color='#FFE078' size=5>{html.escape(node.name)}</font></b><br>"
-            f"<font color='#A6B0C8'>Type: {html.escape(node.node_type.name)} (Tier {node.tier})</font><br><br>"
-            f"{html.escape(node.description)}<br><br>"
-            f"{status_html}"
-        )
         self._skill_desc_box = UITextBox(
-            html_text=desc_html,
-            relative_rect=r(32, 32, 540, 414),
+            html_text=self._format_skill_inspector_html(tree, char, sel_id),
+            relative_rect=r(22, 22, 334, 438),
             manager=mgr,
             container=right_panel,
             object_id=ObjectID(class_id="@rpg_textbox_clean"),
@@ -1289,34 +1569,27 @@ class MenuView:
         members = self.session.party.active_members
         if not members:
             return
-        char = members[min(self.char_index, len(members) - 1)]
+        c_idx = min(self.char_index, len(members) - 1)
+        char = members[c_idx]
         tree = self.session.skill_trees.get(char.id)
         if not tree or not tree.nodes:
             return
         node_ids = list(tree.nodes.keys())
         self.node_index = min(self.node_index, len(node_ids) - 1)
-        for idx, btn in enumerate(self._skill_node_buttons):
-            want_cls = "@rpg_button_selected" if idx == self.node_index else "@rpg_button"
-            if (btn.class_ids or [None])[-1] != want_cls:
-                btn.change_object_id(ObjectID(class_id=want_cls))
+
+        if self._skill_header_label is not None:
+            self._skill_header_label.set_text(self._skill_header_text(members, c_idx))
+            want_hdr = "@header_label" if self._skill_header_focused else "@sub_header_label"
+            if (self._skill_header_label.class_ids or [None])[-1] != want_hdr:
+                self._skill_header_label.change_object_id(ObjectID(class_id=want_hdr))
+
+        if self._skill_canvas_img is not None:
+            w, h = self._skill_canvas_img.rect.size
+            self._skill_canvas_img.set_image(self._render_skill_tree_surface(tree, char, w, h))
 
         if self._skill_desc_box is not None:
             sel_id = node_ids[self.node_index]
-            node = tree.nodes[sel_id]
-            can_unlock, reason = tree.can_unlock(sel_id, char.skill_points)
-            if sel_id in tree.unlocked_nodes:
-                status_html = "<font color='#78E68C'><b>Status: UNLOCKED</b></font>"
-            elif can_unlock:
-                status_html = "<font color='#FFE078'><b>Status: READY TO UNLOCK (Press [ENTER])</b></font>"
-            else:
-                status_html = f"<font color='#EB7878'><b>Status: {html.escape(reason)}</b></font>"
-            desc_html = (
-                f"<b><font color='#FFE078' size=5>{html.escape(node.name)}</font></b><br>"
-                f"<font color='#A6B0C8'>Type: {html.escape(node.node_type.name)} (Tier {node.tier})</font><br><br>"
-                f"{html.escape(node.description)}<br><br>"
-                f"{status_html}"
-            )
-            self._skill_desc_box.set_text(desc_html)
+            self._skill_desc_box.set_text(self._format_skill_inspector_html(tree, char, sel_id))
 
     def _build_save_tab(self, mgr, r) -> None:
         slots_box = UIPanel(
@@ -1445,12 +1718,15 @@ class MenuView:
             container=self._modal_panel,
             object_id=ObjectID(class_id="@sub_header_label"),
         )
+        scroll_rect = r(20, 60, 600, modal_h - 104)
         scroll = UIScrollingContainer(
-            relative_rect=r(20, 60, 600, modal_h - 104),
+            relative_rect=scroll_rect,
             manager=mgr,
             container=self._modal_panel,
         )
-        scroll.set_scrollable_area_dimensions((570, max(100, len(options) * 52)))
+        self._equip_picker_scroll = scroll
+        total_h = r(0, 0, 1, max(100, len(options) * 52)).height
+        scroll.set_scrollable_area_dimensions((max(100, scroll_rect.width - 30), total_h))
 
         for idx, opt_id in enumerate(options):
             is_sel = idx == self.equip_picker_index
@@ -1469,6 +1745,10 @@ class MenuView:
                     class_id="@rpg_button_selected" if is_sel else "@rpg_button"
                 ),
             )
+        eq_rect = r(4, self.equip_picker_index * 52, 562, 44)
+        self._equip_picker_scroll_y = ensure_row_visible(
+            scroll, float(eq_rect.top), float(eq_rect.bottom + 8), prev_scroll_y=self._equip_picker_scroll_y
+        )
         UILabel(
             relative_rect=r(24, modal_h - 36, 592, 24),
             text="[ENTER] Equip / Replace   [ESC] Cancel",

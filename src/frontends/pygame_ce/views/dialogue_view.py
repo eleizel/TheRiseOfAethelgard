@@ -714,6 +714,10 @@ class DialogueView:
                 char.skill_points += 2
         elif trigger in ("OPEN_PARTY_COMPOSITION", "open_party_management"):
             self.session.transition_to(GameMode.PARTY)
+        elif trigger.startswith("OPEN_SHOP:"):
+            shop_id = trigger.split(":", 1)[1].strip()
+            self.session.pending_shop_id = shop_id
+            self.session.transition_to(GameMode.SHOP)
         elif trigger == "open_inn_rest":
             if self.session.rest_at_inn(50):
                 self._rest_fade_timer = self._rest_fade_duration

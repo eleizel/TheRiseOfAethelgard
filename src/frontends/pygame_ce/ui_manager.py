@@ -91,6 +91,38 @@ def set_button_selected(
     button.change_object_id(ObjectID(class_id=target_class))
 
 
+def ensure_row_visible(
+    scroll: pygame_gui.elements.UIScrollingContainer,
+    row_top: float,
+    row_bottom: float,
+    prev_scroll_y: float | None = None,
+) -> float:
+    """Scroll a UIScrollingContainer so [row_top, row_bottom] is visible. Returns new scroll Y."""
+    vb = getattr(scroll, "vert_scroll_bar", None)
+    sc = getattr(scroll, "scrollable_container", None)
+    if vb is None or sc is None:
+        return 0.0
+    content_h = float(sc.relative_rect.height)
+    view_h = float(scroll.rect.height)
+    if content_h <= view_h or view_h <= 0:
+        return 0.0
+
+    max_scroll = max(0.0, content_h - view_h)
+    cur_y = float(prev_scroll_y) if prev_scroll_y is not None else float(-sc.relative_rect.y)
+    cur_y = max(0.0, min(max_scroll, cur_y))
+
+    if row_top < cur_y:
+        cur_y = max(0.0, row_top)
+    elif row_bottom > cur_y + view_h:
+        cur_y = min(max_scroll, row_bottom - view_h)
+
+    max_pct = max(0.0, 1.0 - float(getattr(vb, "visible_percentage", 0.0)))
+    pct = max(0.0, min(max_pct, cur_y / content_h))
+    vb.set_scroll_from_start_percentage(pct)
+    scroll.update(0.0)
+    return cur_y
+
+
 _CORNER_BASE_CACHE: dict[str, pygame.Surface] = {}
 _CORNER_SCALED_CACHE: dict[tuple[str, int, int], pygame.Surface] = {}
 _CORNER_NAMES = ("top_left", "top_right", "bottom_left", "bottom_right")

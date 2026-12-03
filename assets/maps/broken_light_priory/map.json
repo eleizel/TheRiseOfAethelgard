@@ -171,6 +171,28 @@
       "width": 80,
       "height": 80,
       "dialogue_id": "sq9_psalter_intro"
+    },
+    {
+      "id": "enter_priory_armory",
+      "trigger_type": "transition",
+      "x": 240,
+      "y": 275,
+      "width": 80,
+      "height": 35,
+      "target_map_id": "armory_interior_priory",
+      "target_x": 320,
+      "target_y": 295
+    },
+    {
+      "id": "enter_priory_shop",
+      "trigger_type": "transition",
+      "x": 748,
+      "y": 405,
+      "width": 80,
+      "height": 35,
+      "target_map_id": "shop_interior_priory",
+      "target_x": 320,
+      "target_y": 295
     }
   ]
 }

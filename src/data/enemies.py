@@ -36,7 +36,7 @@ ENEMY_TEMPLATES: Final[dict[str, dict]] = {
         "abilities": ["basic_attack", "briar_thorn"],
         "exp_reward": 25,
         "gold_reward": 12,
-        "loot_drops": [("healing_poultice", 0.40)],
+        "loot_drops": [("healing_poultice", 0.40), ("ancient_bark", 0.35)],
         "growth_per_level": Stats(max_hp=9, max_mp=2, attack=2, defense=1, magic_attack=2, magic_defense=1, speed=1, crit_chance=0.002),
     },
     "bramble_hound": {
@@ -82,7 +82,7 @@ ENEMY_TEMPLATES: Final[dict[str, dict]] = {
         "abilities": ["basic_attack", "smoke_screen"],
         "exp_reward": 28,
         "gold_reward": 15,
-        "loot_drops": [("mana_draught", 0.45)],
+        "loot_drops": [("mana_draught", 0.45), ("blighted_spore_sac", 0.55)],
         "growth_per_level": Stats(max_hp=8, max_mp=4, attack=1, defense=1, magic_attack=2, magic_defense=2, speed=1, crit_chance=0.002),
     },
     "corrupted_treant": {
@@ -179,7 +179,7 @@ ENEMY_TEMPLATES: Final[dict[str, dict]] = {
         "abilities": ["basic_attack", "briar_thorn"],
         "exp_reward": 55,
         "gold_reward": 40,
-        "loot_drops": [("healing_poultice", 0.50)],
+        "loot_drops": [("healing_poultice", 0.50), ("beast_fang", 0.45)],
         "growth_per_level": Stats(max_hp=12, max_mp=3, attack=3, defense=2, magic_attack=2, magic_defense=1, speed=2, crit_chance=0.003),
     },
     "root_goliath": {
@@ -294,7 +294,7 @@ ENEMY_TEMPLATES: Final[dict[str, dict]] = {
         "abilities": ["spore_burst", "smoke_screen", "basic_attack"],
         "exp_reward": 56,
         "gold_reward": 40,
-        "loot_drops": [("healing_poultice", 0.50)],
+        "loot_drops": [("healing_poultice", 0.50), ("blighted_spore_sac", 0.50)],
         "growth_per_level": Stats(max_hp=13, max_mp=4, attack=2, defense=2, magic_attack=2, magic_defense=2, speed=1, crit_chance=0.003),
     },
     "corrupt_geomancer_elite": {

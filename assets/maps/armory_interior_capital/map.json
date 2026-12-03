@@ -1,0 +1,117 @@
+{
+  "id": "armory_interior_capital",
+  "name": "Capital Resistance Forge",
+  "dimensions": {
+    "width": 640,
+    "height": 360
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/armory_interior_capital/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      225,
+      212,
+      196
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 16
+  },
+  "collisions": [
+    {
+      "id": "back_wall",
+      "x": 0,
+      "y": 0,
+      "w": 640,
+      "h": 124
+    },
+    {
+      "id": "counter",
+      "x": 198,
+      "y": 114,
+      "w": 258,
+      "h": 38
+    },
+    {
+      "id": "left_wall",
+      "x": 0,
+      "y": 124,
+      "w": 26,
+      "h": 194
+    },
+    {
+      "id": "right_wall",
+      "x": 614,
+      "y": 124,
+      "w": 26,
+      "h": 194
+    },
+    {
+      "id": "bottom_wall_left",
+      "x": 0,
+      "y": 318,
+      "w": 274,
+      "h": 42
+    },
+    {
+      "id": "bottom_wall_right",
+      "x": 366,
+      "y": 318,
+      "w": 274,
+      "h": 42
+    }
+  ],
+  "props": [
+    {
+      "id": "keeper_npc",
+      "prop_type": "npc",
+      "x": 296,
+      "y": 56,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/npc_01_herrero.png"
+    },
+    {
+      "id": "counter_lantern",
+      "prop_type": "light_marker",
+      "x": 320,
+      "y": 96,
+      "width": 16,
+      "height": 16,
+      "light": {
+        "radius": 130,
+        "color": [
+          255,
+          200,
+          115
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "armory_interior_capital_exit",
+      "trigger_type": "transition",
+      "x": 275,
+      "y": 327,
+      "width": 90,
+      "height": 28,
+      "target_map_id": "capital_lower_district",
+      "target_x": 1060,
+      "target_y": 330
+    },
+    {
+      "id": "trigger_capital_armory_open",
+      "trigger_type": "dialogue",
+      "x": 292,
+      "y": 152,
+      "width": 72,
+      "height": 24,
+      "dialogue_id": "capital_armory_open"
+    }
+  ]
+}

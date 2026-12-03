@@ -81,3 +81,33 @@ def test_inn_dialogue_integration() -> None:
     dialogue_view._advance_to_node("inn_party_mgmt")
     dialogue_view._advance_node()
     assert session.current_mode == GameMode.PARTY
+
+
+def test_capital_safehouse_tavern_host_rest_and_party():
+    from src.core.fsm import GameMode
+    from src.core.session import GameSession
+    from src.frontends.pygame_ce.views.dialogue_view import DialogueView
+    from src.systems.exploration.map_data import load_map
+
+    zmap = load_map("capital_safehouse_tavern")
+    assert any(t.id == "talk_capital_tavern_host" and t.dialogue_id == "capital_tavern_host" for t in zmap.triggers)
+
+    session = GameSession(seed=42)
+    session.initialize_new_game()
+    session.party.gold = 100
+    session.party.active_members[0].current_hp = 10
+    session.transition_to(GameMode.DIALOGUE)
+
+    dv = DialogueView(session=session)
+    dv.start_dialogue("capital_tavern_host")
+    dv._advance_to_node("cth_rest_attempt")
+    dv._advance_node()
+    assert dv.current_node is not None
+    assert dv.current_node.id == "inn_rest_success"
+    assert session.party.gold == 50
+    assert session.party.active_members[0].current_hp == session.party.active_members[0].effective_stats.max_hp
+
+    dv._advance_to_node("cth_party_mgmt")
+    dv._advance_node()
+    assert session.current_mode == GameMode.PARTY
+

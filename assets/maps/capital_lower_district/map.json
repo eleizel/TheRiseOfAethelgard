@@ -274,6 +274,28 @@
       "width": 65,
       "height": 80,
       "dialogue_id": "sq10_lantern_3_dlg"
+    },
+    {
+      "id": "enter_capital_armory",
+      "trigger_type": "transition",
+      "x": 1020,
+      "y": 275,
+      "width": 80,
+      "height": 35,
+      "target_map_id": "armory_interior_capital",
+      "target_x": 320,
+      "target_y": 295
+    },
+    {
+      "id": "enter_capital_shop",
+      "trigger_type": "transition",
+      "x": 1020,
+      "y": 400,
+      "width": 80,
+      "height": 35,
+      "target_map_id": "shop_interior_capital",
+      "target_x": 320,
+      "target_y": 295
     }
   ]
 }

@@ -138,6 +138,15 @@
       "width": 85,
       "height": 85,
       "dialogue_id": "sq10_lanterns_intro"
+    },
+    {
+      "id": "talk_capital_tavern_host",
+      "trigger_type": "dialogue",
+      "x": 145,
+      "y": 115,
+      "width": 95,
+      "height": 95,
+      "dialogue_id": "capital_tavern_host"
     }
   ]
 }

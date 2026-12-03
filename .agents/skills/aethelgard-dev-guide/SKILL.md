@@ -193,7 +193,8 @@ All items live in `ITEM_REGISTRY` inside `src/data/items.py`.
     cleanse_status=True,
 ),
 ```
-- `RoundCombat._execute_action` (`src/systems/combat/round_combat.py`) reads `heal_hp`, `heal_mp`, `cleanse_status`, and `revive` directly from `ITEM_REGISTRY`.
+- `RoundCombat._execute_action` (`src/systems/combat/round_combat.py`) reads `heal_hp`, `heal_mp`, `cleanse_status`, `revive`, `revive_hp_ratio`, `target_all_allies`, `apply_status`, `apply_status_duration`, and `apply_status_magnitude` directly from `ITEM_REGISTRY`.
+- **Shops & Junk (`ItemType.MATERIAL`):** `src/systems/shop/shop_system.py` provides `SHOP_REGISTRY`, 6-tier level-scaled Armory stock (`tier=1..6`, `shop_category="armory"`), `shop_category="consumable"`, `sellable=False` key-item protection, and `sell_all_junk()`. Open shops from dialogues via `action_trigger="OPEN_SHOP:<shop_id>"`.
 
 ---
 

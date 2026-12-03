@@ -52,6 +52,12 @@ class EncounterSystem:
         "rowan_mother_cottage",
         "capital_lower_district",
         "capital_safehouse_tavern",
+        "armory_interior_amberfell",
+        "shop_interior_amberfell",
+        "armory_interior_priory",
+        "shop_interior_priory",
+        "armory_interior_capital",
+        "shop_interior_capital",
         "royal_audience_hall",
         "aethelgard_coronation_hall",
     }

@@ -6,7 +6,7 @@ from typing import Final
 
 from src.entities.actor import Stats
 from src.entities.enemy import EnemyTier
-from src.systems.dialogue.dialogue_models import DialogueNode, DialogueTree
+from src.systems.dialogue.dialogue_models import DialogueChoice, DialogueNode, DialogueTree
 from src.systems.quests.quest_models import (
     ObjectiveType,
     QuestCategory,
@@ -615,6 +615,76 @@ ACT4_DIALOGUES: Final[dict[str, DialogueTree]] = {
         },
         start_node_id="tad_1",
     ),
+    "capital_tavern_host": DialogueTree(
+        id="capital_tavern_host",
+        nodes={
+            "cth_welcome": DialogueNode(
+                id="cth_welcome",
+                speaker_name="Barkeep Maren",
+                speaker_id="elder",
+                text="Keep your voices low and your blades dry. The Broken Crown Tavern is the last safe hearth in the Lower District.",
+                next_node_id="cth_choices",
+            ),
+            "cth_choices": DialogueNode(
+                id="cth_choices",
+                speaker_name="Barkeep Maren",
+                speaker_id="elder",
+                text="What does your company need?",
+                choices=[
+                    DialogueChoice(
+                        text="Rest for the night (50 Gold)",
+                        target_node_id="cth_rest_attempt",
+                    ),
+                    DialogueChoice(
+                        text="Manage Party Roster",
+                        target_node_id="cth_party_mgmt",
+                    ),
+                    DialogueChoice(
+                        text="Leave",
+                        target_node_id="cth_farewell",
+                    ),
+                ],
+            ),
+            "cth_rest_attempt": DialogueNode(
+                id="cth_rest_attempt",
+                speaker_name="Barkeep Maren",
+                speaker_id="elder",
+                text="I'll bar the cellar door and ready the bunks upstairs...",
+                action_trigger="open_inn_rest",
+                next_node_id=None,
+            ),
+            "inn_rest_success": DialogueNode(
+                id="inn_rest_success",
+                speaker_name="Barkeep Maren",
+                speaker_id="elder",
+                text="You rested behind locked shutters. Your party's HP, MP, and vigor are fully restored.",
+                next_node_id="cth_choices",
+            ),
+            "inn_rest_failure": DialogueNode(
+                id="inn_rest_failure",
+                speaker_name="Barkeep Maren",
+                speaker_id="elder",
+                text="Even the Resistance has to pay for lamp oil and clean straw, Captain. Come back with fifty gold.",
+                next_node_id="cth_choices",
+            ),
+            "cth_party_mgmt": DialogueNode(
+                id="cth_party_mgmt",
+                speaker_name="Barkeep Maren",
+                speaker_id="elder",
+                text="Your reserve companions are waiting in the back room whenever you want to rotate the squad.",
+                action_trigger="open_party_management",
+                next_node_id=None,
+            ),
+            "cth_farewell": DialogueNode(
+                id="cth_farewell",
+                speaker_name="Barkeep Maren",
+                speaker_id="elder",
+                text="Watch the shadows out there, Captain.",
+                next_node_id=None,
+            ),
+        },
+        start_node_id="cth_welcome",
+    ),
 }
 
 ACT4_ENEMIES: Final[dict[str, dict]] = {
@@ -629,7 +699,7 @@ ACT4_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["twin_daggers", "basic_attack"],
         "exp_reward": 185,
         "gold_reward": 145,
-        "loot_drops": [("healing_poultice", 0.50)],
+        "loot_drops": [("healing_poultice", 0.50), ("crypt_silver_filigree", 0.50)],
         "growth_per_level": Stats(max_hp=24, max_mp=4, attack=5, defense=2, magic_attack=3, magic_defense=2, speed=2, crit_chance=0.004),
     },
     "tide_gravekeeper": {
@@ -643,7 +713,7 @@ ACT4_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["shield_slam", "smoke_screen", "basic_attack"],
         "exp_reward": 195,
         "gold_reward": 155,
-        "loot_drops": [("panacea_herbs", 0.45)],
+        "loot_drops": [("panacea_herbs", 0.45), ("crypt_silver_filigree", 0.50)],
         "growth_per_level": Stats(max_hp=28, max_mp=5, attack=5, defense=3, magic_attack=3, magic_defense=3, speed=1, crit_chance=0.004),
     },
     "retching_alchemist": {
@@ -657,7 +727,7 @@ ACT4_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["spore_burst", "orchid_mist", "basic_attack"],
         "exp_reward": 200,
         "gold_reward": 160,
-        "loot_drops": [("mana_draught", 0.55)],
+        "loot_drops": [("mana_draught", 0.55), ("crypt_silver_filigree", 0.50)],
         "growth_per_level": Stats(max_hp=24, max_mp=8, attack=3, defense=2, magic_attack=5, magic_defense=3, speed=1, crit_chance=0.004),
     },
     "drowned_patriarch": {
@@ -685,7 +755,7 @@ ACT4_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["ambush", "venom_blade", "basic_attack"],
         "exp_reward": 205,
         "gold_reward": 162,
-        "loot_drops": [("healing_poultice", 0.50)],
+        "loot_drops": [("healing_poultice", 0.50), ("crypt_silver_filigree", 0.50)],
         "growth_per_level": Stats(max_hp=25, max_mp=4, attack=5, defense=2, magic_attack=2, magic_defense=2, speed=2, crit_chance=0.005),
     },
     "amalgam_of_veins": {
@@ -699,7 +769,7 @@ ACT4_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["briar_thorn", "root_slam", "basic_attack"],
         "exp_reward": 218,
         "gold_reward": 170,
-        "loot_drops": [("panacea_herbs", 0.50)],
+        "loot_drops": [("panacea_herbs", 0.50), ("crypt_silver_filigree", 0.50)],
         "growth_per_level": Stats(max_hp=30, max_mp=5, attack=5, defense=3, magic_attack=4, magic_defense=3, speed=1, crit_chance=0.004),
     },
     "scylla_bone_weaver": {
@@ -713,7 +783,7 @@ ACT4_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["petal_hex", "wisteria_blaze", "aegis_bash"],
         "exp_reward": 360,
         "gold_reward": 290,
-        "loot_drops": [("elixir_of_dawn", 0.50)],
+        "loot_drops": [("elixir_of_dawn", 0.50), ("crypt_silver_filigree", 0.50)],
         "growth_per_level": Stats(max_hp=52, max_mp=10, attack=5, defense=3, magic_attack=5, magic_defense=3, speed=1, crit_chance=0.004),
     },
     "carrion_behemoth": {
@@ -741,7 +811,7 @@ ACT4_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["petal_hex", "wisteria_blaze", "basic_attack"],
         "exp_reward": 225,
         "gold_reward": 180,
-        "loot_drops": [("mana_draught", 0.55)],
+        "loot_drops": [("mana_draught", 0.55), ("crypt_silver_filigree", 0.50)],
         "growth_per_level": Stats(max_hp=26, max_mp=10, attack=3, defense=2, magic_attack=5, magic_defense=3, speed=1, crit_chance=0.004),
     },
     "sanguine_thrall": {
@@ -755,7 +825,7 @@ ACT4_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["phantom_flurry", "venom_blade", "basic_attack"],
         "exp_reward": 235,
         "gold_reward": 185,
-        "loot_drops": [("healing_poultice", 0.55)],
+        "loot_drops": [("healing_poultice", 0.55), ("crypt_silver_filigree", 0.50)],
         "growth_per_level": Stats(max_hp=30, max_mp=4, attack=5, defense=3, magic_attack=2, magic_defense=2, speed=2, crit_chance=0.005),
     },
     "baroness_vespera": {

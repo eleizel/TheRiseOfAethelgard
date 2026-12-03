@@ -306,7 +306,7 @@ class CombatView:
                     self.menu_mode = "SKILLS"
                     self.skill_index = 0
             elif choice == "Item":
-                usable_items = [i for i, q in self.session.party.inventory.items() if q > 0]
+                usable_items = self._get_combat_consumables()
                 if usable_items:
                     self.menu_mode = "ITEMS"
                     self.item_index = 0
@@ -355,8 +355,20 @@ class CombatView:
         elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
             self.menu_mode = "MAIN"
 
+    def _get_combat_consumables(self) -> list[str]:
+        from src.data.items import ITEM_REGISTRY, ItemType
+
+        result: list[str] = []
+        for item_id, qty in self.session.party.inventory.items():
+            if qty <= 0:
+                continue
+            it_def = ITEM_REGISTRY.get(item_id)
+            if it_def is None or it_def.item_type == ItemType.CONSUMABLE:
+                result.append(item_id)
+        return result
+
     def _handle_items_menu_input(self, event: pygame.event.Event) -> None:
-        usable = [i for i, q in self.session.party.inventory.items() if q > 0]
+        usable = self._get_combat_consumables()
         if not usable:
             self.menu_mode = "MAIN"
             return
@@ -365,6 +377,10 @@ class CombatView:
             self.item_index = (self.item_index - 1) % len(usable)
         elif event.key in (pygame.K_DOWN, pygame.K_s):
             self.item_index = (self.item_index + 1) % len(usable)
+        elif event.key in (pygame.K_LEFT, pygame.K_a):
+            self.item_index = (self.item_index - 3) % len(usable)
+        elif event.key in (pygame.K_RIGHT, pygame.K_d):
+            self.item_index = (self.item_index + 3) % len(usable)
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
             self.selected_action_type = ActionType.ITEM
             self.selected_item_id = usable[self.item_index]
@@ -1284,14 +1300,17 @@ class CombatView:
                     set_button_selected(btn, idx == self.skill_index)
 
         elif self.menu_mode == "ITEMS":
+            items = [(iid, self.session.party.inventory.get(iid, 0)) for iid in self._get_combat_consumables()]
+            total_pages = max(1, (len(items) + 5) // 6)
+            cur_page = (self.item_index // 6) if items else 0
+            page_tag = f" ({cur_page + 1}/{total_pages})" if total_pages > 1 else ""
             pygame_gui.elements.UILabel(
                 relative_rect=r(48, 8, 324, 26),
-                text="Select Item  [ESC Back]",
+                text=f"Select Item{page_tag}  [ESC Back]",
                 manager=mgr,
                 container=action_panel,
                 object_id=ObjectID(class_id="@sub_header_label"),
             )
-            items = [(i, q) for i, q in self.session.party.inventory.items() if q > 0]
             if not items:
                 pygame_gui.elements.UILabel(
                     relative_rect=r(40, 56, 340, 30),
@@ -1301,7 +1320,10 @@ class CombatView:
                     object_id=ObjectID(class_id="@muted_label"),
                 )
             else:
-                for idx, (it_id, qty) in enumerate(items[:6]):
+                start_idx = cur_page * 6
+                page_items = items[start_idx : start_idx + 6]
+                for idx, (it_id, qty) in enumerate(page_items):
+                    abs_idx = start_idx + idx
                     col = idx // 3
                     row = idx % 3
                     btn = pygame_gui.elements.UIButton(
@@ -1311,11 +1333,16 @@ class CombatView:
                         container=action_panel,
                         object_id=ObjectID(class_id="@rpg_button"),
                     )
-                    set_button_selected(btn, idx == self.item_index)
+                    set_button_selected(btn, abs_idx == self.item_index)
 
         elif self.menu_mode == "TARGET":
+            from src.data.items import ITEM_REGISTRY as _IR
+
             ab = ABILITY_REGISTRY.get(self.selected_ability_id or "basic_attack")
-            if self.selected_action_type != ActionType.ITEM and ab and ab.scope == TargetScope.ALL_ENEMIES:
+            sel_it = _IR.get(self.selected_item_id or "") if self.selected_action_type == ActionType.ITEM else None
+            if sel_it is not None and sel_it.target_all_allies:
+                hint = "Target: All Allies  [ENTER Confirm]"
+            elif self.selected_action_type != ActionType.ITEM and ab and ab.scope == TargetScope.ALL_ENEMIES:
                 hint = "Target: All Enemies  [ENTER Confirm]"
             elif self.selected_action_type != ActionType.ITEM and ab and ab.scope == TargetScope.ALL_ALLIES:
                 hint = "Target: All Allies  [ENTER Confirm]"

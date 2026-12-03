@@ -42,6 +42,7 @@ class GameSession:
         self.player_pixel_y: float | None = None
         self._needs_exploration_sync: bool = False
         self.pending_act_intro_id: str | None = None
+        self.pending_shop_id: str | None = None
         self.play_time_seconds = 0.0
         self.combat: Any = None  # Populated when entering COMBAT mode
 

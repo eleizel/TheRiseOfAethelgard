@@ -690,7 +690,7 @@ ACT3_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["petal_hex", "violet_ember", "basic_attack"],
         "exp_reward": 135,
         "gold_reward": 105,
-        "loot_drops": [("mana_draught", 0.50)],
+        "loot_drops": [("mana_draught", 0.50), ("tarnished_censer_fragment", 0.50)],
         "growth_per_level": Stats(max_hp=20, max_mp=5, attack=4, defense=2, magic_attack=4, magic_defense=2, speed=2, crit_chance=0.004),
     },
     "belltower_gargoyle": {
@@ -704,7 +704,7 @@ ACT3_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["shield_slam", "aegis_bash", "basic_attack"],
         "exp_reward": 148,
         "gold_reward": 118,
-        "loot_drops": [("healing_poultice", 0.55)],
+        "loot_drops": [("healing_poultice", 0.55), ("tarnished_censer_fragment", 0.50)],
         "growth_per_level": Stats(max_hp=24, max_mp=4, attack=4, defense=3, magic_attack=2, magic_defense=2, speed=1, crit_chance=0.004),
     },
     "crimson_gargoyle": {
@@ -732,7 +732,7 @@ ACT3_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["wisteria_blaze", "petal_hex", "smoke_screen"],
         "exp_reward": 160,
         "gold_reward": 130,
-        "loot_drops": [("panacea_herbs", 0.50)],
+        "loot_drops": [("panacea_herbs", 0.50), ("tarnished_censer_fragment", 0.50)],
         "growth_per_level": Stats(max_hp=22, max_mp=8, attack=3, defense=2, magic_attack=5, magic_defense=3, speed=1, crit_chance=0.004),
     },
     "high_inquisitor_malcor": {

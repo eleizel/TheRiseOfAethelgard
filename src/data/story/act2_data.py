@@ -792,7 +792,7 @@ ACT2_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["briar_thorn", "basic_attack"],
         "exp_reward": 80,
         "gold_reward": 58,
-        "loot_drops": [("healing_poultice", 0.45)],
+        "loot_drops": [("healing_poultice", 0.45), ("mire_amber_resin", 0.50)],
         "growth_per_level": Stats(max_hp=18, max_mp=3, attack=3, defense=2, magic_attack=2, magic_defense=2, speed=1, crit_chance=0.003),
     },
     "leech_husk": {
@@ -806,7 +806,7 @@ ACT2_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["venom_blade", "spore_burst", "basic_attack"],
         "exp_reward": 82,
         "gold_reward": 60,
-        "loot_drops": [("panacea_herbs", 0.40)],
+        "loot_drops": [("panacea_herbs", 0.40), ("mire_amber_resin", 0.50)],
         "growth_per_level": Stats(max_hp=16, max_mp=4, attack=3, defense=2, magic_attack=3, magic_defense=2, speed=2, crit_chance=0.003),
     },
     "possessed_grimoire": {
@@ -820,7 +820,7 @@ ACT2_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["petal_hex", "wisteria_blaze", "basic_attack"],
         "exp_reward": 95,
         "gold_reward": 75,
-        "loot_drops": [("mana_draught", 0.55)],
+        "loot_drops": [("mana_draught", 0.55), ("mire_amber_resin", 0.50)],
         "growth_per_level": Stats(max_hp=18, max_mp=8, attack=2, defense=2, magic_attack=4, magic_defense=3, speed=1, crit_chance=0.004),
     },
     "cinder_sprite": {
@@ -834,7 +834,7 @@ ACT2_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["flame_lance", "violet_ember", "basic_attack"],
         "exp_reward": 92,
         "gold_reward": 72,
-        "loot_drops": [("mana_draught", 0.45)],
+        "loot_drops": [("mana_draught", 0.45), ("mire_amber_resin", 0.50)],
         "growth_per_level": Stats(max_hp=15, max_mp=6, attack=2, defense=1, magic_attack=4, magic_defense=2, speed=2, crit_chance=0.004),
     },
     "clockwork_flayer": {
@@ -848,7 +848,7 @@ ACT2_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["twin_daggers", "shield_slam", "basic_attack"],
         "exp_reward": 105,
         "gold_reward": 85,
-        "loot_drops": [("healing_poultice", 0.50)],
+        "loot_drops": [("healing_poultice", 0.50), ("mire_amber_resin", 0.50)],
         "growth_per_level": Stats(max_hp=22, max_mp=3, attack=4, defense=3, magic_attack=1, magic_defense=2, speed=1, crit_chance=0.004),
     },
     "inquisitor_automaton": {
@@ -876,7 +876,7 @@ ACT2_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["radiant_slash", "basic_attack"],
         "exp_reward": 105,
         "gold_reward": 80,
-        "loot_drops": [("healing_poultice", 0.45)],
+        "loot_drops": [("healing_poultice", 0.45), ("mire_amber_resin", 0.50)],
         "growth_per_level": Stats(max_hp=20, max_mp=4, attack=4, defense=2, magic_attack=3, magic_defense=2, speed=1, crit_chance=0.004),
     },
     "candelabra_fiend": {
@@ -890,7 +890,7 @@ ACT2_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["flame_lance", "wisteria_blaze", "basic_attack"],
         "exp_reward": 110,
         "gold_reward": 88,
-        "loot_drops": [("mana_draught", 0.50)],
+        "loot_drops": [("mana_draught", 0.50), ("mire_amber_resin", 0.50)],
         "growth_per_level": Stats(max_hp=18, max_mp=6, attack=3, defense=2, magic_attack=4, magic_defense=3, speed=1, crit_chance=0.004),
     },
     "inquisitor_solarius": {
@@ -919,7 +919,7 @@ ACT2_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["violet_ember", "orchid_mist", "basic_attack"],
         "exp_reward": 118,
         "gold_reward": 92,
-        "loot_drops": [("mana_draught", 0.50)],
+        "loot_drops": [("mana_draught", 0.50), ("mire_amber_resin", 0.50)],
         "growth_per_level": Stats(max_hp=18, max_mp=8, attack=2, defense=2, magic_attack=4, magic_defense=3, speed=2, crit_chance=0.004),
     },
     "comet_stalker": {
@@ -933,7 +933,7 @@ ACT2_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["ambush", "twin_daggers", "basic_attack"],
         "exp_reward": 125,
         "gold_reward": 98,
-        "loot_drops": [("healing_poultice", 0.50)],
+        "loot_drops": [("healing_poultice", 0.50), ("mire_amber_resin", 0.50)],
         "growth_per_level": Stats(max_hp=22, max_mp=4, attack=5, defense=2, magic_attack=3, magic_defense=2, speed=2, crit_chance=0.005),
     },
     "void_mirror": {
@@ -947,7 +947,7 @@ ACT2_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["petal_hex", "smoke_screen", "basic_attack"],
         "exp_reward": 122,
         "gold_reward": 95,
-        "loot_drops": [("panacea_herbs", 0.45)],
+        "loot_drops": [("panacea_herbs", 0.45), ("mire_amber_resin", 0.50)],
         "growth_per_level": Stats(max_hp=20, max_mp=6, attack=3, defense=3, magic_attack=4, magic_defense=3, speed=1, crit_chance=0.004),
     },
     "celestial_hermit": {
@@ -961,7 +961,7 @@ ACT2_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["wisteria_blaze", "petal_hex", "arcane_ward"],
         "exp_reward": 210,
         "gold_reward": 170,
-        "loot_drops": [("elixir_of_dawn", 0.50)],
+        "loot_drops": [("elixir_of_dawn", 0.50), ("mire_amber_resin", 0.50)],
         "growth_per_level": Stats(max_hp=38, max_mp=10, attack=4, defense=3, magic_attack=5, magic_defense=3, speed=1, crit_chance=0.004),
     },
     "rift_warden": {

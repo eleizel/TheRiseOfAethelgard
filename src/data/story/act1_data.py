@@ -330,7 +330,7 @@ ACT1_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["briar_thorn", "basic_attack"],
         "exp_reward": 65,
         "gold_reward": 45,
-        "loot_drops": [("healing_poultice", 0.45)],
+        "loot_drops": [("healing_poultice", 0.45), ("frontier_scrap_iron", 0.50)],
         "growth_per_level": Stats(max_hp=16, max_mp=4, attack=3, defense=2, magic_attack=2, magic_defense=2, speed=1, crit_chance=0.003),
     },
     "council_halberdier": {
@@ -353,7 +353,7 @@ ACT1_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["shield_slam", "basic_attack"],
         "exp_reward": 70,
         "gold_reward": 55,
-        "loot_drops": [("healing_poultice", 0.35)],
+        "loot_drops": [("healing_poultice", 0.35), ("frontier_scrap_iron", 0.50)],
         "growth_per_level": Stats(max_hp=18, max_mp=3, attack=3, defense=2, magic_attack=1, magic_defense=2, speed=1, crit_chance=0.004),
     },
     "council_crossbowman": {
@@ -376,7 +376,7 @@ ACT1_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["aimed_shot", "piercing_arrow", "basic_attack"],
         "exp_reward": 68,
         "gold_reward": 52,
-        "loot_drops": [("mana_draught", 0.35)],
+        "loot_drops": [("mana_draught", 0.35), ("frontier_scrap_iron", 0.50)],
         "growth_per_level": Stats(max_hp=14, max_mp=3, attack=4, defense=1, magic_attack=1, magic_defense=1, speed=2, crit_chance=0.005),
     },
     "verdant_abomination": {
@@ -399,7 +399,7 @@ ACT1_ENEMIES: Final[dict[str, dict]] = {
         "abilities": ["root_slam", "spore_burst", "briar_thorn"],
         "exp_reward": 145,
         "gold_reward": 110,
-        "loot_drops": [("panacea_herbs", 0.80), ("elixir_of_dawn", 0.35)],
+        "loot_drops": [("panacea_herbs", 0.80), ("elixir_of_dawn", 0.35), ("frontier_scrap_iron", 0.50)],
         "growth_per_level": Stats(max_hp=32, max_mp=6, attack=4, defense=2, magic_attack=3, magic_defense=2, speed=1, crit_chance=0.004),
     },
     "council_captain_varrick": {

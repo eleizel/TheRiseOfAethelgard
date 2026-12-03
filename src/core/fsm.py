@@ -69,7 +69,7 @@ class DialogueState(ModeState):
         return False
 
     def can_transition_to(self, target_mode: GameMode) -> bool:
-        return target_mode in {GameMode.EXPLORATION, GameMode.COMBAT, GameMode.PARTY}
+        return target_mode in {GameMode.EXPLORATION, GameMode.COMBAT, GameMode.PARTY, GameMode.SHOP}
 
 
 class MenuState(ModeState):

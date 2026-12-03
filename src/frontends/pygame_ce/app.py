@@ -16,6 +16,7 @@ from src.frontends.pygame_ce.views.dialogue_view import DialogueView
 from src.frontends.pygame_ce.views.exploration_view import ExplorationView
 from src.frontends.pygame_ce.views.menu_view import MenuView
 from src.frontends.pygame_ce.views.party_view import PartyView
+from src.frontends.pygame_ce.views.shop_view import ShopView
 from src.frontends.pygame_ce.views.title_view import TitleView
 
 CANVAS_WIDTH = 640
@@ -67,6 +68,7 @@ class PygameApp:
             GameMode.COMBAT: CombatView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
             GameMode.MENU: MenuView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
             GameMode.PARTY: PartyView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
+            GameMode.SHOP: ShopView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
             GameMode.DIALOGUE: DialogueView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
         }
         self.active_mode = self.session.current_mode
