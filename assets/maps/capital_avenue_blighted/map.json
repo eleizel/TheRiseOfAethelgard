@@ -1,0 +1,106 @@
+{
+  "id": "capital_avenue_blighted",
+  "name": "Terraformed Royal Avenue",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/capital_avenue_blighted/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      120,
+      95,
+      165
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "av_w",
+      "x": 0,
+      "y": 0,
+      "w": 480,
+      "h": 720
+    },
+    {
+      "id": "av_e",
+      "x": 800,
+      "y": 0,
+      "w": 480,
+      "h": 720
+    }
+  ],
+  "props": [
+    {
+      "id": "av_spire",
+      "prop_type": "prop",
+      "x": 385,
+      "y": 220,
+      "width": 96,
+      "height": 128,
+      "sprite": "assets/sprites/props/terraform_root_spire.png",
+      "solid_rect": [
+        4,
+        106,
+        88,
+        20
+      ],
+      "light": {
+        "x": 433,
+        "y": 284,
+        "radius": 95,
+        "color": [
+          195,
+          105,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "av_statue",
+      "prop_type": "prop",
+      "x": 805,
+      "y": 340,
+      "width": 80,
+      "height": 64,
+      "sprite": "assets/sprites/props/fallen_royal_statue.png",
+      "solid_rect": [
+        4,
+        42,
+        72,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_audience",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "royal_audience_hall",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "exit_to_outer_court",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "palace_outer_courtyard",
+      "target_x": 640,
+      "target_y": 630
+    }
+  ]
+}

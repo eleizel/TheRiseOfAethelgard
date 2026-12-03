@@ -35,6 +35,70 @@ class DialogueView:
         "START_BOSS_COMBAT": ("shadow_in_briarwood", "kill_corrupted_treant"),
         "START_SPECIAL_COMBAT": ("briarwood_monolith", "kill_mandragora_matron"),
         "START_ROOT_GOLIATH_COMBAT": ("whispers_in_the_roots", "defeat_root_guardian"),
+        "START_COMBAT:council_captain_varrick:council_halberdier,council_halberdier": (
+            "the_seal_in_the_ashes",
+            "defeat_captain_varrick",
+        ),
+        "START_COMBAT:verdant_abomination:mire_ghoul,leech_husk": (
+            "tracks_in_greywood",
+            "defeat_verdant_abomination",
+        ),
+        "START_COMBAT:inquisitor_automaton:clockwork_flayer,possessed_grimoire": (
+            "lyceum_archive",
+            "defeat_inquisitor_automaton",
+        ),
+        "START_COMBAT:inquisitor_solarius:penitent_zealot,penitent_zealot": (
+            "purge_of_whitebridge",
+            "defeat_solarius",
+        ),
+        "START_COMBAT:rift_warden:stareater_wisp,comet_stalker": (
+            "the_second_wellspring",
+            "defeat_rift_warden",
+        ),
+        "START_COMBAT:crimson_gargoyle:cathedral_imp,belltower_gargoyle": (
+            "chronicles_of_the_oath",
+            "defeat_crimson_gargoyle",
+        ),
+        "START_COMBAT:high_inquisitor_malcor:penitent_zealot,chorus_of_damned": (
+            "siege_of_the_priory",
+            "defeat_malcor",
+        ),
+        "START_COMBAT:high_prelate_aldric:chorus_of_damned,void_mirror": (
+            "highwatch_spire",
+            "defeat_high_prelate_aldric",
+        ),
+        "START_COMBAT:drowned_patriarch:drowned_skulls,retching_alchemist": (
+            "veins_beneath_the_walls",
+            "defeat_drowned_patriarch",
+        ),
+        "START_COMBAT:carrion_behemoth:crypt_lurker,amalgam_of_veins": (
+            "the_royal_crypts",
+            "defeat_carrion_behemoth",
+        ),
+        "START_COMBAT:baroness_vespera:hemomancer_acolyte,sanguine_thrall": (
+            "tower_of_the_veil",
+            "defeat_baroness_vespera",
+        ),
+        "START_COMBAT:rift_warden:celestial_hermit,comet_stalker": (
+            "trial_of_the_regent",
+            "defeat_regent_vanguard",
+        ),
+        "START_COMBAT:ashen_overseer:chorus_of_damned,amalgam_of_veins": (
+            "sanctum_of_ancient_kings",
+            "defeat_ashen_overseer",
+        ),
+        "START_COMBAT:null_singularity:stareater_wisp,comet_stalker": (
+            "pillars_of_the_void",
+            "defeat_null_singularity",
+        ),
+        "START_COMBAT:vaelor_astral_regent": (
+            "the_terraformed_throne",
+            "defeat_vaelor_phase1",
+        ),
+        "START_COMBAT:devouring_constellation": (
+            "the_terraformed_throne",
+            "defeat_vaelor_phase2",
+        ),
     }
     _DEFEATED_ENCOUNTER_DIALOGUES: dict[str, tuple[str, str, str]] = {
         "treant_boss": (
@@ -51,6 +115,81 @@ class DialogueView:
             "whispers_in_the_roots",
             "defeat_root_guardian",
             "The Root Goliath lies shattered among the granite roots. The way to the Blight Font is clear.",
+        ),
+        "varrick_boss_encounter": (
+            "the_seal_in_the_ashes",
+            "defeat_captain_varrick",
+            "Captain Varrick's detachment has been routed. The bridge into Amberfell Pass stands open.",
+        ),
+        "greywood_boss_encounter": (
+            "tracks_in_greywood",
+            "defeat_verdant_abomination",
+            "The Verdant Abomination lies slain beneath the dormant Seeding Spire.",
+        ),
+        "lyceum_automaton_boss": (
+            "lyceum_archive",
+            "defeat_inquisitor_automaton",
+            "The shattered Inquisitor Automaton sparks quietly beside the Astral Orrery.",
+        ),
+        "whitebridge_solarius_boss": (
+            "purge_of_whitebridge",
+            "defeat_solarius",
+            "Inquisitor Solarius has been defeated and the fires of Whitebridge are dying down.",
+        ),
+        "rift_warden_boss_dlg": (
+            "the_second_wellspring",
+            "defeat_rift_warden",
+            "The Rift Warden has been banished back beyond the veil, leaving the scarred basin quiet.",
+        ),
+        "crimson_gargoyle_boss_dlg": (
+            "chronicles_of_the_oath",
+            "defeat_crimson_gargoyle",
+            "The Crimson Gargoyle lies shattered before the Solar Reliquary.",
+        ),
+        "malcor_siege_boss_dlg": (
+            "siege_of_the_priory",
+            "defeat_malcor",
+            "High Inquisitor Malcor's siege force has been broken in the cloister.",
+        ),
+        "aldric_boss_encounter": (
+            "highwatch_spire",
+            "defeat_high_prelate_aldric",
+            "High Prelate Aldric lies fallen beneath the violet spire, freed at last from the Astral Void's trance.",
+        ),
+        "drowned_patriarch_boss_dlg": (
+            "veins_beneath_the_walls",
+            "defeat_drowned_patriarch",
+            "The Drowned Patriarch has been felled; the blackwater cistern lies still.",
+        ),
+        "carrion_behemoth_boss_dlg": (
+            "the_royal_crypts",
+            "defeat_carrion_behemoth",
+            "The Carrion Behemoth lies destroyed beside the King's sarcophagus.",
+        ),
+        "vespera_boss_encounter": (
+            "tower_of_the_veil",
+            "defeat_baroness_vespera",
+            "Baroness Vespera has fallen; the Veil Illusion Prism awaits shattering.",
+        ),
+        "trial_of_the_regent_dialogue": (
+            "trial_of_the_regent",
+            "defeat_regent_vanguard",
+            "Vaelor Thorne's mask has been burned away before the court and his vanguard destroyed.",
+        ),
+        "ashen_overseer_boss_dlg": (
+            "sanctum_of_ancient_kings",
+            "defeat_ashen_overseer",
+            "The Ashen Overseer lies broken upon the threshold bridge.",
+        ),
+        "null_singularity_boss_dlg": (
+            "pillars_of_the_void",
+            "defeat_null_singularity",
+            "The Null Singularity has collapsed, leaving the portal to the Primal Wellspring clear.",
+        ),
+        "vaelor_phase1_encounter": (
+            "the_terraformed_throne",
+            "defeat_vaelor_phase1",
+            "Lord Chancellor Vaelor has already been banished from the Primal Wellspring.",
         ),
     }
 
@@ -123,6 +262,12 @@ class DialogueView:
                 ):
                     return "elder_tomas_whispers_active"
                 return "elder_tomas_whispers"
+        elif tree_id == "enter_townhall_oakhaven":
+            if qm.is_quest_completed("whispers_in_the_roots"):
+                return "enter_townhall_oakhaven_open"
+        elif tree_id == "oakhaven_north_gate":
+            if not self.session.party.quest_flags.get("oakhaven_north_unlocked"):
+                return "oakhaven_north_locked"
         return tree_id
 
     def start_dialogue(self, tree_id: str) -> None:
@@ -453,6 +598,78 @@ class DialogueView:
             if len(parts) == 4:
                 _, target_map_id, sx_str, sy_str = parts
                 self.session.pending_map_transition = (target_map_id, float(sx_str), float(sy_str))
+        elif trigger.startswith("SET_FLAG:"):
+            flag = trigger.split(":", 1)[1].strip()
+            if flag:
+                self.session.party.quest_flags[flag] = True
+                self.session.quest_manager.on_flag_set(flag)
+        elif trigger.startswith("START_QUEST:"):
+            quest_id = trigger.split(":", 1)[1].strip()
+            if quest_id:
+                self.session.quest_manager.start_quest(quest_id)
+        elif trigger.startswith("GIVE_ITEM:"):
+            parts = trigger.split(":")
+            item_id = parts[1].strip()
+            qty = int(parts[2]) if len(parts) > 2 else 1
+            if item_id and qty > 0:
+                self.session.party.add_item(item_id, qty)
+                self.session.quest_manager.on_inventory_changed()
+        elif trigger == "HEAL_PARTY":
+            for member in self.session.party.active_members + self.session.party.reserve_members:
+                eff = member.effective_stats
+                member.current_hp = eff.max_hp
+                member.current_mp = eff.max_mp
+                member.clear_negative_statuses()
+        elif trigger.startswith("PUZZLE_NODE:"):
+            parts = trigger.split(":")
+            if len(parts) == 5:
+                _, node_flag, group_prefix, req_str, unlock_flag = parts
+                self.session.party.quest_flags[node_flag] = True
+                active_count = sum(
+                    1
+                    for k, v in self.session.party.quest_flags.items()
+                    if v and k.startswith(group_prefix)
+                )
+                if active_count >= int(req_str):
+                    self.session.party.quest_flags[unlock_flag] = True
+                    self.session.quest_manager.on_flag_set(unlock_flag)
+        elif trigger.startswith("START_COMBAT:"):
+            parts = trigger.split(":")
+            boss_id = parts[1].strip()
+            add_ids = [a.strip() for a in parts[2].split(",") if a.strip()] if len(parts) > 2 else []
+            avg_lvl = self.session.party.average_active_level
+            enemies = []
+            boss_lvl = scaled_boss_level(ENEMY_TEMPLATES[boss_id]["level"], avg_lvl)
+            enemies.append(create_enemy(boss_id, boss_id, level=boss_lvl))
+            for idx, add_id in enumerate(add_ids, start=1):
+                add_lvl = scaled_boss_level(ENEMY_TEMPLATES[add_id]["level"], avg_lvl)
+                enemies.append(create_enemy(add_id, f"{add_id}_{idx}", level=add_lvl))
+            self.session.combat = RoundCombat(
+                party=self.session.party,
+                enemies=enemies,
+                event_bus=self.session.event_bus,
+                seed=self.session.rng.randint(1, 100000),
+            )
+            self.session.transition_to(GameMode.COMBAT)
+        elif trigger.startswith("ENTER_MAP_IF:"):
+            parts = trigger.split(":")
+            if len(parts) == 6:
+                _, req_flag, target_map_id, sx_str, sy_str, locked_dlg = parts
+                if self.session.party.quest_flags.get(req_flag):
+                    self.session.pending_map_transition = (target_map_id, float(sx_str), float(sy_str))
+                else:
+                    self.start_dialogue(locked_dlg)
+        elif trigger.startswith("CHECK_OAKHAVEN_PARTY:"):
+            parts = trigger.split(":")
+            if len(parts) == 4:
+                _, target_map_id, sx_str, sy_str = parts
+                if self.session.has_character("lyra") and self.session.has_character("melissa"):
+                    self.session.pending_map_transition = (target_map_id, float(sx_str), float(sy_str))
+                else:
+                    self._show_single_node_message(
+                        "oakhaven_party_incomplete",
+                        "Wait—Lyra and Melissa should be with us before we leave Oakhaven behind. Let's make sure we've rescued Lyra and investigated the Briarwood monolith.",
+                    )
 
     def _close_dialogue(self) -> None:
         finished_tree_id = self.current_tree.id if self.current_tree else None

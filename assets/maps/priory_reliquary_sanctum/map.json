@@ -1,0 +1,120 @@
+{
+  "id": "priory_reliquary_sanctum",
+  "name": "Reliquary Sanctum",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/priory_reliquary_sanctum/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      130,
+      120,
+      165
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "rel_w",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "rel_e",
+      "x": 860,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "rel_n",
+      "x": 420,
+      "y": 0,
+      "w": 440,
+      "h": 120
+    }
+  ],
+  "props": [
+    {
+      "id": "oath_mural",
+      "prop_type": "prop",
+      "x": 576,
+      "y": 130,
+      "width": 128,
+      "height": 80,
+      "sprite": "assets/sprites/props/sunwarden_oath_mural.png",
+      "solid_rect": [
+        4,
+        58,
+        120,
+        20
+      ]
+    },
+    {
+      "id": "reliquary_pedestal",
+      "prop_type": "prop",
+      "x": 616,
+      "y": 260,
+      "width": 48,
+      "height": 64,
+      "sprite": "assets/sprites/props/solar_reliquary_pedestal.png",
+      "solid_rect": [
+        4,
+        42,
+        40,
+        20
+      ],
+      "light": {
+        "x": 640,
+        "y": 292,
+        "radius": 95,
+        "color": [
+          255,
+          220,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_catacombs",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "priory_catacombs_upper",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "talk_gargoyle_boss",
+      "trigger_type": "dialogue",
+      "x": 560,
+      "y": 340,
+      "width": 160,
+      "height": 110,
+      "dialogue_id": "crimson_gargoyle_boss_dlg"
+    },
+    {
+      "id": "claim_solar_tome_dlg",
+      "trigger_type": "dialogue",
+      "x": 595,
+      "y": 245,
+      "width": 90,
+      "height": 90,
+      "dialogue_id": "valora_join_dialogue"
+    }
+  ]
+}

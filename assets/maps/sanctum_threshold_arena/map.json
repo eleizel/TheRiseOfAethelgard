@@ -1,0 +1,90 @@
+{
+  "id": "sanctum_threshold_arena",
+  "name": "Sanctum Threshold",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/sanctum_threshold_arena/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      105,
+      85,
+      155
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "sta_w",
+      "x": 0,
+      "y": 0,
+      "w": 460,
+      "h": 720
+    },
+    {
+      "id": "sta_e",
+      "x": 820,
+      "y": 0,
+      "w": 460,
+      "h": 720
+    }
+  ],
+  "props": [
+    {
+      "id": "overseer_npc",
+      "prop_type": "prop",
+      "x": 600,
+      "y": 250,
+      "width": 80,
+      "height": 96,
+      "sprite": "assets/sprites/props/ashen_overseer_npc.png",
+      "solid_rect": [
+        4,
+        74,
+        72,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_sanctum",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "palace_sunwarden_sanctum",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "talk_overseer_boss",
+      "trigger_type": "dialogue",
+      "x": 570,
+      "y": 235,
+      "width": 140,
+      "height": 125,
+      "dialogue_id": "ashen_overseer_boss_dlg"
+    },
+    {
+      "id": "exit_to_void_approach",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "void_nexus_approach",
+      "target_x": 640,
+      "target_y": 990,
+      "required_flag": "overseer_defeated",
+      "locked_dialogue_id": "sanctum_nexus_locked"
+    }
+  ]
+}

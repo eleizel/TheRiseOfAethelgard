@@ -1,0 +1,99 @@
+{
+  "id": "palace_outer_courtyard",
+  "name": "Palace Outer Courtyard",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/palace_outer_courtyard/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      115,
+      90,
+      160
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "poc_w",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "poc_e",
+      "x": 860,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    }
+  ],
+  "props": [
+    {
+      "id": "palace_gates",
+      "prop_type": "prop",
+      "x": 576,
+      "y": 55,
+      "width": 128,
+      "height": 96,
+      "sprite": "assets/sprites/props/palace_gates_breached.png"
+    },
+    {
+      "id": "garrick_court_npc",
+      "prop_type": "npc",
+      "x": 500,
+      "y": 320,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/guardia_09_capitan_real.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_avenue",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "capital_avenue_blighted",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "talk_garrick_court",
+      "trigger_type": "dialogue",
+      "x": 485,
+      "y": 305,
+      "width": 100,
+      "height": 100,
+      "dialogue_id": "palace_courtyard_push"
+    },
+    {
+      "id": "enter_grand_gallery",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "palace_grand_gallery",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "palace_inner_unlocked",
+      "locked_dialogue_id": "palace_inner_locked"
+    }
+  ]
+}

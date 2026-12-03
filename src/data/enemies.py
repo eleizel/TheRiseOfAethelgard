@@ -5,6 +5,11 @@ from __future__ import annotations
 import random
 from typing import Final
 
+from src.data.story.act1_data import ACT1_ENEMIES
+from src.data.story.act2_data import ACT2_ENEMIES
+from src.data.story.act3_data import ACT3_ENEMIES
+from src.data.story.act4_data import ACT4_ENEMIES
+from src.data.story.act5_data import ACT5_ENEMIES
 from src.entities.actor import Stats
 from src.entities.enemy import Enemy, EnemyTier
 
@@ -336,12 +341,47 @@ ENEMY_TEMPLATES: Final[dict[str, dict]] = {
         "loot_drops": [("healing_poultice", 1.0), ("panacea_herbs", 0.65)],
         "growth_per_level": Stats(max_hp=30, max_mp=5, attack=3, defense=3, magic_attack=2, magic_defense=2, speed=1, crit_chance=0.003),
     },
+    **ACT1_ENEMIES,
+    **ACT2_ENEMIES,
+    **ACT3_ENEMIES,
+    **ACT4_ENEMIES,
+    **ACT5_ENEMIES,
 }
 
 
 MAP_LEVEL_BANDS: Final[dict[str, tuple[int, int]]] = {
     "briarwood_verge": (1, 4),
     "rooted_hollows": (4, 8),
+    "amberfell_pass_south": (6, 10),
+    "greywood_mire_west": (8, 11),
+    "greywood_spore_hollow": (9, 12),
+    "lyceum_sealed_wing": (10, 13),
+    "lyceum_observatory_vault": (11, 13),
+    "whitebridge_hamlet": (11, 14),
+    "wellspring_sanctum_entry": (12, 15),
+    "wellspring_catacombs": (12, 15),
+    "east_wellspring_altar": (13, 15),
+    "priory_catacombs_upper": (14, 17),
+    "priory_reliquary_sanctum": (15, 17),
+    "broken_light_priory_siege": (16, 18),
+    "highwatch_base_stair": (17, 19),
+    "highwatch_nave": (17, 20),
+    "highwatch_spire_summit": (18, 20),
+    "capital_aqueducts_west": (19, 22),
+    "capital_aqueducts_cistern": (19, 22),
+    "royal_crypts_hall": (20, 23),
+    "royal_crypts_ossuary": (20, 23),
+    "royal_crypts_king_tomb": (21, 24),
+    "veil_tower_interior": (21, 24),
+    "veil_tower_chamber": (22, 24),
+    "capital_avenue_blighted": (23, 26),
+    "palace_outer_courtyard": (23, 26),
+    "palace_grand_gallery": (24, 27),
+    "palace_sunwarden_sanctum": (24, 27),
+    "sanctum_threshold_arena": (25, 27),
+    "void_nexus_approach": (25, 28),
+    "void_nexus_core_gate": (26, 28),
+    "primal_wellspring_throne": (27, 28),
 }
 
 
@@ -459,6 +499,53 @@ def generate_encounter_for_map(
             "root_guardian_elite",
         ]
         weights = [4, 4, 4, 4, 4, 1, 1]
+    elif map_id == "amberfell_pass_south":
+        candidates = [
+            "rotting_woodwose",
+            "council_halberdier",
+            "council_crossbowman",
+            "root_guardian_elite",
+        ]
+        weights = [4, 4, 4, 1]
+    elif map_id in ("greywood_mire_west", "greywood_spore_hollow"):
+        candidates = ["mire_ghoul", "leech_husk", "rotting_woodwose", "corrupt_geomancer_elite"]
+        weights = [4, 4, 3, 1]
+    elif map_id in ("lyceum_sealed_wing", "lyceum_observatory_vault"):
+        candidates = ["possessed_grimoire", "cinder_sprite", "clockwork_flayer"]
+        weights = [4, 4, 3]
+    elif map_id == "whitebridge_hamlet":
+        candidates = ["penitent_zealot", "candelabra_fiend", "council_halberdier"]
+        weights = [4, 4, 3]
+    elif map_id in ("wellspring_sanctum_entry", "wellspring_catacombs", "east_wellspring_altar"):
+        candidates = ["stareater_wisp", "comet_stalker", "void_mirror", "celestial_hermit"]
+        weights = [4, 4, 4, 1]
+    elif map_id in ("priory_catacombs_upper", "priory_reliquary_sanctum"):
+        candidates = ["cathedral_imp", "candelabra_fiend", "belltower_gargoyle"]
+        weights = [4, 4, 3]
+    elif map_id == "broken_light_priory_siege":
+        candidates = ["penitent_zealot", "council_halberdier", "chorus_of_damned"]
+        weights = [4, 3, 4]
+    elif map_id in ("highwatch_base_stair", "highwatch_nave", "highwatch_spire_summit"):
+        candidates = ["chorus_of_damned", "void_mirror", "comet_stalker", "celestial_hermit"]
+        weights = [4, 4, 3, 1]
+    elif map_id in ("capital_aqueducts_west", "capital_aqueducts_cistern"):
+        candidates = ["drowned_skulls", "tide_gravekeeper", "retching_alchemist"]
+        weights = [4, 4, 3]
+    elif map_id in ("royal_crypts_hall", "royal_crypts_ossuary", "royal_crypts_king_tomb"):
+        candidates = ["crypt_lurker", "amalgam_of_veins", "scylla_bone_weaver"]
+        weights = [4, 4, 1]
+    elif map_id in ("veil_tower_interior", "veil_tower_chamber"):
+        candidates = ["void_mirror", "hemomancer_acolyte", "sanguine_thrall"]
+        weights = [3, 4, 4]
+    elif map_id in ("capital_avenue_blighted", "palace_outer_courtyard"):
+        candidates = ["stareater_wisp", "comet_stalker", "void_mirror", "celestial_hermit"]
+        weights = [4, 4, 3, 1]
+    elif map_id in ("palace_grand_gallery", "palace_sunwarden_sanctum", "sanctum_threshold_arena"):
+        candidates = ["amalgam_of_veins", "chorus_of_damned", "scylla_bone_weaver"]
+        weights = [4, 4, 2]
+    elif map_id in ("void_nexus_approach", "void_nexus_core_gate", "primal_wellspring_throne"):
+        candidates = ["stareater_wisp", "comet_stalker", "celestial_hermit"]
+        weights = [4, 4, 2]
     else:
         return [create_enemy("thornvein_creeper", "enemy_1")]
 

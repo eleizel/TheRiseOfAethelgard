@@ -10,10 +10,12 @@ import pygame
 from src.core.events import QuestCompletedEvent, QuestUpdatedEvent
 from src.core.fsm import GameMode
 from src.data.enemies import generate_encounter_for_map
+from src.data.story.act_intros import get_act_intro_by_id, get_unseen_act_intro_for_quest
 from src.frontends.pygame_ce.camera import Camera
 from src.frontends.pygame_ce.hd2d_renderer import HD2DRenderer
-from src.frontends.pygame_ce.music_engine import DynamicMusicEngine, MusicContext
+from src.frontends.pygame_ce.music_engine import DynamicMusicEngine, resolve_music_context
 from src.frontends.pygame_ce.ui_manager import GameUIManager, StatBar
+from src.frontends.pygame_ce.views.act_intro_overlay import ActIntroOverlay
 from src.systems.combat.round_combat import RoundCombat
 from src.systems.exploration.encounter_system import EncounterSystem
 from src.systems.exploration.map_data import Tilemap, load_map
@@ -76,6 +78,12 @@ class ExplorationView:
         self._toast_label: UILabel | None = None
         self._toast_timer: float = 0.0
         self._toast_text: str = ""
+        self.act_intro_overlay = ActIntroOverlay(
+            music_engine=self.music_engine,
+            restore_context_resolver=lambda: resolve_music_context(
+                GameMode.EXPLORATION, map_id=self.current_map.id
+            ),
+        )
 
         self.session.event_bus.subscribe(QuestUpdatedEvent, self._on_quest_updated)
         self.session.event_bus.subscribe(QuestCompletedEvent, self._on_quest_completed)
@@ -89,6 +97,9 @@ class ExplorationView:
         suffix = f" ({event.reward_summary})" if event.reward_summary else ""
         self._toast_text = f"Quest Completed: {event.quest_title}!{suffix}"
         self._toast_timer = 4.5
+        intro = get_unseen_act_intro_for_quest(event.quest_id, self.session.party.quest_flags)
+        if intro is not None:
+            self.session.pending_act_intro_id = intro.id
 
     def _build_hud(self) -> None:
         from pygame_gui.core import ObjectID
@@ -243,6 +254,37 @@ class ExplorationView:
             else:
                 self._toast_panel.hide()
 
+        if self.act_intro_overlay.active:
+            for panel in (
+                self._area_panel,
+                self._leader_panel,
+                self._bottom_panel,
+                self._quest_panel,
+                self._toast_panel,
+            ):
+                if panel is not None:
+                    panel.hide()
+        else:
+            for panel in (self._area_panel, self._leader_panel, self._bottom_panel):
+                if panel is not None:
+                    panel.show()
+
+    def _consume_pending_act_intro(self) -> bool:
+        """Start any queued Act introduction parchment if unseen; returns True if started."""
+        if self.act_intro_overlay.active:
+            return False
+        pending_id = getattr(self.session, "pending_act_intro_id", None)
+        if not pending_id:
+            return False
+        self.session.pending_act_intro_id = None
+        intro = get_act_intro_by_id(pending_id)
+        if intro is None or self.session.party.quest_flags.get(intro.seen_flag):
+            return False
+        self.session.party.quest_flags[intro.seen_flag] = True
+        self.act_intro_overlay.start(intro)
+        self._sync_hud()
+        return True
+
     def on_enter(self) -> None:
         pending = getattr(self.session, "pending_map_transition", None)
         if pending is not None:
@@ -268,10 +310,10 @@ class ExplorationView:
             )
             self.switch_map(self.session.map_id, px, py)
             self.transition_cooldown = 0.8
-        if self.music_engine:
-            self.music_engine.set_context(MusicContext.EXPLORATION)
+        self._sync_map_music()
+        self._consume_pending_act_intro()
         self._build_hud()
-        if getattr(self.session, "pending_dialogue_id", None):
+        if getattr(self.session, "pending_dialogue_id", None) and not self.act_intro_overlay.active:
             self.session.transition_to(GameMode.DIALOGUE)
 
     def on_exit(self) -> None:
@@ -311,8 +353,17 @@ class ExplorationView:
             self.current_map.pixel_height,
             dt=1.0,
         )
+        self._sync_map_music()
+
+    def _sync_map_music(self) -> None:
+        if self.music_engine and not self.act_intro_overlay.active:
+            ctx = resolve_music_context(GameMode.EXPLORATION, map_id=self.current_map.id)
+            self.music_engine.set_context(ctx)
 
     def handle_event(self, event: pygame.event.Event) -> None:
+        if self.act_intro_overlay.active:
+            self.act_intro_overlay.handle_event(event)
+            return
         if event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_SPACE, pygame.K_RETURN):
                 # Check dialogue triggers from any direction: direct point, facing reach, or proximity
@@ -338,6 +389,17 @@ class ExplorationView:
     def update(self, dt: float) -> None:
         self.time_sec += dt
         self.session.play_time_seconds += dt
+
+        if not self.act_intro_overlay.active and getattr(self.session, "pending_act_intro_id", None):
+            self._consume_pending_act_intro()
+
+        if self.act_intro_overlay.active:
+            self.act_intro_overlay.update(dt)
+            if not self.act_intro_overlay.active:
+                self._sync_hud()
+                if getattr(self.session, "pending_dialogue_id", None):
+                    self.session.transition_to(GameMode.DIALOGUE)
+            return
 
         # Read movement keys
         keys = pygame.key.get_pressed()
@@ -430,6 +492,12 @@ class ExplorationView:
                         trigger.intersects_rect(feet_box_x, feet_box_y, self.col_w, self.col_h)
                         or trigger.contains_point(self.player_x, self.player_y)
                     ):
+                        if trigger.required_flag and not self.session.party.quest_flags.get(trigger.required_flag):
+                            if trigger.locked_dialogue_id:
+                                self.session.pending_dialogue_id = trigger.locked_dialogue_id
+                                self.transition_cooldown = 1.0
+                                self.session.transition_to(GameMode.DIALOGUE)
+                            break
                         self.switch_map(
                             trigger.target_map_id,
                             trigger.target_x or 64.0,
@@ -478,3 +546,7 @@ class ExplorationView:
             time_sec=self.time_sec,
             player_animation_time=self.walk_animation_time,
         )
+
+    def draw_screen_overlay(self, screen: pygame.Surface) -> None:
+        if self.act_intro_overlay.active:
+            self.act_intro_overlay.draw(screen)

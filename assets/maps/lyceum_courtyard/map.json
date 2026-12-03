@@ -1,0 +1,159 @@
+{
+  "id": "lyceum_courtyard",
+  "name": "Lyceum Courtyard",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/lyceum_courtyard/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      215,
+      225,
+      245
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "marble_nw",
+      "x": 0,
+      "y": 0,
+      "w": 550,
+      "h": 280
+    },
+    {
+      "id": "marble_ne",
+      "x": 730,
+      "y": 0,
+      "w": 550,
+      "h": 280
+    },
+    {
+      "id": "marble_sw",
+      "x": 0,
+      "y": 440,
+      "w": 550,
+      "h": 280
+    },
+    {
+      "id": "marble_se",
+      "x": 730,
+      "y": 440,
+      "w": 550,
+      "h": 280
+    }
+  ],
+  "props": [
+    {
+      "id": "lyceum_obelisk",
+      "prop_type": "prop",
+      "x": 480,
+      "y": 210,
+      "width": 48,
+      "height": 96,
+      "sprite": "assets/sprites/props/arcane_obelisk.png",
+      "solid_rect": [
+        4,
+        74,
+        40,
+        20
+      ],
+      "light": {
+        "x": 504,
+        "y": 258,
+        "radius": 95,
+        "color": [
+          110,
+          185,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "lyceum_vespera",
+      "prop_type": "npc",
+      "x": 510,
+      "y": 320,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/mago_05_maga_sacerdotisa.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "sealed_door",
+      "prop_type": "prop",
+      "x": 608,
+      "y": 46,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/props/sealed_archive_door.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_amberfell_n",
+      "trigger_type": "transition",
+      "x": 570,
+      "y": 672,
+      "width": 140,
+      "height": 48,
+      "target_map_id": "amberfell_town",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "talk_dean_vespera",
+      "trigger_type": "dialogue",
+      "x": 495,
+      "y": 305,
+      "width": 100,
+      "height": 100,
+      "dialogue_id": "lyceum_archmage_briefing"
+    },
+    {
+      "id": "enter_sealed_wing",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 56,
+      "target_map_id": "lyceum_sealed_wing",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "lyceum_seal_key",
+      "locked_dialogue_id": "lyceum_archive_locked"
+    },
+    {
+      "id": "exit_to_whitebridge",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 300,
+      "width": 48,
+      "height": 120,
+      "target_map_id": "whitebridge_hamlet",
+      "target_x": 96,
+      "target_y": 360,
+      "required_flag": "lyceum_whitebridge_unlocked",
+      "locked_dialogue_id": "lyceum_east_locked"
+    }
+  ]
+}

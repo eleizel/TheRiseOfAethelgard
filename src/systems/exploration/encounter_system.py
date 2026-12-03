@@ -41,6 +41,19 @@ class EncounterSystem:
         "shop_interior_oakhaven",
         "armory_interior_oakhaven",
         "inn_interior_oakhaven",
+        "townhall_interior_oakhaven",
+        "amberfell_pass_north",
+        "amberfell_town",
+        "amberfell_inn_interior",
+        "lyceum_courtyard",
+        "broken_light_priory",
+        "priory_chapel_interior",
+        "lindenbrook_village",
+        "rowan_mother_cottage",
+        "capital_lower_district",
+        "capital_safehouse_tavern",
+        "royal_audience_hall",
+        "aethelgard_coronation_hall",
     }
 
     def __init__(self, seed: int | None = None) -> None:

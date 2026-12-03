@@ -1,0 +1,122 @@
+{
+  "id": "greywood_mire_west",
+  "name": "Greywood Mire West",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/greywood_mire_west/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      115,
+      130,
+      145
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "mire_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "mire_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "mire_s",
+      "x": 0,
+      "y": 440,
+      "w": 1280,
+      "h": 280
+    }
+  ],
+  "props": [
+    {
+      "id": "snare_prop",
+      "prop_type": "prop",
+      "x": 660,
+      "y": 340,
+      "width": 32,
+      "height": 32,
+      "sprite": "assets/sprites/props/hunter_snare_prop.png",
+      "solid_rect": [
+        4,
+        10,
+        24,
+        10
+      ]
+    },
+    {
+      "id": "mire_shrooms",
+      "prop_type": "prop",
+      "x": 920,
+      "y": 260,
+      "width": 48,
+      "height": 48,
+      "sprite": "assets/sprites/props/bioluminescent_mushroom_cluster.png",
+      "solid_rect": [
+        4,
+        26,
+        40,
+        16
+      ],
+      "light": {
+        "x": 944,
+        "y": 284,
+        "radius": 95,
+        "color": [
+          120,
+          220,
+          190
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_amberfell",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "amberfell_town",
+      "target_x": 640,
+      "target_y": 630
+    },
+    {
+      "id": "inspect_snare",
+      "trigger_type": "dialogue",
+      "x": 640,
+      "y": 325,
+      "width": 72,
+      "height": 72,
+      "dialogue_id": "greywood_snare_inspect"
+    },
+    {
+      "id": "exit_to_spore_hollow",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "greywood_spore_hollow",
+      "target_x": 96,
+      "target_y": 360
+    }
+  ]
+}

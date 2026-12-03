@@ -1,0 +1,152 @@
+{
+  "id": "highwatch_nave",
+  "name": "Highwatch Astral Nave",
+  "dimensions": {
+    "width": 1280,
+    "height": 1080
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/highwatch_nave/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      95,
+      85,
+      145
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "nave_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 470
+    },
+    {
+      "id": "nave_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 470
+    },
+    {
+      "id": "nave_sw",
+      "x": 0,
+      "y": 620,
+      "w": 560,
+      "h": 460
+    },
+    {
+      "id": "nave_se",
+      "x": 720,
+      "y": 620,
+      "w": 560,
+      "h": 460
+    }
+  ],
+  "props": [
+    {
+      "id": "prism_1",
+      "prop_type": "prop",
+      "x": 260,
+      "y": 500,
+      "width": 48,
+      "height": 64,
+      "sprite": "assets/sprites/props/sun_prism_pedestal.png",
+      "solid_rect": [
+        4,
+        42,
+        40,
+        20
+      ],
+      "light": {
+        "x": 284,
+        "y": 532,
+        "radius": 95,
+        "color": [
+          255,
+          225,
+          140
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "prism_2",
+      "prop_type": "prop",
+      "x": 960,
+      "y": 500,
+      "width": 48,
+      "height": 64,
+      "sprite": "assets/sprites/props/sun_prism_pedestal.png",
+      "solid_rect": [
+        4,
+        42,
+        40,
+        20
+      ],
+      "light": {
+        "x": 984,
+        "y": 532,
+        "radius": 95,
+        "color": [
+          255,
+          225,
+          140
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_hw_stair",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 490,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "highwatch_base_stair",
+      "target_x": 1180,
+      "target_y": 360
+    },
+    {
+      "id": "dlg_hw_prism_1",
+      "trigger_type": "dialogue",
+      "x": 245,
+      "y": 490,
+      "width": 80,
+      "height": 85,
+      "dialogue_id": "hw_prism_1_dlg"
+    },
+    {
+      "id": "dlg_hw_prism_2",
+      "trigger_type": "dialogue",
+      "x": 945,
+      "y": 490,
+      "width": 80,
+      "height": 85,
+      "dialogue_id": "hw_prism_2_dlg"
+    },
+    {
+      "id": "exit_to_hw_summit",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "highwatch_spire_summit",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "highwatch_prisms_unlocked",
+      "locked_dialogue_id": "highwatch_summit_locked"
+    }
+  ]
+}

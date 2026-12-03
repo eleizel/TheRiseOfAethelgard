@@ -1,0 +1,152 @@
+{
+  "id": "east_wellspring_altar",
+  "name": "East Wellspring Altar",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/east_wellspring_altar/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      105,
+      80,
+      155
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "altar_n",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 180
+    },
+    {
+      "id": "altar_s",
+      "x": 0,
+      "y": 520,
+      "w": 1280,
+      "h": 200
+    },
+    {
+      "id": "altar_ne",
+      "x": 1160,
+      "y": 0,
+      "w": 120,
+      "h": 280
+    },
+    {
+      "id": "altar_se",
+      "x": 1160,
+      "y": 450,
+      "w": 120,
+      "h": 270
+    }
+  ],
+  "props": [
+    {
+      "id": "wellspring_basin",
+      "prop_type": "prop",
+      "x": 560,
+      "y": 290,
+      "width": 160,
+      "height": 112,
+      "sprite": "assets/sprites/props/corrupted_wellspring_basin.png",
+      "solid_rect": [
+        4,
+        90,
+        152,
+        20
+      ],
+      "light": {
+        "x": 640,
+        "y": 346,
+        "radius": 95,
+        "color": [
+          200,
+          110,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "astral_tear",
+      "prop_type": "prop",
+      "x": 760,
+      "y": 250,
+      "width": 64,
+      "height": 128,
+      "sprite": "assets/sprites/props/astral_rift_tear.png",
+      "solid_rect": [
+        4,
+        106,
+        56,
+        20
+      ],
+      "light": {
+        "x": 792,
+        "y": 314,
+        "radius": 95,
+        "color": [
+          210,
+          120,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_catacombs",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 300,
+      "width": 48,
+      "height": 130,
+      "target_map_id": "wellspring_catacombs",
+      "target_x": 1180,
+      "target_y": 540
+    },
+    {
+      "id": "talk_rift_warden",
+      "trigger_type": "dialogue",
+      "x": 720,
+      "y": 250,
+      "width": 140,
+      "height": 140,
+      "dialogue_id": "rift_warden_boss_dlg"
+    },
+    {
+      "id": "inspect_scarred_basin",
+      "trigger_type": "dialogue",
+      "x": 540,
+      "y": 275,
+      "width": 200,
+      "height": 140,
+      "dialogue_id": "east_wellspring_aftermath"
+    },
+    {
+      "id": "exit_to_priory",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 300,
+      "width": 48,
+      "height": 130,
+      "target_map_id": "broken_light_priory",
+      "target_x": 96,
+      "target_y": 360,
+      "required_flag": "priory_route_open",
+      "locked_dialogue_id": "east_altar_exit_locked"
+    }
+  ]
+}

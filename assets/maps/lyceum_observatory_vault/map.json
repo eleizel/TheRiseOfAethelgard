@@ -1,0 +1,120 @@
+{
+  "id": "lyceum_observatory_vault",
+  "name": "Observatory Vault",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/lyceum_observatory_vault/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      95,
+      90,
+      145
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "vault_w",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "vault_e",
+      "x": 860,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "vault_n",
+      "x": 420,
+      "y": 0,
+      "w": 440,
+      "h": 120
+    }
+  ],
+  "props": [
+    {
+      "id": "astral_orrery",
+      "prop_type": "prop",
+      "x": 576,
+      "y": 250,
+      "width": 128,
+      "height": 128,
+      "sprite": "assets/sprites/props/astral_orrery_centerpiece.png",
+      "solid_rect": [
+        4,
+        106,
+        120,
+        20
+      ],
+      "light": {
+        "x": 640,
+        "y": 314,
+        "radius": 95,
+        "color": [
+          175,
+          120,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "codex_pedestal",
+      "prop_type": "prop",
+      "x": 624,
+      "y": 150,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/forbidden_scroll_pedestal.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_sealed_wing",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "lyceum_sealed_wing",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "talk_automaton_boss",
+      "trigger_type": "dialogue",
+      "x": 556,
+      "y": 280,
+      "width": 168,
+      "height": 130,
+      "dialogue_id": "lyceum_automaton_boss"
+    },
+    {
+      "id": "inspect_codex",
+      "trigger_type": "dialogue",
+      "x": 604,
+      "y": 140,
+      "width": 72,
+      "height": 72,
+      "dialogue_id": "lyceum_terraforming_revelation"
+    }
+  ]
+}

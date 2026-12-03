@@ -93,8 +93,9 @@ python -m ruff check src tests
 2. **Register Map Loading / Fallback** in `src/systems/exploration/map_data.py`:
    - `load_map(map_id)` automatically loads `assets/maps/<map_id>/map.json` if present (and falls back to `MAP_REGISTRY` if defined).
 3. **Wire Transitions:**
-   - **Automatic doorway/edge transition:** Add a `transition` trigger in `map.json` pointing to `target_map_id="<map_id>"`, `target_x`, `target_y`, and a return transition back.
+   - **Automatic doorway/edge transition:** Add a `transition` trigger in `map.json` pointing to `target_map_id="<map_id>"`, `target_x`, `target_y`, and a return transition back. Optionally set `required_flag` and `locked_dialogue_id` to gate progression until a story flag is active.
    - **Dialogue-prompted transition (e.g. village building doors):** Add a `dialogue` trigger in `map.json`, then give the confirming `DialogueNode` `action_trigger="ENTER_MAP:<map_id>:<spawn_x>:<spawn_y>"` (handled by `DialogueView._execute_action_trigger()` and `ExplorationView.on_enter()`).
+   - **Greybox whiteboxing:** Run `python -m src.tools.generate_greybox_assets --act <1..5>` to scaffold non-destructive placeholder maps, color-coded props, combat backdrops, and normalized `bck/` enemy sprites.
 4. **Configure Safe Zones, Encounters, Backgrounds & Music:**
    - **Safe Zones:** Add town/interior map IDs to `EncounterSystem.SAFE_ZONES` (`src/systems/exploration/encounter_system.py`) to disable random encounters.
    - **Enemy Encounter Pool:** Add a branch for `map_id` in `generate_encounter_for_map()` (`src/data/enemies.py`).
@@ -248,8 +249,8 @@ To inflict a status back onto an attacker when hit (e.g., *Bramble Mail* inflict
 
 ## 9. Dialogues & NPCs
 
-- **Dialogue Trees:** Defined in `DIALOGUE_REGISTRY` inside `src/data/dialogues.py`.
-- **Action Triggers:** Add `action_trigger="<KEY>"` on a `DialogueNode` and handle `<KEY>` in `DialogueView._execute_action_trigger()` (`src/frontends/pygame_ce/views/dialogue_view.py`) to set `quest_flags`, start combats, open `GameMode.PARTY`, start quests, or transition maps via `ENTER_MAP:<map_id>:<spawn_x>:<spawn_y>`.
+- **Dialogue Trees:** Defined in `DIALOGUE_REGISTRY` inside `src/data/dialogues.py` (with Act I–V story modules in `src/data/story/`).
+- **Action Triggers:** Add `action_trigger="<KEY>"` on a `DialogueNode` and handle `<KEY>` in `DialogueView._execute_action_trigger()` (`src/frontends/pygame_ce/views/dialogue_view.py`) — supports `SET_FLAG:<flag>`, `START_QUEST:<id>`, `GIVE_ITEM:<item>[:qty]`, `HEAL_PARTY`, `PUZZLE_NODE:<node>:<prefix>:<count>:<unlock_flag>`, `START_COMBAT:<boss>[:adds]`, `UNLOCK_CHAR:<char_id>`, `ENTER_MAP_IF:...`, and `ENTER_MAP:<map_id>:<spawn_x>:<spawn_y>`.
 - **NPC & Sprite Props:**
   - Place NPC sprites in `assets/sprites/npcs/*.png`.
   - In `src/tools/map_editor.py`, switch to **`[5] NPC / Sprite Prop`** (key `5`), cycle sprites with `<` / `>` (or `[` / `]`) using the live thumbnail preview, and click/drag on the map to stamp a `props` entry (`prop_type: "npc"`, `sprite`, and optional `solid_rect`).

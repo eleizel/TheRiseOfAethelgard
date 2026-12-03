@@ -1,0 +1,128 @@
+{
+  "id": "royal_crypts_ossuary",
+  "name": "Abyssal Ossuary",
+  "dimensions": {
+    "width": 1280,
+    "height": 1080
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/royal_crypts_ossuary/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      90,
+      80,
+      120
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "oss_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 470
+    },
+    {
+      "id": "oss_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 470
+    },
+    {
+      "id": "oss_sw",
+      "x": 0,
+      "y": 620,
+      "w": 560,
+      "h": 460
+    },
+    {
+      "id": "oss_se",
+      "x": 720,
+      "y": 620,
+      "w": 560,
+      "h": 460
+    }
+  ],
+  "props": [
+    {
+      "id": "crypt_seal_1",
+      "prop_type": "prop",
+      "x": 220,
+      "y": 495,
+      "width": 64,
+      "height": 96,
+      "sprite": "assets/sprites/props/bloodline_seal_gate.png",
+      "solid_rect": [
+        4,
+        74,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "crypt_seal_2",
+      "prop_type": "prop",
+      "x": 996,
+      "y": 495,
+      "width": 64,
+      "height": 96,
+      "sprite": "assets/sprites/props/bloodline_seal_gate.png",
+      "solid_rect": [
+        4,
+        74,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_crypt_hall",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 1032,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "royal_crypts_hall",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "dlg_crypt_seal_1",
+      "trigger_type": "dialogue",
+      "x": 205,
+      "y": 485,
+      "width": 95,
+      "height": 115,
+      "dialogue_id": "crypt_seal_1_dlg"
+    },
+    {
+      "id": "dlg_crypt_seal_2",
+      "trigger_type": "dialogue",
+      "x": 980,
+      "y": 485,
+      "width": 95,
+      "height": 115,
+      "dialogue_id": "crypt_seal_2_dlg"
+    },
+    {
+      "id": "exit_to_king_tomb",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "royal_crypts_king_tomb",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "crypt_seals_unlocked",
+      "locked_dialogue_id": "crypt_tomb_locked"
+    }
+  ]
+}

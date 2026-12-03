@@ -1,0 +1,91 @@
+{
+  "id": "highwatch_base_stair",
+  "name": "Highwatch Base Stair",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/highwatch_base_stair/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      105,
+      95,
+      150
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "cliff_hw_n",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 240
+    },
+    {
+      "id": "cliff_hw_s",
+      "x": 0,
+      "y": 470,
+      "w": 1280,
+      "h": 250
+    }
+  ],
+  "props": [
+    {
+      "id": "hw_conduit_1",
+      "prop_type": "prop",
+      "x": 600,
+      "y": 155,
+      "width": 64,
+      "height": 128,
+      "sprite": "assets/sprites/props/void_conduit_spire.png",
+      "solid_rect": [
+        4,
+        106,
+        56,
+        20
+      ],
+      "light": {
+        "x": 632,
+        "y": 219,
+        "radius": 95,
+        "color": [
+          180,
+          95,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_priory_siege",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "broken_light_priory_siege",
+      "target_x": 1180,
+      "target_y": 360
+    },
+    {
+      "id": "exit_to_highwatch_nave",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "highwatch_nave",
+      "target_x": 96,
+      "target_y": 540
+    }
+  ]
+}

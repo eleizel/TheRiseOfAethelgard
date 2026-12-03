@@ -1,0 +1,207 @@
+{
+  "id": "capital_lower_district",
+  "name": "Capital Lower District",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/capital_lower_district/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      160,
+      150,
+      190
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "cap_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "cap_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "cap_sw",
+      "x": 0,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "cap_se",
+      "x": 720,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    }
+  ],
+  "props": [
+    {
+      "id": "cap_banner",
+      "prop_type": "prop",
+      "x": 510,
+      "y": 210,
+      "width": 32,
+      "height": 64,
+      "sprite": "assets/sprites/props/mourning_royal_banner.png",
+      "solid_rect": [
+        4,
+        42,
+        24,
+        20
+      ]
+    },
+    {
+      "id": "cap_lamp",
+      "prop_type": "prop",
+      "x": 740,
+      "y": 210,
+      "width": 32,
+      "height": 64,
+      "sprite": "assets/sprites/props/capital_street_lamp.png",
+      "solid_rect": [
+        4,
+        42,
+        24,
+        20
+      ],
+      "light": {
+        "x": 756,
+        "y": 242,
+        "radius": 95,
+        "color": [
+          255,
+          205,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "cap_herald",
+      "prop_type": "npc",
+      "x": 750,
+      "y": 435,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/noble_03_lord_morado.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "cap_tavern_sign",
+      "prop_type": "prop",
+      "x": 280,
+      "y": 355,
+      "width": 48,
+      "height": 80,
+      "sprite": "assets/sprites/props/regency_proclamation_pillar.png",
+      "solid_rect": [
+        4,
+        58,
+        40,
+        20
+      ]
+    },
+    {
+      "id": "cap_grate",
+      "prop_type": "prop",
+      "x": 608,
+      "y": 610,
+      "width": 64,
+      "height": 48,
+      "sprite": "assets/sprites/props/aqueduct_grate_locked.png"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_highwatch",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "highwatch_spire_summit",
+      "target_x": 1180,
+      "target_y": 360
+    },
+    {
+      "id": "talk_capital_herald",
+      "trigger_type": "dialogue",
+      "x": 735,
+      "y": 425,
+      "width": 95,
+      "height": 95,
+      "dialogue_id": "capital_herald_dlg"
+    },
+    {
+      "id": "enter_safehouse_tavern",
+      "trigger_type": "transition",
+      "x": 270,
+      "y": 395,
+      "width": 80,
+      "height": 45,
+      "target_map_id": "capital_safehouse_tavern",
+      "target_x": 320,
+      "target_y": 290
+    },
+    {
+      "id": "enter_aqueducts_grate",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "capital_aqueducts_west",
+      "target_x": 640,
+      "target_y": 90,
+      "required_flag": "garrick_aqueduct_key",
+      "locked_dialogue_id": "capital_aqueduct_locked"
+    },
+    {
+      "id": "enter_veil_tower",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "veil_tower_interior",
+      "target_x": 320,
+      "target_y": 990,
+      "required_flag": "veil_tower_unlocked",
+      "locked_dialogue_id": "capital_veil_tower_locked"
+    },
+    {
+      "id": "enter_audience_hall",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "royal_audience_hall",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "audience_hall_unlocked",
+      "locked_dialogue_id": "capital_audience_locked"
+    }
+  ]
+}

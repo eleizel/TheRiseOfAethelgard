@@ -1,0 +1,128 @@
+{
+  "id": "capital_aqueducts_west",
+  "name": "Capital Aqueducts West",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/capital_aqueducts_west/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      100,
+      120,
+      130
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "aq_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "aq_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "aq_sw",
+      "x": 0,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "aq_se",
+      "x": 720,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    }
+  ],
+  "props": [
+    {
+      "id": "aq_valve_1",
+      "prop_type": "prop",
+      "x": 230,
+      "y": 320,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/sluice_valve_wheel.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ]
+    },
+    {
+      "id": "aq_valve_2",
+      "prop_type": "prop",
+      "x": 624,
+      "y": 580,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/sluice_valve_wheel.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_capital_from_aq",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "capital_lower_district",
+      "target_x": 640,
+      "target_y": 590
+    },
+    {
+      "id": "dlg_aq_valve_1",
+      "trigger_type": "dialogue",
+      "x": 215,
+      "y": 310,
+      "width": 64,
+      "height": 70,
+      "dialogue_id": "aq_valve_1_dlg"
+    },
+    {
+      "id": "dlg_aq_valve_2",
+      "trigger_type": "dialogue",
+      "x": 608,
+      "y": 570,
+      "width": 64,
+      "height": 70,
+      "dialogue_id": "aq_valve_2_dlg"
+    },
+    {
+      "id": "exit_to_cistern",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "capital_aqueducts_cistern",
+      "target_x": 96,
+      "target_y": 360,
+      "required_flag": "aqueduct_valves_unlocked",
+      "locked_dialogue_id": "aqueduct_cistern_locked"
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "royal_audience_hall",
+  "name": "Grand Audience Hall",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/royal_audience_hall/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      185,
+      165,
+      195
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "rah_w",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "rah_e",
+      "x": 860,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    }
+  ],
+  "props": [
+    {
+      "id": "throne_dais",
+      "prop_type": "prop",
+      "x": 576,
+      "y": 120,
+      "width": 128,
+      "height": 96,
+      "sprite": "assets/sprites/props/golden_throne_dais.png",
+      "solid_rect": [
+        4,
+        74,
+        120,
+        20
+      ]
+    },
+    {
+      "id": "vaelor_dais_npc",
+      "prop_type": "prop",
+      "x": 600,
+      "y": 235,
+      "width": 80,
+      "height": 96,
+      "sprite": "assets/sprites/props/vaelor_throne_npc.png",
+      "solid_rect": [
+        4,
+        74,
+        72,
+        20
+      ]
+    },
+    {
+      "id": "garrick_hall_npc",
+      "prop_type": "npc",
+      "x": 480,
+      "y": 450,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/guardia_09_capitan_real.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_capital_rah",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "capital_lower_district",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "talk_vaelor_trial",
+      "trigger_type": "dialogue",
+      "x": 560,
+      "y": 220,
+      "width": 160,
+      "height": 130,
+      "dialogue_id": "trial_of_the_regent_dialogue"
+    },
+    {
+      "id": "talk_garrick_trial",
+      "trigger_type": "dialogue",
+      "x": 465,
+      "y": 435,
+      "width": 100,
+      "height": 100,
+      "dialogue_id": "trial_aftermath_dialogue"
+    },
+    {
+      "id": "exit_to_blighted_avenue",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "capital_avenue_blighted",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "act5_palace_open",
+      "locked_dialogue_id": "audience_north_locked"
+    }
+  ]
+}

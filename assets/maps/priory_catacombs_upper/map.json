@@ -1,0 +1,152 @@
+{
+  "id": "priory_catacombs_upper",
+  "name": "Oath Catacombs",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/priory_catacombs_upper/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      110,
+      105,
+      145
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "cat_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "cat_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "cat_sw",
+      "x": 0,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "cat_se",
+      "x": 720,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    }
+  ],
+  "props": [
+    {
+      "id": "censer_1",
+      "prop_type": "prop",
+      "x": 230,
+      "y": 320,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/corrupted_censer_brazier.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ],
+      "light": {
+        "x": 246,
+        "y": 344,
+        "radius": 95,
+        "color": [
+          190,
+          110,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "censer_2",
+      "prop_type": "prop",
+      "x": 1015,
+      "y": 320,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/corrupted_censer_brazier.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ],
+      "light": {
+        "x": 1031,
+        "y": 344,
+        "radius": 95,
+        "color": [
+          190,
+          110,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_chapel",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "priory_chapel_interior",
+      "target_x": 320,
+      "target_y": 90
+    },
+    {
+      "id": "dlg_censer_1",
+      "trigger_type": "dialogue",
+      "x": 215,
+      "y": 310,
+      "width": 64,
+      "height": 70,
+      "dialogue_id": "priory_censer_1_dlg"
+    },
+    {
+      "id": "dlg_censer_2",
+      "trigger_type": "dialogue",
+      "x": 1000,
+      "y": 310,
+      "width": 64,
+      "height": 70,
+      "dialogue_id": "priory_censer_2_dlg"
+    },
+    {
+      "id": "enter_reliquary_sanctum",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "priory_reliquary_sanctum",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "priory_censers_unlocked",
+      "locked_dialogue_id": "priory_reliquary_locked"
+    }
+  ]
+}

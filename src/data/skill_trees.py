@@ -465,6 +465,79 @@ RACHEL_TREE_NODES: Final[dict[str, SkillNode]] = {
     ),
 }
 
+VALORA_TREE_NODES: Final[dict[str, SkillNode]] = {
+    "valora_mp_1": SkillNode(
+        id="valora_mp_1",
+        name="Sacred Devotion",
+        description="Permanently increases Max MP by +25.",
+        cost_sp=1,
+        node_type=NodeType.STAT_BOOST,
+        stat_boost=Stats(max_mp=25),
+        prerequisites=[],
+        tier=1,
+    ),
+    "valora_mdef_1": SkillNode(
+        id="valora_mdef_1",
+        name="Cleric's Resolve",
+        description="Permanently increases Magic Defense by +4 and Magic Attack by +3.",
+        cost_sp=1,
+        node_type=NodeType.STAT_BOOST,
+        stat_boost=Stats(magic_defense=4, magic_attack=3),
+        prerequisites=[],
+        tier=1,
+    ),
+    "valora_t1_blessing": SkillNode(
+        id="valora_t1_blessing",
+        name="Dawn Blessing",
+        description="Unlocks Dawn Blessing: Grants Attack Up and Defense Up to all allies.",
+        cost_sp=1,
+        node_type=NodeType.ABILITY,
+        unlocked_ability_id="dawn_blessing",
+        prerequisites=[],
+        tier=1,
+    ),
+    "valora_t1_banish": SkillNode(
+        id="valora_t1_banish",
+        name="Solar Banish",
+        description="Unlocks Solar Banish: Holy strike that Weakens a foe.",
+        cost_sp=1,
+        node_type=NodeType.ABILITY,
+        unlocked_ability_id="solar_banish",
+        prerequisites=[],
+        tier=1,
+    ),
+    "valora_skill_1": SkillNode(
+        id="valora_skill_1",
+        name="Purifying Light",
+        description="Unlocks Purifying Light: Restores HP and cleanses ailments for the whole party.",
+        cost_sp=2,
+        node_type=NodeType.ABILITY,
+        unlocked_ability_id="purifying_light",
+        prerequisites=["valora_t1_blessing", "valora_t1_banish"],
+        tier=2,
+    ),
+    "valora_hp_1": SkillNode(
+        id="valora_hp_1",
+        name="Sanctified Vigor",
+        description="Permanently increases Max HP by +30 and Defense by +3.",
+        cost_sp=1,
+        node_type=NodeType.STAT_BOOST,
+        stat_boost=Stats(max_hp=30, defense=3),
+        prerequisites=["valora_mp_1"],
+        tier=2,
+    ),
+    "valora_ult": SkillNode(
+        id="valora_ult",
+        name="Aegis of Dawn",
+        description="Unlocks Aegis of Dawn: Party-wide heal with Regeneration and Defense Up.",
+        cost_sp=3,
+        node_type=NodeType.ABILITY,
+        unlocked_ability_id="aegis_of_dawn",
+        prerequisites=["valora_skill_1"],
+        tier=3,
+    ),
+}
+
 CHARACTER_TREES: Final[dict[str, dict[str, SkillNode]]] = {
     "rowan": ROWAN_TREE_NODES,
     "lyra": LYRA_TREE_NODES,
@@ -472,6 +545,7 @@ CHARACTER_TREES: Final[dict[str, dict[str, SkillNode]]] = {
     "melissa": MELISSA_TREE_NODES,
     "jack": JACK_TREE_NODES,
     "rachel": RACHEL_TREE_NODES,
+    "valora": VALORA_TREE_NODES,
 }
 
 

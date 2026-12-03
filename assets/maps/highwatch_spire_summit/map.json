@@ -1,0 +1,131 @@
+{
+  "id": "highwatch_spire_summit",
+  "name": "Highwatch Spire Summit",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/highwatch_spire_summit/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      115,
+      85,
+      165
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "summit_w",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "summit_ne",
+      "x": 860,
+      "y": 0,
+      "w": 420,
+      "h": 280
+    },
+    {
+      "id": "summit_se",
+      "x": 860,
+      "y": 440,
+      "w": 420,
+      "h": 280
+    },
+    {
+      "id": "summit_n",
+      "x": 420,
+      "y": 0,
+      "w": 440,
+      "h": 120
+    }
+  ],
+  "props": [
+    {
+      "id": "prelate_altar",
+      "prop_type": "prop",
+      "x": 592,
+      "y": 160,
+      "width": 96,
+      "height": 80,
+      "sprite": "assets/sprites/props/prelate_throne_altar.png",
+      "solid_rect": [
+        4,
+        58,
+        88,
+        20
+      ]
+    },
+    {
+      "id": "aldric_npc",
+      "prop_type": "prop",
+      "x": 600,
+      "y": 260,
+      "width": 80,
+      "height": 96,
+      "sprite": "assets/sprites/props/aldric_prelate_npc.png",
+      "solid_rect": [
+        4,
+        74,
+        72,
+        20
+      ],
+      "light": {
+        "x": 640,
+        "y": 308,
+        "radius": 95,
+        "color": [
+          210,
+          120,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_hw_nave",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "highwatch_nave",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "talk_aldric_boss",
+      "trigger_type": "dialogue",
+      "x": 570,
+      "y": 245,
+      "width": 140,
+      "height": 125,
+      "dialogue_id": "aldric_boss_encounter"
+    },
+    {
+      "id": "exit_to_capital",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 300,
+      "width": 48,
+      "height": 120,
+      "target_map_id": "capital_lower_district",
+      "target_x": 96,
+      "target_y": 360,
+      "required_flag": "capital_route_open",
+      "locked_dialogue_id": "highwatch_capital_locked"
+    }
+  ]
+}

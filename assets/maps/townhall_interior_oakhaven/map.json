@@ -1,0 +1,170 @@
+{
+  "id": "townhall_interior_oakhaven",
+  "name": "Oakhaven Town Hall",
+  "dimensions": {
+    "width": 640,
+    "height": 360
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/townhall_interior_oakhaven/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      195,
+      175,
+      150
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "wall_n",
+      "x": 0,
+      "y": 0,
+      "w": 640,
+      "h": 48
+    },
+    {
+      "id": "wall_w",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 360
+    },
+    {
+      "id": "wall_e",
+      "x": 608,
+      "y": 0,
+      "w": 32,
+      "h": 360
+    },
+    {
+      "id": "wall_sw",
+      "x": 0,
+      "y": 324,
+      "w": 270,
+      "h": 36
+    },
+    {
+      "id": "wall_se",
+      "x": 370,
+      "y": 324,
+      "w": 270,
+      "h": 36
+    }
+  ],
+  "props": [
+    {
+      "id": "hearth_fireplace",
+      "prop_type": "prop",
+      "x": 288,
+      "y": 44,
+      "width": 64,
+      "height": 64,
+      "sprite": "assets/sprites/props/hearth_fireplace.png",
+      "solid_rect": [
+        4,
+        42,
+        56,
+        20
+      ],
+      "light": {
+        "x": 320,
+        "y": 76,
+        "radius": 95,
+        "color": [
+          255,
+          190,
+          110
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "banner_left",
+      "prop_type": "prop",
+      "x": 160,
+      "y": 46,
+      "width": 32,
+      "height": 64,
+      "sprite": "assets/sprites/props/sunwarden_banner_torn.png",
+      "solid_rect": [
+        4,
+        42,
+        24,
+        20
+      ]
+    },
+    {
+      "id": "council_table",
+      "prop_type": "prop",
+      "x": 272,
+      "y": 160,
+      "width": 96,
+      "height": 64,
+      "sprite": "assets/sprites/props/council_map_table.png",
+      "solid_rect": [
+        4,
+        42,
+        88,
+        20
+      ]
+    },
+    {
+      "id": "npc_elder_tomas",
+      "prop_type": "npc",
+      "x": 210,
+      "y": 145,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/ciudadano_05_anciano_pipa.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "npc_corin",
+      "prop_type": "npc",
+      "x": 372,
+      "y": 145,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/guardia_05_explorador_encapuchado.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_townhall",
+      "trigger_type": "transition",
+      "x": 272,
+      "y": 330,
+      "width": 96,
+      "height": 30,
+      "target_map_id": "oakhaven_village_main",
+      "target_x": 570,
+      "target_y": 210
+    },
+    {
+      "id": "talk_war_council",
+      "trigger_type": "dialogue",
+      "x": 200,
+      "y": 125,
+      "width": 240,
+      "height": 125,
+      "dialogue_id": "townhall_war_council"
+    }
+  ]
+}

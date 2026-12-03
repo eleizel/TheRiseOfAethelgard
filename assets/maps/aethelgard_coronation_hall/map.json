@@ -1,0 +1,168 @@
+{
+  "id": "aethelgard_coronation_hall",
+  "name": "Aethelgard Coronation Hall",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/aethelgard_coronation_hall/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      245,
+      230,
+      200
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "ach_w",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "ach_e",
+      "x": 860,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "ach_n",
+      "x": 420,
+      "y": 0,
+      "w": 440,
+      "h": 80
+    }
+  ],
+  "props": [
+    {
+      "id": "epi_throne",
+      "prop_type": "prop",
+      "x": 576,
+      "y": 120,
+      "width": 128,
+      "height": 96,
+      "sprite": "assets/sprites/props/golden_throne_dais.png",
+      "solid_rect": [
+        4,
+        74,
+        120,
+        20
+      ],
+      "light": {
+        "x": 640,
+        "y": 168,
+        "radius": 95,
+        "color": [
+          255,
+          225,
+          145
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "epi_tomas",
+      "prop_type": "npc",
+      "x": 460,
+      "y": 420,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/ciudadano_05_anciano_pipa.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "epi_melissa_valora",
+      "prop_type": "npc",
+      "x": 740,
+      "y": 360,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/mago_05_maga_sacerdotisa.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "epi_jack_lyra",
+      "prop_type": "npc",
+      "x": 460,
+      "y": 290,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/guardia_08_explorador_del_bosque.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_epilogue_to_capital",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "capital_lower_district",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "dlg_epi_tomas",
+      "trigger_type": "dialogue",
+      "x": 445,
+      "y": 405,
+      "width": 95,
+      "height": 100,
+      "dialogue_id": "epilogue_tomas_dlg"
+    },
+    {
+      "id": "dlg_epi_melissa",
+      "trigger_type": "dialogue",
+      "x": 725,
+      "y": 345,
+      "width": 95,
+      "height": 100,
+      "dialogue_id": "epilogue_melissa_valora_dlg"
+    },
+    {
+      "id": "dlg_epi_jack",
+      "trigger_type": "dialogue",
+      "x": 445,
+      "y": 275,
+      "width": 95,
+      "height": 100,
+      "dialogue_id": "epilogue_jack_lyra_dlg"
+    },
+    {
+      "id": "dlg_coronation_crown",
+      "trigger_type": "dialogue",
+      "x": 560,
+      "y": 140,
+      "width": 160,
+      "height": 120,
+      "dialogue_id": "coronation_epilogue_ceremony"
+    }
+  ]
+}

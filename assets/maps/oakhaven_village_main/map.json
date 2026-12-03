@@ -882,6 +882,19 @@
       "height": 25,
       "dialogue_id": "enter_townhall_oakhaven",
       "target_map_id": "townhall_interior_oakhaven"
+    },
+    {
+      "id": "exit_amberfell_pass",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 318,
+      "width": 32,
+      "height": 48,
+      "target_map_id": "amberfell_pass_south",
+      "target_x": 1180,
+      "target_y": 600,
+      "required_flag": "oakhaven_north_unlocked",
+      "locked_dialogue_id": "oakhaven_north_locked"
     }
   ]
 }

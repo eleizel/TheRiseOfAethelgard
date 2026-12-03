@@ -1,0 +1,149 @@
+{
+  "id": "amberfell_inn_interior",
+  "name": "Golden Stag Inn",
+  "dimensions": {
+    "width": 640,
+    "height": 360
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/amberfell_inn_interior/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      205,
+      175,
+      140
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "wall_n",
+      "x": 0,
+      "y": 0,
+      "w": 640,
+      "h": 48
+    },
+    {
+      "id": "wall_w",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 360
+    },
+    {
+      "id": "wall_e",
+      "x": 608,
+      "y": 0,
+      "w": 32,
+      "h": 360
+    },
+    {
+      "id": "wall_sw",
+      "x": 0,
+      "y": 324,
+      "w": 260,
+      "h": 36
+    },
+    {
+      "id": "wall_se",
+      "x": 380,
+      "y": 324,
+      "w": 260,
+      "h": 36
+    }
+  ],
+  "props": [
+    {
+      "id": "inn_bar",
+      "prop_type": "prop",
+      "x": 256,
+      "y": 56,
+      "width": 128,
+      "height": 48,
+      "sprite": "assets/sprites/props/tavern_bar_counter.png",
+      "solid_rect": [
+        4,
+        26,
+        120,
+        16
+      ],
+      "light": {
+        "x": 320,
+        "y": 80,
+        "radius": 95,
+        "color": [
+          255,
+          195,
+          115
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "inn_greta",
+      "prop_type": "npc",
+      "x": 200,
+      "y": 125,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/npc_02_posadera.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "inn_toren",
+      "prop_type": "npc",
+      "x": 410,
+      "y": 140,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/guardia_08_explorador_del_bosque.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_amberfell_inn",
+      "trigger_type": "transition",
+      "x": 265,
+      "y": 325,
+      "width": 110,
+      "height": 35,
+      "target_map_id": "amberfell_town",
+      "target_x": 280,
+      "target_y": 330
+    },
+    {
+      "id": "talk_greta_inn",
+      "trigger_type": "dialogue",
+      "x": 185,
+      "y": 120,
+      "width": 100,
+      "height": 95,
+      "dialogue_id": "amberfell_inn_host"
+    },
+    {
+      "id": "talk_toren_inn",
+      "trigger_type": "dialogue",
+      "x": 395,
+      "y": 130,
+      "width": 95,
+      "height": 95,
+      "dialogue_id": "amberfell_wounded_hunter"
+    }
+  ]
+}

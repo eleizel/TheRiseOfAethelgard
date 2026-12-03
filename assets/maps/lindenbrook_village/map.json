@@ -1,0 +1,138 @@
+{
+  "id": "lindenbrook_village",
+  "name": "Lindenbrook Village",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/lindenbrook_village/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      230,
+      215,
+      190
+    ],
+    "ambient_particles": "leaves",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "hill_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 270
+    },
+    {
+      "id": "hill_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 210
+    },
+    {
+      "id": "creek_s",
+      "x": 0,
+      "y": 580,
+      "w": 1280,
+      "h": 140
+    }
+  ],
+  "props": [
+    {
+      "id": "linden_mill",
+      "prop_type": "prop",
+      "x": 380,
+      "y": 440,
+      "width": 96,
+      "height": 96,
+      "sprite": "assets/sprites/props/watermill_wheel_prop.png",
+      "solid_rect": [
+        4,
+        74,
+        88,
+        20
+      ]
+    },
+    {
+      "id": "mother_grave",
+      "prop_type": "prop",
+      "x": 180,
+      "y": 290,
+      "width": 48,
+      "height": 64,
+      "sprite": "assets/sprites/props/mother_grave_stone.png",
+      "solid_rect": [
+        4,
+        42,
+        40,
+        20
+      ]
+    },
+    {
+      "id": "marta_npc",
+      "prop_type": "npc",
+      "x": 520,
+      "y": 295,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/npc_06_anciana.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "talk_marta",
+      "trigger_type": "dialogue",
+      "x": 505,
+      "y": 285,
+      "width": 95,
+      "height": 95,
+      "dialogue_id": "marta_lindenbrook_dlg"
+    },
+    {
+      "id": "visit_grave_dlg",
+      "trigger_type": "dialogue",
+      "x": 165,
+      "y": 280,
+      "width": 80,
+      "height": 85,
+      "dialogue_id": "rowan_rachel_grave_scene"
+    },
+    {
+      "id": "enter_mother_cottage",
+      "trigger_type": "transition",
+      "x": 920,
+      "y": 210,
+      "width": 80,
+      "height": 80,
+      "target_map_id": "rowan_mother_cottage",
+      "target_x": 320,
+      "target_y": 290,
+      "required_flag": "marta_cottage_key",
+      "locked_dialogue_id": "marta_cottage_locked"
+    },
+    {
+      "id": "exit_back_priory_siege",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "broken_light_priory_siege",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "priory_siege_active",
+      "locked_dialogue_id": "lindenbrook_north_locked"
+    }
+  ]
+}

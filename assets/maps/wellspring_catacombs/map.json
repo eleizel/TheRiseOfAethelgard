@@ -1,0 +1,85 @@
+{
+  "id": "wellspring_catacombs",
+  "name": "Ether Galleries",
+  "dimensions": {
+    "width": 1280,
+    "height": 1080
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/wellspring_catacombs/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      85,
+      75,
+      135
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "abyss_n",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 460
+    },
+    {
+      "id": "abyss_s",
+      "x": 0,
+      "y": 620,
+      "w": 1280,
+      "h": 460
+    }
+  ],
+  "props": [
+    {
+      "id": "starlight_1",
+      "prop_type": "prop",
+      "x": 600,
+      "y": 510,
+      "width": 64,
+      "height": 48,
+      "sprite": "assets/sprites/props/starlight_puddle.png",
+      "light": {
+        "x": 632,
+        "y": 534,
+        "radius": 95,
+        "color": [
+          180,
+          100,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_sanctum",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 490,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "wellspring_sanctum_entry",
+      "target_x": 1180,
+      "target_y": 360
+    },
+    {
+      "id": "exit_to_east_altar",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 490,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "east_wellspring_altar",
+      "target_x": 96,
+      "target_y": 360
+    }
+  ]
+}

@@ -24,6 +24,7 @@ def test_unlock_melissa_and_lyra_with_find_lyra_quest():
 
     session = GameSession(seed=42)
     session.initialize_new_game()
+    session.pending_act_intro_id = None
     assert [m.id for m in session.party.active_members] == ["rowan", "rachel"]
     assert session.party.reserve_members == []
 
@@ -90,6 +91,7 @@ def test_unlock_lyra_without_find_lyra_quest_gives_no_quest_reward():
 
     session = GameSession(seed=42)
     session.initialize_new_game()
+    session.pending_act_intro_id = None
     assert not session.quest_manager.is_quest_active("find_lyra")
 
     session.transition_to(GameMode.EXPLORATION)

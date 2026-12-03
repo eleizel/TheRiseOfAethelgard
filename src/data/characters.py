@@ -36,8 +36,8 @@ def create_character(char_id: str, level: int = 1) -> Character:
         },
         "valora": {
             "name": "Sister Valora",
-            "class_id": "inquisitor",
-            "equipment": Equipment(weapon="judgment_mace", armor="templar_cuirass", accessory=None),
+            "class_id": "cleric",
+            "equipment": Equipment(weapon="sunlit_censer", armor="priory_vestments", accessory=None),
         },
         "zephyr": {
             "name": "Zephyr",

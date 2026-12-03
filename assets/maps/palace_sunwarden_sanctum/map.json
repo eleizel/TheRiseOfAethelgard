@@ -1,0 +1,188 @@
+{
+  "id": "palace_sunwarden_sanctum",
+  "name": "Sanctum of Ancient Kings",
+  "dimensions": {
+    "width": 1280,
+    "height": 1080
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/palace_sunwarden_sanctum/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      125,
+      110,
+      165
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "pss_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 470
+    },
+    {
+      "id": "pss_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 470
+    },
+    {
+      "id": "pss_sw",
+      "x": 0,
+      "y": 620,
+      "w": 560,
+      "h": 460
+    },
+    {
+      "id": "pss_se",
+      "x": 720,
+      "y": 620,
+      "w": 560,
+      "h": 460
+    }
+  ],
+  "props": [
+    {
+      "id": "king_brazier_1",
+      "prop_type": "prop",
+      "x": 220,
+      "y": 500,
+      "width": 48,
+      "height": 64,
+      "sprite": "assets/sprites/props/ancient_king_brazier.png",
+      "solid_rect": [
+        4,
+        42,
+        40,
+        20
+      ],
+      "light": {
+        "x": 244,
+        "y": 532,
+        "radius": 95,
+        "color": [
+          255,
+          210,
+          120
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "king_brazier_2",
+      "prop_type": "prop",
+      "x": 616,
+      "y": 490,
+      "width": 48,
+      "height": 64,
+      "sprite": "assets/sprites/props/ancient_king_brazier.png",
+      "solid_rect": [
+        4,
+        42,
+        40,
+        20
+      ],
+      "light": {
+        "x": 640,
+        "y": 522,
+        "radius": 95,
+        "color": [
+          255,
+          210,
+          120
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "king_brazier_3",
+      "prop_type": "prop",
+      "x": 1012,
+      "y": 500,
+      "width": 48,
+      "height": 64,
+      "sprite": "assets/sprites/props/ancient_king_brazier.png",
+      "solid_rect": [
+        4,
+        42,
+        40,
+        20
+      ],
+      "light": {
+        "x": 1036,
+        "y": 532,
+        "radius": 95,
+        "color": [
+          255,
+          210,
+          120
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_gallery",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 1032,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "palace_grand_gallery",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "dlg_king_brazier_1",
+      "trigger_type": "dialogue",
+      "x": 205,
+      "y": 490,
+      "width": 80,
+      "height": 85,
+      "dialogue_id": "king_brazier_1_dlg"
+    },
+    {
+      "id": "dlg_king_brazier_2",
+      "trigger_type": "dialogue",
+      "x": 600,
+      "y": 480,
+      "width": 80,
+      "height": 85,
+      "dialogue_id": "king_brazier_2_dlg"
+    },
+    {
+      "id": "dlg_king_brazier_3",
+      "trigger_type": "dialogue",
+      "x": 995,
+      "y": 490,
+      "width": 80,
+      "height": 85,
+      "dialogue_id": "king_brazier_3_dlg"
+    },
+    {
+      "id": "exit_to_threshold",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "sanctum_threshold_arena",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "sanctum_braziers_unlocked",
+      "locked_dialogue_id": "sanctum_threshold_locked"
+    }
+  ]
+}

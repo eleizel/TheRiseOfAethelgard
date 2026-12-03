@@ -1,0 +1,79 @@
+{
+  "id": "veil_tower_interior",
+  "name": "Tower of the Veil",
+  "dimensions": {
+    "width": 640,
+    "height": 1080
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/veil_tower_interior/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      140,
+      105,
+      145
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "vt_w",
+      "x": 0,
+      "y": 0,
+      "w": 220,
+      "h": 1080
+    },
+    {
+      "id": "vt_e",
+      "x": 420,
+      "y": 0,
+      "w": 220,
+      "h": 1080
+    }
+  ],
+  "props": [
+    {
+      "id": "void_mirror_prop",
+      "prop_type": "prop",
+      "x": 180,
+      "y": 500,
+      "width": 48,
+      "height": 80,
+      "sprite": "assets/sprites/props/ornate_void_mirror_prop.png",
+      "solid_rect": [
+        4,
+        58,
+        40,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_capital_vt",
+      "trigger_type": "transition",
+      "x": 260,
+      "y": 1032,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "capital_lower_district",
+      "target_x": 1180,
+      "target_y": 360
+    },
+    {
+      "id": "exit_to_veil_chamber",
+      "trigger_type": "transition",
+      "x": 260,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "veil_tower_chamber",
+      "target_x": 640,
+      "target_y": 630
+    }
+  ]
+}

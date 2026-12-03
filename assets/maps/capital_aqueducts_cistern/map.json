@@ -1,0 +1,118 @@
+{
+  "id": "capital_aqueducts_cistern",
+  "name": "Blackwater Cistern",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/capital_aqueducts_cistern/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      90,
+      115,
+      135
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "cis_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "cis_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 720
+    },
+    {
+      "id": "cis_sw",
+      "x": 0,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    }
+  ],
+  "props": [
+    {
+      "id": "camp_lantern",
+      "prop_type": "prop",
+      "x": 624,
+      "y": 150,
+      "width": 32,
+      "height": 32,
+      "sprite": "assets/sprites/props/camp_lantern_rest.png",
+      "solid_rect": [
+        4,
+        10,
+        24,
+        10
+      ],
+      "light": {
+        "x": 640,
+        "y": 166,
+        "radius": 95,
+        "color": [
+          255,
+          210,
+          135
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_aq_west",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "capital_aqueducts_west",
+      "target_x": 1180,
+      "target_y": 360
+    },
+    {
+      "id": "talk_patriarch_boss",
+      "trigger_type": "dialogue",
+      "x": 560,
+      "y": 310,
+      "width": 140,
+      "height": 110,
+      "dialogue_id": "drowned_patriarch_boss_dlg"
+    },
+    {
+      "id": "camp_confession_dlg",
+      "trigger_type": "dialogue",
+      "x": 605,
+      "y": 135,
+      "width": 70,
+      "height": 70,
+      "dialogue_id": "jack_lyra_confession_scene"
+    },
+    {
+      "id": "exit_to_royal_crypts",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "royal_crypts_hall",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "mq15_complete",
+      "locked_dialogue_id": "aqueduct_crypts_locked"
+    }
+  ]
+}

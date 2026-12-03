@@ -1,0 +1,158 @@
+{
+  "id": "broken_light_priory",
+  "name": "Broken Light Priory",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/broken_light_priory/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      200,
+      190,
+      210
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "priory_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "priory_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "priory_sw",
+      "x": 0,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "priory_se",
+      "x": 720,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    }
+  ],
+  "props": [
+    {
+      "id": "priory_statue",
+      "prop_type": "prop",
+      "x": 495,
+      "y": 205,
+      "width": 64,
+      "height": 96,
+      "sprite": "assets/sprites/props/priory_sundial_statue.png",
+      "solid_rect": [
+        4,
+        74,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "priory_tent",
+      "prop_type": "prop",
+      "x": 740,
+      "y": 445,
+      "width": 96,
+      "height": 80,
+      "sprite": "assets/sprites/props/refugee_supply_tent.png",
+      "solid_rect": [
+        4,
+        58,
+        88,
+        20
+      ]
+    },
+    {
+      "id": "valora_priory_npc",
+      "prop_type": "npc",
+      "x": 490,
+      "y": 320,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/props/valora_priory_npc.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_wellspring",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "east_wellspring_altar",
+      "target_x": 1180,
+      "target_y": 360
+    },
+    {
+      "id": "talk_valora_priory",
+      "trigger_type": "dialogue",
+      "x": 475,
+      "y": 305,
+      "width": 100,
+      "height": 100,
+      "dialogue_id": "valora_priory_intro"
+    },
+    {
+      "id": "enter_priory_chapel",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "priory_chapel_interior",
+      "target_x": 320,
+      "target_y": 290
+    },
+    {
+      "id": "exit_to_lindenbrook",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "lindenbrook_village",
+      "target_x": 640,
+      "target_y": 90,
+      "required_flag": "mq10_complete",
+      "locked_dialogue_id": "priory_south_locked"
+    },
+    {
+      "id": "exit_to_highwatch_from_priory",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "highwatch_base_stair",
+      "target_x": 96,
+      "target_y": 360,
+      "required_flag": "mq12_complete",
+      "locked_dialogue_id": "priory_east_locked"
+    }
+  ]
+}

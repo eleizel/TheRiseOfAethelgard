@@ -11,6 +11,7 @@ from src.core.persistence import SaveMemento
 from src.core.save_manager import SaveManager
 from src.data.characters import create_character
 from src.data.skill_trees import CHARACTER_TREES, create_character_skill_tree
+from src.data.story.act_intros import ACT_INTRO_ORDER, ACT_INTROS
 from src.entities.party import Party
 from src.systems.progression.skill_tree import CharacterSkillTree
 from src.systems.quests import QuestManager
@@ -40,6 +41,7 @@ class GameSession:
         self.player_pixel_x: float | None = None
         self.player_pixel_y: float | None = None
         self._needs_exploration_sync: bool = False
+        self.pending_act_intro_id: str | None = None
         self.play_time_seconds = 0.0
         self.combat: Any = None  # Populated when entering COMBAT mode
 
@@ -112,6 +114,7 @@ class GameSession:
         self.player_pixel_x = None
         self.player_pixel_y = None
         self._needs_exploration_sync = True
+        self.pending_act_intro_id = "act1"
         self.play_time_seconds = 0.0
         self.quest_manager = QuestManager(event_bus=self.event_bus, party=self.party)
         self.quest_manager.initialize_auto_quests()
@@ -153,6 +156,7 @@ class GameSession:
 
         self.quest_manager = QuestManager(event_bus=self.event_bus, party=self.party)
         self.quest_manager.load_dict(memento.party.get("quests"))
+        self.quest_manager.initialize_auto_quests()
 
         self.map_id = memento.map_id
         self.player_x = memento.player_x
@@ -160,6 +164,14 @@ class GameSession:
         self.player_pixel_x = memento.player_pixel_x
         self.player_pixel_y = memento.player_pixel_y
         self._needs_exploration_sync = True
+        self.pending_act_intro_id = None
+        completed = set(self.quest_manager.completed_quests)
+        for intro_id in reversed(ACT_INTRO_ORDER):
+            intro = ACT_INTROS[intro_id]
+            if intro.trigger_quest_id and intro.trigger_quest_id in completed:
+                if not self.party.quest_flags.get(intro.seen_flag):
+                    self.pending_act_intro_id = intro.id
+                break
         self.play_time_seconds = memento.play_time_seconds
         self.seed = memento.run_seed or self.seed
         self.rng = random.Random(self.seed)

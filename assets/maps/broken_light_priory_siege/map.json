@@ -1,0 +1,140 @@
+{
+  "id": "broken_light_priory_siege",
+  "name": "Priory Under Siege",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/broken_light_priory_siege/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      110,
+      95,
+      145
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "siege_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "siege_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "siege_sw",
+      "x": 0,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "siege_se",
+      "x": 720,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    }
+  ],
+  "props": [
+    {
+      "id": "siege_rubble",
+      "prop_type": "prop",
+      "x": 500,
+      "y": 435,
+      "width": 64,
+      "height": 48,
+      "sprite": "assets/sprites/props/priory_smoke_rubble.png",
+      "solid_rect": [
+        4,
+        26,
+        56,
+        16
+      ],
+      "light": {
+        "x": 532,
+        "y": 459,
+        "radius": 95,
+        "color": [
+          255,
+          125,
+          60
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "malcor_npc",
+      "prop_type": "prop",
+      "x": 680,
+      "y": 300,
+      "width": 80,
+      "height": 96,
+      "sprite": "assets/sprites/props/malcor_inquisitor_npc.png",
+      "solid_rect": [
+        4,
+        74,
+        72,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_siege_to_linden",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "lindenbrook_village",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "talk_malcor_boss",
+      "trigger_type": "dialogue",
+      "x": 660,
+      "y": 285,
+      "width": 120,
+      "height": 125,
+      "dialogue_id": "malcor_siege_boss_dlg"
+    },
+    {
+      "id": "talk_siege_wounded",
+      "trigger_type": "dialogue",
+      "x": 485,
+      "y": 310,
+      "width": 100,
+      "height": 100,
+      "dialogue_id": "priory_siege_aftermath"
+    },
+    {
+      "id": "exit_to_highwatch",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "highwatch_base_stair",
+      "target_x": 96,
+      "target_y": 360,
+      "required_flag": "mq12_complete",
+      "locked_dialogue_id": "priory_east_locked"
+    }
+  ]
+}

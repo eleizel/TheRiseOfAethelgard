@@ -1,0 +1,105 @@
+{
+  "id": "veil_tower_chamber",
+  "name": "Veil Prism Chamber",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/veil_tower_chamber/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      145,
+      110,
+      165
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "vc_w",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "vc_e",
+      "x": 860,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "vc_n",
+      "x": 420,
+      "y": 0,
+      "w": 440,
+      "h": 120
+    }
+  ],
+  "props": [
+    {
+      "id": "veil_prism",
+      "prop_type": "prop",
+      "x": 608,
+      "y": 160,
+      "width": 64,
+      "height": 112,
+      "sprite": "assets/sprites/props/veil_illusion_prism.png",
+      "solid_rect": [
+        4,
+        90,
+        56,
+        20
+      ],
+      "light": {
+        "x": 640,
+        "y": 216,
+        "radius": 95,
+        "color": [
+          210,
+          130,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_vt_interior",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "veil_tower_interior",
+      "target_x": 320,
+      "target_y": 90
+    },
+    {
+      "id": "talk_vespera_boss",
+      "trigger_type": "dialogue",
+      "x": 560,
+      "y": 330,
+      "width": 160,
+      "height": 120,
+      "dialogue_id": "vespera_boss_encounter"
+    },
+    {
+      "id": "shatter_veil_prism_dlg",
+      "trigger_type": "dialogue",
+      "x": 590,
+      "y": 150,
+      "width": 100,
+      "height": 135,
+      "dialogue_id": "shatter_veil_prism_dialogue"
+    }
+  ]
+}

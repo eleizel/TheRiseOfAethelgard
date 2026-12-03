@@ -1,0 +1,188 @@
+{
+  "id": "lyceum_sealed_wing",
+  "name": "Lyceum Sealed Wing",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/lyceum_sealed_wing/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      120,
+      115,
+      160
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "shelf_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "shelf_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "shelf_sw",
+      "x": 0,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "shelf_se",
+      "x": 720,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    }
+  ],
+  "props": [
+    {
+      "id": "lectern_1",
+      "prop_type": "prop",
+      "x": 210,
+      "y": 315,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/arcane_lectern.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ],
+      "light": {
+        "x": 226,
+        "y": 339,
+        "radius": 95,
+        "color": [
+          110,
+          185,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "lectern_2",
+      "prop_type": "prop",
+      "x": 624,
+      "y": 240,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/arcane_lectern.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ],
+      "light": {
+        "x": 640,
+        "y": 264,
+        "radius": 95,
+        "color": [
+          110,
+          185,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "lectern_3",
+      "prop_type": "prop",
+      "x": 1040,
+      "y": 315,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/arcane_lectern.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ],
+      "light": {
+        "x": 1056,
+        "y": 339,
+        "radius": 95,
+        "color": [
+          110,
+          185,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_lyceum_court",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "lyceum_courtyard",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "dlg_lectern_1",
+      "trigger_type": "dialogue",
+      "x": 195,
+      "y": 305,
+      "width": 64,
+      "height": 70,
+      "dialogue_id": "lyceum_lectern_1_dlg"
+    },
+    {
+      "id": "dlg_lectern_2",
+      "trigger_type": "dialogue",
+      "x": 608,
+      "y": 230,
+      "width": 64,
+      "height": 70,
+      "dialogue_id": "lyceum_lectern_2_dlg"
+    },
+    {
+      "id": "dlg_lectern_3",
+      "trigger_type": "dialogue",
+      "x": 1025,
+      "y": 305,
+      "width": 64,
+      "height": 70,
+      "dialogue_id": "lyceum_lectern_3_dlg"
+    },
+    {
+      "id": "enter_observatory_vault",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "lyceum_observatory_vault",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "lyceum_lecterns_unlocked",
+      "locked_dialogue_id": "lyceum_vault_locked"
+    }
+  ]
+}

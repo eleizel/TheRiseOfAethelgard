@@ -1,0 +1,105 @@
+{
+  "id": "royal_crypts_king_tomb",
+  "name": "Tomb of the Fallen King",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/royal_crypts_king_tomb/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      115,
+      110,
+      150
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "tomb_w",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "tomb_e",
+      "x": 860,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "tomb_n",
+      "x": 420,
+      "y": 0,
+      "w": 440,
+      "h": 120
+    }
+  ],
+  "props": [
+    {
+      "id": "king_sarcophagus",
+      "prop_type": "prop",
+      "x": 592,
+      "y": 165,
+      "width": 96,
+      "height": 80,
+      "sprite": "assets/sprites/props/royal_sarcophagus_king.png",
+      "solid_rect": [
+        4,
+        58,
+        88,
+        20
+      ],
+      "light": {
+        "x": 640,
+        "y": 205,
+        "radius": 95,
+        "color": [
+          135,
+          185,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_ossuary",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "royal_crypts_ossuary",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "talk_behemoth_boss",
+      "trigger_type": "dialogue",
+      "x": 560,
+      "y": 320,
+      "width": 160,
+      "height": 120,
+      "dialogue_id": "carrion_behemoth_boss_dlg"
+    },
+    {
+      "id": "inspect_king_tomb",
+      "trigger_type": "dialogue",
+      "x": 575,
+      "y": 150,
+      "width": 130,
+      "height": 110,
+      "dialogue_id": "kings_tomb_proof_dialogue"
+    }
+  ]
+}

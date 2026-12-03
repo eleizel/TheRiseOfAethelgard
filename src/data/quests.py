@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from typing import Final
 
+from src.data.story.act1_data import ACT1_QUESTS
+from src.data.story.act2_data import ACT2_QUESTS
+from src.data.story.act3_data import ACT3_QUESTS
+from src.data.story.act4_data import ACT4_QUESTS
+from src.data.story.act5_data import ACT5_QUESTS
 from src.systems.quests.quest_models import (
     ObjectiveType,
     QuestCategory,
@@ -130,7 +135,7 @@ QUEST_REGISTRY: Final[dict[str, QuestDefinition]] = {
             "Descend into the Rooted Hollows beneath Briarwood and "
             "neutralize the pulsing Blight font."
         ),
-        auto_start=False,
+        auto_start=True,
         prereq_quests=("shadow_in_briarwood",),
         steps=(
             QuestStep(
@@ -170,4 +175,9 @@ QUEST_REGISTRY: Final[dict[str, QuestDefinition]] = {
         unlock_proximity=("briarwood_verge", "root_cave_entrance", 96.0),
         unlock_dialogue_id="elder_tomas_whispers_start",
     ),
+    **ACT1_QUESTS,
+    **ACT2_QUESTS,
+    **ACT3_QUESTS,
+    **ACT4_QUESTS,
+    **ACT5_QUESTS,
 }

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from src.core.events import AudioCue, EventBus, QuestCompletedEvent, QuestUpdatedEvent
 from src.systems.quests.quest_models import (
     ObjectiveType,
+    QuestCategory,
     QuestDefinition,
     QuestProgress,
     QuestStep,
@@ -71,6 +72,7 @@ class QuestManager:
                 is_new=True,
             )
         )
+        self._reconcile_current_step(quest_id)
         return True
 
     def is_quest_active(self, quest_id: str) -> bool:
@@ -245,6 +247,19 @@ class QuestManager:
     # ------------------------------------------------------------------
     # Progression & Rewards
     # ------------------------------------------------------------------
+    def _reconcile_current_step(self, quest_id: str) -> None:
+        step = self.get_current_step(quest_id)
+        if step is None:
+            return
+        if step.objective_type == ObjectiveType.COLLECT_ITEM:
+            self.on_inventory_changed()
+        elif (
+            step.objective_type == ObjectiveType.FLAG_SET
+            and self.party is not None
+            and self.party.quest_flags.get(step.target_id)
+        ):
+            self._advance_quest(quest_id)
+
     def _advance_quest(self, quest_id: str) -> None:
         prog = self.active_quests.get(quest_id)
         defn = self.registry.get(quest_id)
@@ -264,18 +279,18 @@ class QuestManager:
                     is_new=False,
                 )
             )
-            # Re-evaluate inventory in case next step is COLLECT_ITEM already in bag
-            if next_step.objective_type == ObjectiveType.COLLECT_ITEM:
-                self.on_inventory_changed()
+            self._reconcile_current_step(quest_id)
             return
 
         # Final step completed -> auto-claim rewards!
+        was_tracked = self.tracked_quest_id == quest_id
+        was_main_tracked = defn.category == QuestCategory.MAIN and was_tracked
         del self.active_quests[quest_id]
         if quest_id not in self.completed_quests:
             self.completed_quests.append(quest_id)
 
         self._grant_rewards(defn)
-        if self.tracked_quest_id == quest_id:
+        if was_tracked:
             self.tracked_quest_id = next(iter(self.active_quests), None)
 
         self.event_bus.emit_audio(AudioCue.VICTORY)
@@ -288,6 +303,17 @@ class QuestManager:
         )
         # Unlock any follow-up auto-start quests whose prerequisites are now met
         self.initialize_auto_quests()
+        if was_main_tracked or self.tracked_quest_id is None:
+            main_active = next(
+                (
+                    qid
+                    for qid in self.active_quests
+                    if (d := self.registry.get(qid)) is not None and d.category == QuestCategory.MAIN
+                ),
+                None,
+            )
+            if main_active is not None:
+                self.tracked_quest_id = main_active
 
     def _grant_rewards(self, defn: QuestDefinition) -> None:
         if self.party is None:
@@ -340,3 +366,7 @@ class QuestManager:
             self.tracked_quest_id = tracked
         elif self.active_quests:
             self.tracked_quest_id = next(iter(self.active_quests))
+
+        if self.party is not None:
+            for qid in list(self.active_quests):
+                self._reconcile_current_step(qid)

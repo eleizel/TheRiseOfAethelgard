@@ -1,0 +1,141 @@
+{
+  "id": "whitebridge_hamlet",
+  "name": "Whitebridge Hamlet",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/whitebridge_hamlet/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      185,
+      130,
+      115
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "ruin_n",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 220
+    },
+    {
+      "id": "ruin_s",
+      "x": 0,
+      "y": 480,
+      "w": 1280,
+      "h": 240
+    }
+  ],
+  "props": [
+    {
+      "id": "burn_barricade",
+      "prop_type": "prop",
+      "x": 540,
+      "y": 250,
+      "width": 64,
+      "height": 48,
+      "sprite": "assets/sprites/props/burning_barricade.png",
+      "solid_rect": [
+        4,
+        26,
+        56,
+        16
+      ],
+      "light": {
+        "x": 572,
+        "y": 274,
+        "radius": 95,
+        "color": [
+          255,
+          120,
+          50
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "solarius_npc",
+      "prop_type": "prop",
+      "x": 680,
+      "y": 280,
+      "width": 80,
+      "height": 96,
+      "sprite": "assets/sprites/props/inquisitor_solarius_npc.png",
+      "solid_rect": [
+        4,
+        74,
+        72,
+        20
+      ]
+    },
+    {
+      "id": "saved_villager",
+      "prop_type": "npc",
+      "x": 960,
+      "y": 280,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/ciudadano_03_hombre_delantal.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_lyceum",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "lyceum_courtyard",
+      "target_x": 1180,
+      "target_y": 360
+    },
+    {
+      "id": "talk_solarius_boss",
+      "trigger_type": "dialogue",
+      "x": 660,
+      "y": 265,
+      "width": 120,
+      "height": 125,
+      "dialogue_id": "whitebridge_solarius_boss"
+    },
+    {
+      "id": "talk_whitebridge_villager",
+      "trigger_type": "dialogue",
+      "x": 940,
+      "y": 270,
+      "width": 100,
+      "height": 100,
+      "dialogue_id": "whitebridge_aftermath"
+    },
+    {
+      "id": "exit_to_wellspring",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "wellspring_sanctum_entry",
+      "target_x": 96,
+      "target_y": 360,
+      "required_flag": "whitebridge_east_unlocked",
+      "locked_dialogue_id": "whitebridge_east_locked"
+    }
+  ]
+}

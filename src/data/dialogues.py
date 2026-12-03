@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from typing import Final
 
+from src.data.story.act1_data import ACT1_DIALOGUES
+from src.data.story.act2_data import ACT2_DIALOGUES
+from src.data.story.act3_data import ACT3_DIALOGUES
+from src.data.story.act4_data import ACT4_DIALOGUES
+from src.data.story.act5_data import ACT5_DIALOGUES
 from src.systems.dialogue.dialogue_models import DialogueChoice, DialogueNode, DialogueTree
 
 PROLOGUE_INTRO_NODES: Final[dict[str, DialogueNode]] = {
@@ -628,7 +633,7 @@ DIALOGUE_REGISTRY: Final[dict[str, DialogueTree]] = {
                 id="font_2",
                 speaker_name="Rowan",
                 speaker_id="rowan",
-                text="By the dawn's ember—be sealed! The pulsing has stopped... the Rooted Hollows are quiet at last.",
+                text="By the dawn's ember—be sealed! Wait... embedded in the core is the High Prelate's own seal. Let's report to Elder Tomas at the Town Hall immediately.",
                 next_node_id=None,
                 action_trigger="SEAL_ROOT_FONT",
             ),
@@ -670,6 +675,11 @@ DIALOGUE_REGISTRY: Final[dict[str, DialogueTree]] = {
         },
         start_node_id="lyra_res_1",
     ),
+    **ACT1_DIALOGUES,
+    **ACT2_DIALOGUES,
+    **ACT3_DIALOGUES,
+    **ACT4_DIALOGUES,
+    **ACT5_DIALOGUES,
 }
 
 

@@ -1,0 +1,206 @@
+{
+  "id": "amberfell_town",
+  "name": "Amberfell Frontier Town",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/amberfell_town/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      220,
+      210,
+      200
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "wall_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "wall_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "wall_sw",
+      "x": 0,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "wall_se",
+      "x": 720,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    }
+  ],
+  "props": [
+    {
+      "id": "amberfell_board",
+      "prop_type": "prop",
+      "x": 740,
+      "y": 235,
+      "width": 48,
+      "height": 64,
+      "sprite": "assets/sprites/props/amberfell_notice_board.png",
+      "solid_rect": [
+        4,
+        42,
+        40,
+        20
+      ]
+    },
+    {
+      "id": "amberfell_alaric",
+      "prop_type": "npc",
+      "x": 520,
+      "y": 220,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/guardia_03_caballero_real.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "amberfell_merchant",
+      "prop_type": "npc",
+      "x": 400,
+      "y": 435,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/npc_10_mercader.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "amberfell_inn_facade",
+      "prop_type": "prop",
+      "x": 240,
+      "y": 220,
+      "width": 80,
+      "height": 64,
+      "sprite": "assets/sprites/props/hunter_supply_cart.png",
+      "solid_rect": [
+        4,
+        42,
+        72,
+        20
+      ]
+    },
+    {
+      "id": "amberfell_jack",
+      "prop_type": "npc",
+      "x": 727,
+      "y": 438,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/jack.png"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_to_overlook",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 100,
+      "target_map_id": "amberfell_pass_north",
+      "target_x": 96,
+      "target_y": 180
+    },
+    {
+      "id": "enter_amberfell_inn",
+      "trigger_type": "transition",
+      "x": 240,
+      "y": 275,
+      "width": 80,
+      "height": 35,
+      "target_map_id": "amberfell_inn_interior",
+      "target_x": 320,
+      "target_y": 295
+    },
+    {
+      "id": "talk_alaric",
+      "trigger_type": "dialogue",
+      "x": 500,
+      "y": 215,
+      "width": 100,
+      "height": 100,
+      "dialogue_id": "amberfell_guard_captain"
+    },
+    {
+      "id": "read_amberfell_board",
+      "trigger_type": "dialogue",
+      "x": 725,
+      "y": 230,
+      "width": 80,
+      "height": 80,
+      "dialogue_id": "amberfell_notice_board_dlg"
+    },
+    {
+      "id": "talk_jack_amberfell",
+      "trigger_type": "dialogue",
+      "x": 705,
+      "y": 430,
+      "width": 110,
+      "height": 100,
+      "dialogue_id": "jack_amberfell_intro"
+    },
+    {
+      "id": "exit_to_greywood",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "greywood_mire_west",
+      "target_x": 640,
+      "target_y": 90,
+      "required_flag": "jack_greywood_unlocked",
+      "locked_dialogue_id": "amberfell_east_locked"
+    },
+    {
+      "id": "exit_to_lyceum",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "lyceum_courtyard",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "mq5_complete",
+      "locked_dialogue_id": "amberfell_north_locked"
+    }
+  ]
+}

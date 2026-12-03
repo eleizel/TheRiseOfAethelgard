@@ -62,6 +62,8 @@ class TriggerZone:
     target_x: float | None = None
     target_y: float | None = None
     dialogue_id: str | None = None
+    required_flag: str | None = None
+    locked_dialogue_id: str | None = None
 
     def contains_point(self, px: float, py: float) -> bool:
         return self.x <= px <= self.x + self.width and self.y <= py <= self.y + self.height
@@ -534,6 +536,8 @@ def load_zone_map_from_json(file_path: Path | str) -> Tilemap:
                 target_x=float(t["target_x"]) if "target_x" in t and t["target_x"] is not None else None,
                 target_y=float(t["target_y"]) if "target_y" in t and t["target_y"] is not None else None,
                 dialogue_id=t.get("dialogue_id"),
+                required_flag=t.get("required_flag"),
+                locked_dialogue_id=t.get("locked_dialogue_id"),
             )
         )
 

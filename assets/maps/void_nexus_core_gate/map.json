@@ -1,0 +1,138 @@
+{
+  "id": "void_nexus_core_gate",
+  "name": "Singularity Core Gate",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/void_nexus_core_gate/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      100,
+      80,
+      160
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "vcg_w",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    },
+    {
+      "id": "vcg_e",
+      "x": 860,
+      "y": 0,
+      "w": 420,
+      "h": 720
+    }
+  ],
+  "props": [
+    {
+      "id": "dawn_crystal",
+      "prop_type": "prop",
+      "x": 475,
+      "y": 480,
+      "width": 48,
+      "height": 64,
+      "sprite": "assets/sprites/props/dawn_ember_save_crystal.png",
+      "solid_rect": [
+        4,
+        42,
+        40,
+        20
+      ],
+      "light": {
+        "x": 499,
+        "y": 512,
+        "radius": 95,
+        "color": [
+          255,
+          220,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "singularity_npc",
+      "prop_type": "prop",
+      "x": 600,
+      "y": 230,
+      "width": 80,
+      "height": 96,
+      "sprite": "assets/sprites/props/null_singularity_npc.png",
+      "solid_rect": [
+        4,
+        74,
+        72,
+        20
+      ],
+      "light": {
+        "x": 640,
+        "y": 278,
+        "radius": 95,
+        "color": [
+          190,
+          90,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_approach",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "void_nexus_approach",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "use_dawn_crystal",
+      "trigger_type": "dialogue",
+      "x": 460,
+      "y": 465,
+      "width": 80,
+      "height": 95,
+      "dialogue_id": "dawn_crystal_rest"
+    },
+    {
+      "id": "talk_singularity_boss",
+      "trigger_type": "dialogue",
+      "x": 570,
+      "y": 215,
+      "width": 140,
+      "height": 125,
+      "dialogue_id": "null_singularity_boss_dlg"
+    },
+    {
+      "id": "exit_to_throne",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "primal_wellspring_throne",
+      "target_x": 640,
+      "target_y": 630,
+      "required_flag": "singularity_defeated",
+      "locked_dialogue_id": "void_throne_locked"
+    }
+  ]
+}

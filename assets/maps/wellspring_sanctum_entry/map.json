@@ -1,0 +1,152 @@
+{
+  "id": "wellspring_sanctum_entry",
+  "name": "East Wellspring Sanctum",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/wellspring_sanctum_entry/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      130,
+      120,
+      165
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "sanctum_nw",
+      "x": 0,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "sanctum_ne",
+      "x": 720,
+      "y": 0,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "sanctum_sw",
+      "x": 0,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    },
+    {
+      "id": "sanctum_se",
+      "x": 720,
+      "y": 430,
+      "w": 560,
+      "h": 290
+    }
+  ],
+  "props": [
+    {
+      "id": "ws_pedestal_1",
+      "prop_type": "prop",
+      "x": 624,
+      "y": 175,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/sun_seal_pedestal.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ],
+      "light": {
+        "x": 640,
+        "y": 199,
+        "radius": 95,
+        "color": [
+          180,
+          90,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "ws_pedestal_2",
+      "prop_type": "prop",
+      "x": 624,
+      "y": 495,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/sun_seal_pedestal.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ],
+      "light": {
+        "x": 640,
+        "y": 519,
+        "radius": 95,
+        "color": [
+          180,
+          90,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_whitebridge",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "whitebridge_hamlet",
+      "target_x": 1180,
+      "target_y": 360
+    },
+    {
+      "id": "dlg_ws_pedestal_1",
+      "trigger_type": "dialogue",
+      "x": 608,
+      "y": 165,
+      "width": 64,
+      "height": 70,
+      "dialogue_id": "ws_pedestal_1_dlg"
+    },
+    {
+      "id": "dlg_ws_pedestal_2",
+      "trigger_type": "dialogue",
+      "x": 608,
+      "y": 485,
+      "width": 64,
+      "height": 70,
+      "dialogue_id": "ws_pedestal_2_dlg"
+    },
+    {
+      "id": "exit_to_catacombs",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 310,
+      "width": 48,
+      "height": 110,
+      "target_map_id": "wellspring_catacombs",
+      "target_x": 96,
+      "target_y": 540,
+      "required_flag": "wellspring_pedestals_unlocked",
+      "locked_dialogue_id": "wellspring_catacombs_locked"
+    }
+  ]
+}

@@ -204,12 +204,50 @@ class CombatView:
         ui_phase = self._effective_ui_phase
         if ui_phase in (CombatPhase.VICTORY, CombatPhase.ESCAPED):
             if event.key in (pygame.K_RETURN, pygame.K_SPACE):
-                if (
-                    ui_phase == CombatPhase.VICTORY
-                    and any(e.sprite_id == "mandragora_matron" for e in self.combat.enemies)
-                    and not self.session.has_character("lyra")
-                ):
-                    self.session.pending_dialogue_id = "lyra_rescue_dialogue"
+                if ui_phase == CombatPhase.VICTORY:
+                    enemy_ids = {e.sprite_id for e in self.combat.enemies}
+                    if "mandragora_matron" in enemy_ids and not self.session.has_character("lyra"):
+                        self.session.pending_dialogue_id = "lyra_rescue_dialogue"
+                    if "verdant_abomination" in enemy_ids and (
+                        self.session.map_id == "greywood_spore_hollow"
+                        or self.session.quest_manager.is_quest_active("tracks_in_greywood")
+                    ):
+                        self.session.party.quest_flags["verdant_abomination_defeated"] = True
+                        if (
+                            not self.session.has_character("jack")
+                            or self.session.quest_manager.is_step_active(
+                                "tracks_in_greywood", "rescue_greywood_hunters"
+                            )
+                        ):
+                            self.session.pending_dialogue_id = "jack_join_dialogue"
+                    if "council_captain_varrick" in enemy_ids:
+                        self.session.party.quest_flags["varrick_defeated"] = True
+                    if "inquisitor_solarius" in enemy_ids:
+                        self.session.party.quest_flags["solarius_defeated"] = True
+                    if "rift_warden" in enemy_ids:
+                        self.session.party.quest_flags["rift_warden_defeated"] = True
+                    if "high_inquisitor_malcor" in enemy_ids:
+                        self.session.party.quest_flags["malcor_defeated"] = True
+                    if "high_prelate_aldric" in enemy_ids:
+                        self.session.party.quest_flags["aldric_defeated"] = True
+                        if not self.session.party.quest_flags.get("aldric_confessed"):
+                            self.session.pending_dialogue_id = "aldric_confession_dialogue"
+                    if "baroness_vespera" in enemy_ids:
+                        self.session.party.quest_flags["vespera_defeated"] = True
+                    if "rift_warden" in enemy_ids and self.session.quest_manager.is_quest_active("trial_of_the_regent"):
+                        self.session.party.quest_flags["trial_vanguard_defeated"] = True
+                    if "ashen_overseer" in enemy_ids:
+                        self.session.party.quest_flags["overseer_defeated"] = True
+                    if "null_singularity" in enemy_ids:
+                        self.session.party.quest_flags["singularity_defeated"] = True
+                    if "vaelor_astral_regent" in enemy_ids:
+                        self.session.party.quest_flags["vaelor_phase1_defeated"] = True
+                        if not self.session.party.quest_flags.get("vaelor_phase2_defeated"):
+                            self.session.pending_dialogue_id = "vaelor_phase2_transform"
+                    if "devouring_constellation" in enemy_ids:
+                        self.session.party.quest_flags["vaelor_phase2_defeated"] = True
+                        if not self.session.party.quest_flags.get("campaign_complete"):
+                            self.session.pending_dialogue_id = "vaelor_final_defeat_dialogue"
                 self.session.transition_to(GameMode.EXPLORATION)
             return
 

@@ -1,0 +1,79 @@
+{
+  "id": "royal_crypts_hall",
+  "name": "Hall of Kings",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/royal_crypts_hall/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      105,
+      95,
+      130
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "rc_w",
+      "x": 0,
+      "y": 0,
+      "w": 500,
+      "h": 720
+    },
+    {
+      "id": "rc_e",
+      "x": 780,
+      "y": 0,
+      "w": 500,
+      "h": 720
+    }
+  ],
+  "props": [
+    {
+      "id": "king_statue_1",
+      "prop_type": "prop",
+      "x": 440,
+      "y": 280,
+      "width": 64,
+      "height": 96,
+      "sprite": "assets/sprites/props/king_statue_corrupted.png",
+      "solid_rect": [
+        4,
+        74,
+        56,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_cistern",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "capital_aqueducts_cistern",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "exit_to_ossuary",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 0,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "royal_crypts_ossuary",
+      "target_x": 640,
+      "target_y": 990
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "id": "primal_wellspring_throne",
+  "name": "The Terraformed Throne",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/primal_wellspring_throne/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      120,
+      90,
+      175
+    ],
+    "ambient_particles": "spores",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "pwt_w",
+      "x": 0,
+      "y": 0,
+      "w": 380,
+      "h": 720
+    },
+    {
+      "id": "pwt_e",
+      "x": 900,
+      "y": 0,
+      "w": 380,
+      "h": 720
+    },
+    {
+      "id": "pwt_n",
+      "x": 380,
+      "y": 0,
+      "w": 520,
+      "h": 120
+    }
+  ],
+  "props": [
+    {
+      "id": "wellspring_halo",
+      "prop_type": "prop",
+      "x": 544,
+      "y": 240,
+      "width": 192,
+      "height": 96,
+      "sprite": "assets/sprites/props/primal_wellspring_halo.png",
+      "light": {
+        "x": 640,
+        "y": 288,
+        "radius": 95,
+        "color": [
+          210,
+          120,
+          255
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "throne_nexus",
+      "prop_type": "prop",
+      "x": 560,
+      "y": 130,
+      "width": 160,
+      "height": 128,
+      "sprite": "assets/sprites/props/terraform_throne_nexus.png",
+      "solid_rect": [
+        4,
+        106,
+        152,
+        20
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_core_gate",
+      "trigger_type": "transition",
+      "x": 580,
+      "y": 672,
+      "width": 120,
+      "height": 48,
+      "target_map_id": "void_nexus_core_gate",
+      "target_x": 640,
+      "target_y": 90
+    },
+    {
+      "id": "talk_vaelor_final",
+      "trigger_type": "dialogue",
+      "x": 540,
+      "y": 190,
+      "width": 200,
+      "height": 140,
+      "dialogue_id": "vaelor_phase1_encounter"
+    }
+  ]
+}

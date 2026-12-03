@@ -247,6 +247,25 @@ SKILL_VFX_REGISTRY: Final[dict[str, SkillVFXConfig]] = {
             ),
         ),
     ),
+    # Lyra (Botanist)
+    "herbal_salve": SkillVFXConfig(
+        effect_id="herbal_salve",
+        caster_anim="spell",
+        total_duration=1.50,
+        impact_time=0.65,
+        spell_duration=0.80,
+        phases=(
+            VFXPhase(
+                prefix="buff",
+                placement="target_each",
+                start_time=0.15,
+                duration=1.15,
+                frame_count=8,
+                offset=(0.0, -64.0),
+                scale=1.10,
+            ),
+        ),
+    ),
     "blizzard_surge": SkillVFXConfig(
         effect_id="blizzard_surge",
         caster_anim="spell",

@@ -35,14 +35,23 @@ if __package__:
 else:
     from map_editor_utils import next_unique_id, validate_map_data
 
-# Initialize pygame
-pygame.init()
-pygame.font.init()
+FONT_SMALL: pygame.font.Font
+FONT_MED: pygame.font.Font
+FONT_TITLE: pygame.font.Font
 
-# Setup fonts
-FONT_SMALL = pygame.font.SysFont("consolas", 12)
-FONT_MED = pygame.font.SysFont("arial", 14, bold=True)
-FONT_TITLE = pygame.font.SysFont("arial", 16, bold=True)
+
+def _ensure_fonts() -> None:
+    global FONT_SMALL, FONT_MED, FONT_TITLE
+    if not pygame.get_init():
+        pygame.init()
+    if not pygame.font.get_init():
+        pygame.font.init()
+    FONT_SMALL = pygame.font.SysFont("consolas", 12)
+    FONT_MED = pygame.font.SysFont("arial", 14, bold=True)
+    FONT_TITLE = pygame.font.SysFont("arial", 16, bold=True)
+
+
+_ensure_fonts()
 
 # Colors
 COLOR_BG = (24, 26, 32)
@@ -69,9 +78,16 @@ MODE_TRANSITION = "transition"
 MODE_LIGHT = "light"
 MODE_PROP = "prop"
 
+SIDEBAR_WIDTH = 320
+MAP_DROPDOWN_ITEM_H = 24
+MAP_DROPDOWN_SEARCH_H = 26
+MAP_DROPDOWN_MAX_VISIBLE = 14
+MAP_DROPDOWN_SCROLLBAR_W = 10
+
 
 class VisualMapEditor:
     def __init__(self, project_root: Path, initial_map_id: str = "oakhaven_village"):
+        _ensure_fonts()
         self.project_root = project_root
         self.maps_dir = project_root / "assets" / "maps"
         self.available_maps = self._discover_maps()
@@ -121,6 +137,13 @@ class VisualMapEditor:
         # UI Input Field active
         self.active_text_field: str | None = None
         self.active_text_val: str = ""
+
+        # Map Switcher Dropdown State
+        self.map_dropdown_open: bool = False
+        self.map_dropdown_scroll: int = 0
+        self.map_dropdown_filter: str = ""
+        self.map_dropdown_highlight_idx: int = 0
+        self.is_dragging_dropdown_scrollbar: bool = False
 
         # Load Map Data
         self.map_id = initial_map_id if initial_map_id in self.available_maps else (self.available_maps[0] if self.available_maps else "")
@@ -243,6 +266,8 @@ class VisualMapEditor:
 
         self.selected_item = None
         self.selected_category = None
+        self.active_text_field = None
+        self.active_text_val = ""
         if bg_warning:
             self.set_status(bg_warning)
         else:
@@ -337,7 +362,7 @@ class VisualMapEditor:
 
     # ---------------- Event Handling ----------------
     def handle_events(self):
-        sidebar_w = 320
+        sidebar_w = SIDEBAR_WIDTH
         canvas_w = self.screen_w - sidebar_w
 
         for event in pygame.event.get():
@@ -349,25 +374,42 @@ class VisualMapEditor:
                 self.screen_w = max(900, event.w)
                 self.screen_h = max(600, event.h)
                 self.screen = pygame.display.set_mode((self.screen_w, self.screen_h), pygame.RESIZABLE)
+                canvas_w = self.screen_w - sidebar_w
+                if self.map_dropdown_open:
+                    self._scroll_map_dropdown(0)
 
             elif event.type == pygame.KEYDOWN:
                 self._handle_keydown(event)
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 mx, my = event.pos
+                if self.map_dropdown_open:
+                    self._handle_map_dropdown_mouse_down(event, mx, my)
+                    continue
                 if mx < canvas_w:
                     self._handle_canvas_mouse_down(event, mx, my)
                 else:
                     self._handle_sidebar_click(mx, my)
 
             elif event.type == pygame.MOUSEBUTTONUP:
+                if event.button == 1 and self.is_dragging_dropdown_scrollbar:
+                    self.is_dragging_dropdown_scrollbar = False
+                    continue
                 self._handle_canvas_mouse_up(event)
 
             elif event.type == pygame.MOUSEMOTION:
+                if self.is_dragging_dropdown_scrollbar:
+                    self._set_dropdown_scroll_from_mouse_y(event.pos[1])
+                    continue
                 self._handle_mouse_motion(event)
 
             elif event.type == pygame.MOUSEWHEEL:
                 mx, my = pygame.mouse.get_pos()
+                if self.map_dropdown_open:
+                    geom = self._get_map_dropdown_geometry()
+                    if geom["panel_rect"].collidepoint(mx, my) or mx >= canvas_w:
+                        self._scroll_map_dropdown(-event.y * 3)
+                        continue
                 if mx < canvas_w:
                     # Zoom centered around mouse
                     old_wx, old_wy = self.screen_to_world(mx, my)
@@ -381,6 +423,52 @@ class VisualMapEditor:
                     self.camera_y = my - (old_wy * self.zoom)
 
     def _handle_keydown(self, event: pygame.event.Event):
+        if self.map_dropdown_open:
+            geom = self._get_map_dropdown_geometry()
+            filtered = geom["filtered"]
+            visible_count = geom["visible_count"]
+            mods = pygame.key.get_mods()
+
+            if event.key == pygame.K_ESCAPE:
+                self._close_map_dropdown()
+            elif event.key == pygame.K_UP:
+                if filtered:
+                    self.map_dropdown_highlight_idx = max(0, self.map_dropdown_highlight_idx - 1)
+                    self._ensure_dropdown_highlight_visible()
+            elif event.key == pygame.K_DOWN:
+                if filtered:
+                    self.map_dropdown_highlight_idx = min(len(filtered) - 1, self.map_dropdown_highlight_idx + 1)
+                    self._ensure_dropdown_highlight_visible()
+            elif event.key == pygame.K_PAGEUP:
+                if filtered:
+                    self.map_dropdown_highlight_idx = max(0, self.map_dropdown_highlight_idx - visible_count)
+                    self._ensure_dropdown_highlight_visible()
+            elif event.key == pygame.K_PAGEDOWN:
+                if filtered:
+                    self.map_dropdown_highlight_idx = min(len(filtered) - 1, self.map_dropdown_highlight_idx + visible_count)
+                    self._ensure_dropdown_highlight_visible()
+            elif event.key == pygame.K_HOME:
+                if filtered:
+                    self.map_dropdown_highlight_idx = 0
+                    self._ensure_dropdown_highlight_visible()
+            elif event.key == pygame.K_END:
+                if filtered:
+                    self.map_dropdown_highlight_idx = len(filtered) - 1
+                    self._ensure_dropdown_highlight_visible()
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                if filtered:
+                    idx = max(0, min(self.map_dropdown_highlight_idx, len(filtered) - 1))
+                    self._select_map_from_dropdown(filtered[idx])
+            elif event.key == pygame.K_BACKSPACE:
+                self.map_dropdown_filter = self.map_dropdown_filter[:-1]
+                self.map_dropdown_scroll = 0
+                self.map_dropdown_highlight_idx = 0
+            elif event.unicode and event.unicode.isprintable() and not (mods & (pygame.KMOD_CTRL | pygame.KMOD_ALT)):
+                self.map_dropdown_filter += event.unicode
+                self.map_dropdown_scroll = 0
+                self.map_dropdown_highlight_idx = 0
+            return
+
         # Text input handling
         if self.active_text_field is not None and self.selected_item is not None:
             if event.key == pygame.K_RETURN or event.key == pygame.K_ESCAPE:
@@ -626,75 +714,278 @@ class VisualMapEditor:
             self.selected_category = None
             self.set_status(f"Deleted {cat} item '{item_id}'.")
 
-    # ---------------- Sidebar Interaction ----------------
-    def _handle_sidebar_click(self, mx: int, my: int):
-        sidebar_x = self.screen_w - 320
-        rel_x = mx - sidebar_x
+    # ---------------- Sidebar Layout & Dropdown Helpers ----------------
+    @staticmethod
+    def _truncate_text(text: str, max_px: int, font: pygame.font.Font | None = None) -> str:
+        active_font = font if font is not None else FONT_SMALL
+        if max_px <= 0:
+            return ""
+        if active_font.size(text)[0] <= max_px:
+            return text
+        ellipsis = "..."
+        if active_font.size(ellipsis)[0] > max_px:
+            return ""
+        trimmed = text
+        while trimmed and active_font.size(trimmed + ellipsis)[0] > max_px:
+            trimmed = trimmed[:-1]
+        return trimmed + ellipsis
 
-        # Save Button (y: 10 - 45)
-        if 15 <= rel_x <= 150 and 12 <= my <= 44:
+    def _get_sidebar_layout(self) -> dict[str, Any]:
+        sidebar_x = self.screen_w - SIDEBAR_WIDTH
+        save_rect = pygame.Rect(sidebar_x + 15, 12, 130, 32)
+        map_label_y = 52
+        map_dropdown_rect = pygame.Rect(sidebar_x + 15, 70, 290, 28)
+
+        mode_label_y = 110
+        mode_defs = [
+            (MODE_COLLISION, "[1] Collision Solid", COLOR_COLLISION_LINE),
+            (MODE_DIALOGUE, "[2] Dialogue Trigger", COLOR_DIALOGUE_LINE),
+            (MODE_TRANSITION, "[3] Map Transition", COLOR_TRANSITION_LINE),
+            (MODE_LIGHT, "[4] Point Light Prop", COLOR_LIGHT_LINE),
+            (MODE_PROP, "[5] NPC / Sprite Prop", COLOR_PROP_LINE),
+        ]
+        y = 128
+        mode_rects = []
+        for mode_key, mode_name, col in mode_defs:
+            mode_rects.append((mode_key, mode_name, col, pygame.Rect(sidebar_x + 15, y, 290, 26)))
+            y += 30
+
+        prop_card_rect = None
+        prop_prev_rect = None
+        prop_next_rect = None
+        prop_thumb_rect = None
+        if self.current_mode == MODE_PROP:
+            prop_card_rect = pygame.Rect(sidebar_x + 15, y, 290, 56)
+            prop_prev_rect = pygame.Rect(sidebar_x + 19, y + 12, 32, 32)
+            prop_next_rect = pygame.Rect(sidebar_x + 269, y + 12, 32, 32)
+            prop_thumb_rect = pygame.Rect(sidebar_x + 58, y + 4, 42, 48)
+            y += 64
+
+        snap_label_y = y + 8
+        snap_y = snap_label_y + 18
+        snap_rects = []
+        snap_x = sidebar_x + 15
+        for s_idx, s_val in enumerate(self.snap_options):
+            snap_rects.append((s_idx, s_val, pygame.Rect(snap_x, snap_y, 60, 24)))
+            snap_x += 68
+
+        divider_y = snap_y + 38
+        inspector_y = divider_y + 12
+
+        field_rects = []
+        delete_rect = None
+        if self.selected_item is not None:
+            fy = inspector_y + 24
+            for f_name, f_val in self._get_editable_fields():
+                row_rect = pygame.Rect(sidebar_x + 15, fy, 290, 24)
+                input_rect = pygame.Rect(sidebar_x + 120, fy, 185, 24)
+                field_rects.append((f_name, f_val, row_rect, input_rect))
+                fy += 32
+            delete_rect = pygame.Rect(sidebar_x + 15, fy + 8, 290, 28)
+
+        return {
+            "sidebar_x": sidebar_x,
+            "save_rect": save_rect,
+            "map_label_y": map_label_y,
+            "map_dropdown_rect": map_dropdown_rect,
+            "mode_label_y": mode_label_y,
+            "mode_rects": mode_rects,
+            "prop_card_rect": prop_card_rect,
+            "prop_prev_rect": prop_prev_rect,
+            "prop_next_rect": prop_next_rect,
+            "prop_thumb_rect": prop_thumb_rect,
+            "snap_label_y": snap_label_y,
+            "snap_rects": snap_rects,
+            "divider_y": divider_y,
+            "inspector_y": inspector_y,
+            "field_rects": field_rects,
+            "delete_rect": delete_rect,
+        }
+
+    def _get_filtered_maps(self) -> list[str]:
+        query = self.map_dropdown_filter.strip().lower()
+        if not query:
+            return list(self.available_maps)
+        return [m for m in self.available_maps if query in m.lower()]
+
+    def _get_map_dropdown_geometry(self) -> dict[str, Any]:
+        layout = self._get_sidebar_layout()
+        trigger_rect: pygame.Rect = layout["map_dropdown_rect"]
+        filtered = self._get_filtered_maps()
+
+        panel_x = trigger_rect.x
+        panel_y = trigger_rect.bottom + 2
+        panel_w = trigger_rect.w
+        max_panel_h = max(80, self.screen_h - panel_y - 12)
+        max_visible_by_screen = max(1, (max_panel_h - MAP_DROPDOWN_SEARCH_H - 12) // MAP_DROPDOWN_ITEM_H)
+        visible_count = min(MAP_DROPDOWN_MAX_VISIBLE, max_visible_by_screen, max(1, len(filtered)))
+
+        list_h = visible_count * MAP_DROPDOWN_ITEM_H
+        panel_h = MAP_DROPDOWN_SEARCH_H + 12 + list_h
+        panel_rect = pygame.Rect(panel_x, panel_y, panel_w, panel_h)
+        search_rect = pygame.Rect(panel_x + 6, panel_y + 6, panel_w - 12, MAP_DROPDOWN_SEARCH_H)
+
+        needs_scrollbar = len(filtered) > visible_count
+        list_w = panel_w - 12 - (MAP_DROPDOWN_SCROLLBAR_W + 4 if needs_scrollbar else 0)
+        list_rect = pygame.Rect(panel_x + 6, search_rect.bottom + 4, list_w, list_h)
+
+        max_scroll = max(0, len(filtered) - visible_count)
+        scroll = max(0, min(self.map_dropdown_scroll, max_scroll))
+        self.map_dropdown_scroll = scroll
+
+        scrollbar_rect = None
+        thumb_rect = None
+        if needs_scrollbar and len(filtered) > 0:
+            scrollbar_rect = pygame.Rect(list_rect.right + 4, list_rect.y, MAP_DROPDOWN_SCROLLBAR_W, list_h)
+            thumb_h = max(20, int(list_h * (visible_count / len(filtered))))
+            track_span = max(0, list_h - thumb_h)
+            thumb_y = scrollbar_rect.y + (int(track_span * (scroll / max_scroll)) if max_scroll > 0 else 0)
+            thumb_rect = pygame.Rect(scrollbar_rect.x + 1, thumb_y, MAP_DROPDOWN_SCROLLBAR_W - 2, thumb_h)
+
+        item_rects: list[tuple[int, str, pygame.Rect]] = []
+        for row_i, map_name in enumerate(filtered[scroll : scroll + visible_count]):
+            abs_idx = scroll + row_i
+            r = pygame.Rect(list_rect.x, list_rect.y + row_i * MAP_DROPDOWN_ITEM_H, list_rect.w, MAP_DROPDOWN_ITEM_H)
+            item_rects.append((abs_idx, map_name, r))
+
+        return {
+            "trigger_rect": trigger_rect,
+            "filtered": filtered,
+            "visible_count": visible_count,
+            "panel_rect": panel_rect,
+            "search_rect": search_rect,
+            "list_rect": list_rect,
+            "needs_scrollbar": needs_scrollbar,
+            "max_scroll": max_scroll,
+            "scroll": scroll,
+            "scrollbar_rect": scrollbar_rect,
+            "thumb_rect": thumb_rect,
+            "item_rects": item_rects,
+        }
+
+    def _open_map_dropdown(self) -> None:
+        if self.active_text_field is not None:
+            self._commit_text_field()
+        self.map_dropdown_open = True
+        self.map_dropdown_filter = ""
+        self.is_dragging_dropdown_scrollbar = False
+        filtered = self._get_filtered_maps()
+        if self.map_id in filtered:
+            self.map_dropdown_highlight_idx = filtered.index(self.map_id)
+        else:
+            self.map_dropdown_highlight_idx = 0
+        geom = self._get_map_dropdown_geometry()
+        half = geom["visible_count"] // 2
+        self.map_dropdown_scroll = max(0, min(self.map_dropdown_highlight_idx - half, geom["max_scroll"]))
+
+    def _close_map_dropdown(self) -> None:
+        self.map_dropdown_open = False
+        self.map_dropdown_filter = ""
+        self.is_dragging_dropdown_scrollbar = False
+
+    def _scroll_map_dropdown(self, delta: int) -> None:
+        geom = self._get_map_dropdown_geometry()
+        self.map_dropdown_scroll = max(0, min(self.map_dropdown_scroll + delta, geom["max_scroll"]))
+
+    def _ensure_dropdown_highlight_visible(self) -> None:
+        geom = self._get_map_dropdown_geometry()
+        visible = geom["visible_count"]
+        if self.map_dropdown_highlight_idx < self.map_dropdown_scroll:
+            self.map_dropdown_scroll = self.map_dropdown_highlight_idx
+        elif self.map_dropdown_highlight_idx >= self.map_dropdown_scroll + visible:
+            self.map_dropdown_scroll = self.map_dropdown_highlight_idx - visible + 1
+        self.map_dropdown_scroll = max(0, min(self.map_dropdown_scroll, geom["max_scroll"]))
+
+    def _set_dropdown_scroll_from_mouse_y(self, my: int) -> None:
+        geom = self._get_map_dropdown_geometry()
+        scrollbar_rect = geom["scrollbar_rect"]
+        max_scroll = geom["max_scroll"]
+        if scrollbar_rect is None or max_scroll <= 0:
+            self.map_dropdown_scroll = 0
+            return
+        ratio = (my - scrollbar_rect.y) / max(1, scrollbar_rect.h)
+        ratio = max(0.0, min(1.0, ratio))
+        self.map_dropdown_scroll = int(round(ratio * max_scroll))
+
+    def _select_map_from_dropdown(self, map_id: str) -> None:
+        self._close_map_dropdown()
+        if map_id != self.map_id:
+            self.load_map(map_id)
+
+    # ---------------- Sidebar Interaction ----------------
+    def _handle_map_dropdown_mouse_down(self, event: pygame.event.Event, mx: int, my: int) -> None:
+        if event.button in (4, 5):
+            return
+        geom = self._get_map_dropdown_geometry()
+        trigger_rect: pygame.Rect = geom["trigger_rect"]
+        panel_rect: pygame.Rect = geom["panel_rect"]
+        scrollbar_rect: pygame.Rect | None = geom["scrollbar_rect"]
+
+        if trigger_rect.collidepoint(mx, my) and event.button == 1:
+            self._close_map_dropdown()
+            return
+
+        if panel_rect.collidepoint(mx, my):
+            if event.button == 1:
+                if scrollbar_rect is not None and scrollbar_rect.collidepoint(mx, my):
+                    self.is_dragging_dropdown_scrollbar = True
+                    self._set_dropdown_scroll_from_mouse_y(my)
+                    return
+                for _, map_name, item_rect in geom["item_rects"]:
+                    if item_rect.collidepoint(mx, my):
+                        self._select_map_from_dropdown(map_name)
+                        return
+            return
+
+        self._close_map_dropdown()
+
+    def _handle_sidebar_click(self, mx: int, my: int):
+        layout = self._get_sidebar_layout()
+
+        # Save Button
+        if layout["save_rect"].collidepoint(mx, my):
             self.save_map()
             return
 
-        # Map Switcher buttons (y: 60 - 90)
-        btn_y = 65
-        for m in self.available_maps:
-            if 15 <= rel_x <= 300 and btn_y <= my <= btn_y + 24:
-                if m != self.map_id:
-                    self.load_map(m)
-                return
-            btn_y += 28
+        # Map Switcher Dropdown Trigger
+        if layout["map_dropdown_rect"].collidepoint(mx, my):
+            self._open_map_dropdown()
+            return
 
         # Mode Selector Buttons
-        mode_y = btn_y + 20
-        modes = [
-            (MODE_COLLISION, "[1] Collision", COLOR_COLLISION_LINE),
-            (MODE_DIALOGUE, "[2] Dialogue", COLOR_DIALOGUE_LINE),
-            (MODE_TRANSITION, "[3] Transition", COLOR_TRANSITION_LINE),
-            (MODE_LIGHT, "[4] Light Prop", COLOR_LIGHT_LINE),
-            (MODE_PROP, "[5] NPC / Prop", COLOR_PROP_LINE),
-        ]
-        for mode_key, mode_name, col in modes:
-            if 15 <= rel_x <= 300 and mode_y <= my <= mode_y + 26:
+        for mode_key, mode_name, _, rect in layout["mode_rects"]:
+            if rect.collidepoint(mx, my):
                 self.current_mode = mode_key
                 self.set_status(f"Switched mode to {mode_name}")
                 return
-            mode_y += 30
 
         # Prop Sprite Picker (shown when MODE_PROP is active)
         if self.current_mode == MODE_PROP:
-            if 15 <= rel_x <= 50 and mode_y + 12 <= my <= mode_y + 44:
+            if layout["prop_prev_rect"] and layout["prop_prev_rect"].collidepoint(mx, my):
                 self._cycle_prop_sprite(-1)
                 return
-            if 270 <= rel_x <= 305 and mode_y + 12 <= my <= mode_y + 44:
+            if layout["prop_next_rect"] and layout["prop_next_rect"].collidepoint(mx, my):
                 self._cycle_prop_sprite(1)
                 return
-            mode_y += 64
 
         # Snap toggles
-        snap_y = mode_y + 20
-        snap_x = 15
-        for s_idx, s_val in enumerate(self.snap_options):
-            label = "Free" if s_val == 0 else f"{s_val}px"
-            if snap_x <= rel_x <= snap_x + 60 and snap_y <= my <= snap_y + 24:
+        for s_idx, s_val, rect in layout["snap_rects"]:
+            if rect.collidepoint(mx, my):
+                label = "Free" if s_val == 0 else f"{s_val}px"
                 self.snap_idx = s_idx
                 self.set_status(f"Snap Grid: {label}")
                 return
-            snap_x += 70
 
         # Property Field clicks (when an item is selected)
         if self.selected_item is not None:
-            fields_y = snap_y + 80
-            fields = self._get_editable_fields()
-            for f_name, f_val in fields:
-                if 15 <= rel_x <= 300 and fields_y <= my <= fields_y + 24:
+            for f_name, f_val, row_rect, _ in layout["field_rects"]:
+                if row_rect.collidepoint(mx, my):
                     self.active_text_field = f_name
                     self.active_text_val = str(f_val)
                     return
-                fields_y += 34
 
             # Delete button
-            if 15 <= rel_x <= 300 and fields_y + 10 <= my <= fields_y + 40:
+            if layout["delete_rect"] and layout["delete_rect"].collidepoint(mx, my):
                 self._delete_selected()
 
     def _get_editable_fields(self) -> list[tuple[str, Any]]:
@@ -929,13 +1220,14 @@ class VisualMapEditor:
             self.screen.blit(coord_surf, (canvas_w - coord_surf.get_width() - 15, bar_y + 8))
 
     def _render_sidebar(self, sidebar_w: int, canvas_w: int):
-        sx = canvas_w
+        layout = self._get_sidebar_layout()
+        sx = layout["sidebar_x"]
         sy = 0
         pygame.draw.rect(self.screen, COLOR_PANEL, (sx, sy, sidebar_w, self.screen_h))
         pygame.draw.line(self.screen, COLOR_PANEL_BORDER, (sx, sy), (sx, self.screen_h), 2)
 
         # Top Header / Save Button
-        save_btn_rect = pygame.Rect(sx + 15, 12, 130, 32)
+        save_btn_rect = layout["save_rect"]
         pygame.draw.rect(self.screen, (40, 140, 80), save_btn_rect, border_radius=4)
         pygame.draw.rect(self.screen, (70, 210, 120), save_btn_rect, 1, border_radius=4)
         save_lbl = FONT_MED.render("Save (Ctrl+S)", True, (255, 255, 255))
@@ -944,55 +1236,56 @@ class VisualMapEditor:
         title = FONT_TITLE.render("Map Editor", True, COLOR_TEXT_ACCENT)
         self.screen.blit(title, (sx + 165, 16))
 
-        # Map Selector
-        lbl = FONT_SMALL.render("ACTIVE MAP:", True, COLOR_TEXT_DIM)
-        self.screen.blit(lbl, (sx + 15, 52))
-        btn_y = 70
-        for m in self.available_maps:
-            is_cur = m == self.map_id
-            m_btn = pygame.Rect(sx + 15, btn_y, 290, 24)
-            pygame.draw.rect(self.screen, (50, 70, 100) if is_cur else (40, 44, 55), m_btn, border_radius=3)
-            if is_cur:
-                pygame.draw.rect(self.screen, (90, 150, 240), m_btn, 1, border_radius=3)
-            txt = FONT_SMALL.render(m, True, (255, 255, 255) if is_cur else COLOR_TEXT_DIM)
-            self.screen.blit(txt, (m_btn.x + 8, m_btn.y + 4))
-            btn_y += 28
+        # Map Selector Dropdown Trigger
+        lbl = FONT_SMALL.render(f"ACTIVE MAP ({len(self.available_maps)}):", True, COLOR_TEXT_DIM)
+        self.screen.blit(lbl, (sx + 15, layout["map_label_y"]))
+
+        dd_rect: pygame.Rect = layout["map_dropdown_rect"]
+        mx, my = pygame.mouse.get_pos()
+        dd_hovered = dd_rect.collidepoint(mx, my)
+        dd_bg = (52, 62, 82) if self.map_dropdown_open else ((46, 52, 66) if dd_hovered else (40, 44, 55))
+        dd_border = (90, 150, 240) if self.map_dropdown_open else ((110, 125, 155) if dd_hovered else (65, 72, 90))
+        pygame.draw.rect(self.screen, dd_bg, dd_rect, border_radius=4)
+        pygame.draw.rect(self.screen, dd_border, dd_rect, 1, border_radius=4)
+
+        active_label = self.map_id if self.map_id else "(no maps)"
+        active_label = self._truncate_text(active_label, dd_rect.w - 30, FONT_SMALL)
+        dd_txt = FONT_SMALL.render(active_label, True, (255, 255, 255))
+        self.screen.blit(dd_txt, (dd_rect.x + 8, dd_rect.y + 7))
+
+        # Vector chevron (up when open, down when closed)
+        cx = dd_rect.right - 14
+        cy = dd_rect.centery
+        if self.map_dropdown_open:
+            pts = [(cx - 4, cy + 2), (cx + 4, cy + 2), (cx, cy - 3)]
+        else:
+            pts = [(cx - 4, cy - 2), (cx + 4, cy - 2), (cx, cy + 3)]
+        pygame.draw.polygon(self.screen, COLOR_TEXT, pts)
 
         # Tool Mode Selector
-        btn_y += 10
         lbl = FONT_SMALL.render("DRAW TOOL / MODE:", True, COLOR_TEXT_DIM)
-        self.screen.blit(lbl, (sx + 15, btn_y))
-        btn_y += 18
-        modes = [
-            (MODE_COLLISION, "[1] Collision Solid", COLOR_COLLISION_LINE),
-            (MODE_DIALOGUE, "[2] Dialogue Trigger", COLOR_DIALOGUE_LINE),
-            (MODE_TRANSITION, "[3] Map Transition", COLOR_TRANSITION_LINE),
-            (MODE_LIGHT, "[4] Point Light Prop", COLOR_LIGHT_LINE),
-            (MODE_PROP, "[5] NPC / Sprite Prop", COLOR_PROP_LINE),
-        ]
-        for mode_key, mode_name, col in modes:
+        self.screen.blit(lbl, (sx + 15, layout["mode_label_y"]))
+        for mode_key, mode_name, col, r in layout["mode_rects"]:
             is_active = self.current_mode == mode_key
-            r = pygame.Rect(sx + 15, btn_y, 290, 26)
             pygame.draw.rect(self.screen, (45, 50, 65) if is_active else (35, 38, 48), r, border_radius=4)
             pygame.draw.rect(self.screen, col if is_active else (60, 65, 80), r, 2 if is_active else 1, border_radius=4)
             t = FONT_SMALL.render(mode_name, True, col if is_active else COLOR_TEXT)
             self.screen.blit(t, (r.x + 10, r.y + 5))
-            btn_y += 30
 
-        if self.current_mode == MODE_PROP:
-            card_r = pygame.Rect(sx + 15, btn_y, 290, 56)
+        if self.current_mode == MODE_PROP and layout["prop_card_rect"] is not None:
+            card_r = layout["prop_card_rect"]
             pygame.draw.rect(self.screen, (26, 28, 36), card_r, border_radius=4)
             pygame.draw.rect(self.screen, (65, 55, 85), card_r, 1, border_radius=4)
 
-            prev_r = pygame.Rect(sx + 19, btn_y + 12, 32, 32)
-            next_r = pygame.Rect(sx + 269, btn_y + 12, 32, 32)
+            prev_r = layout["prop_prev_rect"]
+            next_r = layout["prop_next_rect"]
             for r_btn, txt_btn in ((prev_r, "<"), (next_r, ">")):
                 pygame.draw.rect(self.screen, (45, 50, 65), r_btn, border_radius=3)
                 pygame.draw.rect(self.screen, COLOR_PROP_LINE, r_btn, 1, border_radius=3)
                 t_btn = FONT_SMALL.render(txt_btn, True, COLOR_TEXT)
                 self.screen.blit(t_btn, (r_btn.x + 12, r_btn.y + 8))
 
-            thumb_r = pygame.Rect(sx + 58, btn_y + 4, 42, 48)
+            thumb_r = layout["prop_thumb_rect"]
             pygame.draw.rect(self.screen, (18, 20, 26), thumb_r, border_radius=3)
             pygame.draw.rect(self.screen, (75, 80, 95), thumb_r, 1, border_radius=3)
 
@@ -1015,68 +1308,119 @@ class VisualMapEditor:
                 spr_name = spr_name[:18] + ".."
             t_name = FONT_SMALL.render(spr_name, True, COLOR_PROP_LINE)
             t_cnt = FONT_SMALL.render(count_str, True, COLOR_TEXT_DIM)
-            self.screen.blit(t_name, (sx + 108, btn_y + 10))
-            self.screen.blit(t_cnt, (sx + 108, btn_y + 28))
-            btn_y += 64
+            self.screen.blit(t_name, (sx + 108, card_r.y + 10))
+            self.screen.blit(t_cnt, (sx + 108, card_r.y + 28))
 
         # Snap to grid selector
-        btn_y += 8
         lbl = FONT_SMALL.render("GRID SNAP (G):", True, COLOR_TEXT_DIM)
-        self.screen.blit(lbl, (sx + 15, btn_y))
-        btn_y += 18
-        snap_x = sx + 15
-        for s_idx, s_val in enumerate(self.snap_options):
+        self.screen.blit(lbl, (sx + 15, layout["snap_label_y"]))
+        for s_idx, s_val, btn in layout["snap_rects"]:
             is_sel = s_idx == self.snap_idx
-            btn = pygame.Rect(snap_x, btn_y, 60, 24)
             pygame.draw.rect(self.screen, (60, 80, 110) if is_sel else (40, 44, 55), btn, border_radius=3)
             t = FONT_SMALL.render("Free" if s_val == 0 else f"{s_val}px", True, (255, 255, 255) if is_sel else COLOR_TEXT_DIM)
             self.screen.blit(t, (btn.x + 12, btn.y + 4))
-            snap_x += 68
 
         # Divider
-        btn_y += 38
-        pygame.draw.line(self.screen, COLOR_PANEL_BORDER, (sx + 15, btn_y), (sx + sidebar_w - 15, btn_y), 1)
+        pygame.draw.line(self.screen, COLOR_PANEL_BORDER, (sx + 15, layout["divider_y"]), (sx + sidebar_w - 15, layout["divider_y"]), 1)
 
         # Selection Inspector
-        btn_y += 12
+        ins_y = layout["inspector_y"]
         if self.selected_item is not None:
             cat_name = self.selected_category or "element"
             hdr = FONT_MED.render(f"Inspector: {cat_name.capitalize()}", True, COLOR_TEXT_ACCENT)
-            self.screen.blit(hdr, (sx + 15, btn_y))
-            btn_y += 24
+            self.screen.blit(hdr, (sx + 15, ins_y))
 
-            fields = self._get_editable_fields()
-            for f_name, f_val in fields:
+            for f_name, f_val, row_rect, input_box in layout["field_rects"]:
                 is_editing = self.active_text_field == f_name
                 lbl = FONT_SMALL.render(f"{f_name}:", True, COLOR_TEXT_DIM)
-                self.screen.blit(lbl, (sx + 15, btn_y + 4))
+                self.screen.blit(lbl, (sx + 15, row_rect.y + 4))
 
-                input_box = pygame.Rect(sx + 120, btn_y, 185, 24)
                 pygame.draw.rect(self.screen, (20, 22, 28) if is_editing else (28, 30, 38), input_box, border_radius=3)
                 pygame.draw.rect(self.screen, COLOR_TEXT_ACCENT if is_editing else (60, 65, 80), input_box, 1, border_radius=3)
 
                 val_str = self.active_text_val if is_editing else str(f_val)
-                # Truncate if long
-                if len(val_str) > 22:
-                    val_str = val_str[:20] + "..."
+                val_str = self._truncate_text(val_str, input_box.w - 12, FONT_SMALL)
                 txt = FONT_SMALL.render(val_str, True, (255, 255, 255) if is_editing else COLOR_TEXT)
                 self.screen.blit(txt, (input_box.x + 6, input_box.y + 4))
-                btn_y += 32
 
             # Delete button
-            btn_y += 8
-            del_btn = pygame.Rect(sx + 15, btn_y, 290, 28)
-            pygame.draw.rect(self.screen, (160, 40, 40), del_btn, border_radius=4)
-            pygame.draw.rect(self.screen, (220, 70, 70), del_btn, 1, border_radius=4)
-            del_lbl = FONT_MED.render("Delete Selected (Del)", True, (255, 255, 255))
-            self.screen.blit(del_lbl, (del_btn.x + 65, del_btn.y + 5))
+            del_btn = layout["delete_rect"]
+            if del_btn is not None:
+                pygame.draw.rect(self.screen, (160, 40, 40), del_btn, border_radius=4)
+                pygame.draw.rect(self.screen, (220, 70, 70), del_btn, 1, border_radius=4)
+                del_lbl = FONT_MED.render("Delete Selected (Del)", True, (255, 255, 255))
+                self.screen.blit(del_lbl, (del_btn.x + 65, del_btn.y + 5))
         else:
             txt1 = FONT_SMALL.render("No element selected.", True, COLOR_TEXT_DIM)
             txt2 = FONT_SMALL.render("Click an existing box to inspect,", True, COLOR_TEXT_DIM)
             txt3 = FONT_SMALL.render("or drag on the map to create one.", True, COLOR_TEXT_DIM)
-            self.screen.blit(txt1, (sx + 15, btn_y))
-            self.screen.blit(txt2, (sx + 15, btn_y + 18))
-            self.screen.blit(txt3, (sx + 15, btn_y + 36))
+            self.screen.blit(txt1, (sx + 15, ins_y))
+            self.screen.blit(txt2, (sx + 15, ins_y + 18))
+            self.screen.blit(txt3, (sx + 15, ins_y + 36))
+
+        if self.map_dropdown_open:
+            self._render_map_dropdown_overlay()
+
+    def _render_map_dropdown_overlay(self) -> None:
+        geom = self._get_map_dropdown_geometry()
+        panel_rect: pygame.Rect = geom["panel_rect"]
+        search_rect: pygame.Rect = geom["search_rect"]
+        filtered: list[str] = geom["filtered"]
+        scrollbar_rect: pygame.Rect | None = geom["scrollbar_rect"]
+        thumb_rect: pygame.Rect | None = geom["thumb_rect"]
+
+        # Subtle drop shadow
+        shadow_rect = panel_rect.move(2, 4)
+        shadow_surf = pygame.Surface((shadow_rect.w, shadow_rect.h), pygame.SRCALPHA)
+        pygame.draw.rect(shadow_surf, (0, 0, 0, 120), shadow_surf.get_rect(), border_radius=5)
+        self.screen.blit(shadow_surf, shadow_rect.topleft)
+
+        # Panel background & border
+        pygame.draw.rect(self.screen, (22, 25, 34), panel_rect, border_radius=4)
+        pygame.draw.rect(self.screen, (90, 150, 240), panel_rect, 1, border_radius=4)
+
+        # Filter / Search input box
+        pygame.draw.rect(self.screen, (15, 17, 24), search_rect, border_radius=3)
+        pygame.draw.rect(self.screen, (70, 80, 105), search_rect, 1, border_radius=3)
+        if self.map_dropdown_filter:
+            filter_str = self._truncate_text(f"{self.map_dropdown_filter}|", search_rect.w - 12, FONT_SMALL)
+            f_surf = FONT_SMALL.render(filter_str, True, (255, 255, 255))
+        else:
+            f_surf = FONT_SMALL.render("Type to filter...", True, COLOR_TEXT_DIM)
+        self.screen.blit(f_surf, (search_rect.x + 6, search_rect.y + 6))
+
+        # Map items
+        mx, my = pygame.mouse.get_pos()
+        if not filtered:
+            empty_surf = FONT_SMALL.render("No matching maps", True, COLOR_TEXT_DIM)
+            self.screen.blit(empty_surf, (geom["list_rect"].x + 8, geom["list_rect"].y + 5))
+        else:
+            for abs_idx, map_name, item_rect in geom["item_rects"]:
+                is_cur = map_name == self.map_id
+                is_hl = abs_idx == self.map_dropdown_highlight_idx
+                is_hover = item_rect.collidepoint(mx, my)
+
+                if is_cur:
+                    row_bg = (50, 75, 115)
+                elif is_hover or is_hl:
+                    row_bg = (44, 52, 70)
+                else:
+                    row_bg = None
+
+                if row_bg is not None:
+                    pygame.draw.rect(self.screen, row_bg, item_rect, border_radius=3)
+                if is_hl and not is_cur:
+                    pygame.draw.rect(self.screen, (90, 130, 190), item_rect, 1, border_radius=3)
+
+                label = self._truncate_text(map_name, item_rect.w - 16, FONT_SMALL)
+                txt_col = (255, 255, 255) if (is_cur or is_hover or is_hl) else COLOR_TEXT
+                t_surf = FONT_SMALL.render(label, True, txt_col)
+                self.screen.blit(t_surf, (item_rect.x + 8, item_rect.y + 5))
+
+        # Scrollbar
+        if scrollbar_rect is not None and thumb_rect is not None:
+            pygame.draw.rect(self.screen, (16, 18, 25), scrollbar_rect, border_radius=3)
+            pygame.draw.rect(self.screen, (90, 120, 170), thumb_rect, border_radius=3)
 
     def run(self):
         while self.running:

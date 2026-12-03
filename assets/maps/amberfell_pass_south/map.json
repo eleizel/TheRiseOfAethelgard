@@ -1,0 +1,194 @@
+{
+  "id": "amberfell_pass_south",
+  "name": "Amberfell Pass South",
+  "dimensions": {
+    "width": 1280,
+    "height": 720
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/amberfell_pass_south/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      165,
+      170,
+      195
+    ],
+    "ambient_particles": "leaves",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "cliff_ne",
+      "x": 800,
+      "y": 0,
+      "w": 480,
+      "h": 420
+    },
+    {
+      "id": "cliff_sw",
+      "x": 0,
+      "y": 340,
+      "w": 620,
+      "h": 380
+    },
+    {
+      "id": "cliff_nw",
+      "x": 0,
+      "y": 0,
+      "w": 120,
+      "h": 180
+    },
+    {
+      "id": "cliff_n",
+      "x": 260,
+      "y": 0,
+      "w": 1020,
+      "h": 140
+    }
+  ],
+  "props": [
+    {
+      "id": "decree_notice",
+      "prop_type": "prop",
+      "x": 688,
+      "y": 360,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/royal_decree_notice.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ]
+    },
+    {
+      "id": "brazier_1",
+      "prop_type": "prop",
+      "x": 348,
+      "y": 170,
+      "width": 32,
+      "height": 48,
+      "sprite": "assets/sprites/props/camp_brazier.png",
+      "solid_rect": [
+        4,
+        26,
+        24,
+        16
+      ],
+      "light": {
+        "x": 364,
+        "y": 194,
+        "radius": 95,
+        "color": [
+          255,
+          180,
+          95
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "barricade_1",
+      "prop_type": "prop",
+      "x": 229,
+      "y": 190,
+      "width": 96,
+      "height": 48,
+      "sprite": "assets/sprites/props/council_barricade.png",
+      "solid_rect": [
+        4,
+        26,
+        88,
+        16
+      ]
+    },
+    {
+      "id": "captain_varrick_npc",
+      "prop_type": "npc",
+      "x": 235,
+      "y": 245,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/guardia_09_capitan_real.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "npc_1",
+      "prop_type": "npc",
+      "x": 976,
+      "y": 509,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/ciudadano_07_mujer_vestido_morado.png"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_back_oakhaven",
+      "trigger_type": "transition",
+      "x": 1232,
+      "y": 540,
+      "width": 48,
+      "height": 120,
+      "target_map_id": "oakhaven_village_main",
+      "target_x": 56,
+      "target_y": 340
+    },
+    {
+      "id": "talk_pass_refugee",
+      "trigger_type": "dialogue",
+      "x": 961,
+      "y": 500,
+      "width": 94,
+      "height": 100,
+      "dialogue_id": "pass_refugee_warning"
+    },
+    {
+      "id": "read_royal_decree",
+      "trigger_type": "dialogue",
+      "x": 671,
+      "y": 350,
+      "width": 64,
+      "height": 70,
+      "dialogue_id": "royal_decree_sign"
+    },
+    {
+      "id": "talk_varrick_boss",
+      "trigger_type": "dialogue",
+      "x": 220,
+      "y": 225,
+      "width": 130,
+      "height": 125,
+      "dialogue_id": "varrick_boss_encounter"
+    },
+    {
+      "id": "exit_to_pass_north",
+      "trigger_type": "transition",
+      "x": 0,
+      "y": 195,
+      "width": 60,
+      "height": 130,
+      "target_map_id": "amberfell_pass_north",
+      "target_x": 1180,
+      "target_y": 180,
+      "required_flag": "varrick_defeated",
+      "locked_dialogue_id": "amberfell_bridge_locked"
+    }
+  ]
+}

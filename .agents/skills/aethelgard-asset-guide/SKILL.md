@@ -38,7 +38,7 @@ All character, NPC, and enemy sprites **MUST** match these exact pixel dimension
 | **Child NPC** | `64×64` | Front / 3-4 overworld | `nino_*.png`, `nina_*.png` |
 | **Adult NPC / Playable Character (Battle Idle)** | `64×80` | **Facing Left** (`←`) in combat | `rowan.png`, `rachel.png`, `lyra.png`, `caelen.png`, `melissa.png`, `jack.png` |
 | **Walk Sheet Frame (Overworld)** | `64×80` per cell | 4-directional (`down`, `left`, `right`, `up`) | `assets/sprites/characters/<char_id>/walk/*.png` |
-| **Cast / Attack Pose Frame (Combat)** | `64×80` per cell | **Facing Left** (`←`) | `assets/sprites/characters/<char_id>/attack/` |
+| **Cast / Attack Pose Frame (Combat)** | `80×96` (recommended, padded) or `64×80` per cell | **Facing Left** (`←`) | `assets/sprites/characters/<char_id>/attack/` |
 | **Large NPC / Large Character** | `80×96` | Front / 3-4 overworld | Bulky armored NPCs or tall figures |
 | **Normal Enemy (`MINION`)** | `80×80` | **Facing Right** (`→`) in combat | `thornvein_creeper.png`, `root_crawler.png`, `corrupt_bloom.png`, `crystal_viper.png`, `root_wraith.png`, `shadow_fungus.png` |
 | **Elite Enemy (`ELITE`)** | `112×112` | **Facing Right** (`→`) in combat | `mandragora_matron.png`, `malignant_belladonna.png`, `corrupt_geomancer_elite.png`, `root_guardian_elite.png` |
@@ -61,7 +61,7 @@ All character, NPC, and enemy sprites **MUST** match these exact pixel dimension
   - Loaded by `EnemySpriteManager.get_portrait()` and displayed in `DialogueView`, `MenuView`, `PartyView`, and `SkillTreeView`.
 - **Overworld Walk Sheets:** `assets/sprites/characters/<char_id>/walk/` (each frame `64×80` RGBA).
   - Loaded by `HD2DRenderer._init_character_animations()` in `src/frontends/pygame_ce/hd2d_renderer.py`.
-- **Combat Cast & Attack Poses:** `assets/sprites/characters/<char_id>/attack/` (`64×80` RGBA per frame, facing left).
+- **Combat Cast & Attack Poses:** `assets/sprites/characters/<char_id>/attack/` (`80×96` recommended or `64×80` RGBA per frame, facing left; rendered at the same uniform `pixel_scale` with `anchor_bottom_center=True`).
   - `EnemySpriteManager` automatically discovers sequences in priority order:
     1. **Numbered frames:** `<pose>_00.png`, `<pose>_01.png`, ... (e.g. `cast_00.png..07.png`, `attack_00.png..07.png`, or `<ability_id>_00.png..`).
     2. **Auto-sliced spritesheet:** `<pose>_<cols>x<rows>.png` (e.g. `cast_8x1.png`, `attack_4x2.png`). Sliced row-by-row, left-to-right in memory.
@@ -119,7 +119,39 @@ All character, NPC, and enemy sprites **MUST** match these exact pixel dimension
 
 ---
 
-## 4. Quick Checklist Before Committing New Assets
+## 4. PixelLab MCP Workflow & Free-Plan Economy
+
+For `64×80` playable characters, poses, enemies, and icons, **native pixel-by-pixel output** is required so 1 px dark internal separation lines match `rowan.png`, `rachel.png`, `melissa.png`, and `lyra.png`. Avoid downscaling high-resolution AI JPEGs with `HAMMING`/`LANCZOS`, which washes out internal outlines.
+
+- **Economy Priority (Free/Trial Plan):**
+  1. **0 generations (free):** Local Python/Pillow scripts (binary alpha `alpha ∈ {0, 255}`, integer pixel translation, tiny 1 px eye/sparkle fixes), `pixelart_workbench`, `get_upload_url`, `wait_for_jobs`, `get_image`.
+  2. **1 generation (default):**
+     - `image_to_pixelart` — convert a free concept image to exact native sprite size (`output_width`, `output_height`).
+     - `create_image_pixen` / `create_image_pixflux` — standalone sprites, icons, props, or `init_image_url` variations.
+     - `edit_image_pixen` — derive combat poses (`attack.png`, `cast.png`) or targeted edits from an approved idle sprite.
+  3. **> 1 generation (`*_pro_flash` 5–9 gens, `create_image_pro` / `edit_image` 10–25 gens):** Always state the exact cost and remaining `get_balance` quota and obtain **explicit user approval** before queuing the job.
+- **Reference Uploads & Native Integrity:**
+  - Upload local reference PNGs via `get_upload_url` (`upload:<id>`) instead of large inline base64 payloads.
+  - Never resample/resize a native PixelLab sprite; use pure integer pixel shifts for bottom-center grounding (`y = 78–79`) and verify `semi_alpha == 0`.
+
+### Combat Pose Recipe (`attack.png` & `cast.png` — 2 Gens Total)
+
+Editing a tight `64×80` idle sprite directly causes `edit_image_pixen` to shrink the character (~25–30%) to fit lunges or raised weapons. Because `CombatView` renders idle and action poses at the same uniform `pixel_scale` with `anchor_bottom_center=True`, always use this proportion-locked workflow:
+
+1. **Transparent-Pad Idle to `80×96` (0 gens, ZERO rescaling):** Paste `assets/sprites/<char_id>.png` (`64×80`) onto a transparent `80×96` RGBA canvas at `(x=8, y=16)` (`+8 px` left/right, `+16 px` overhead headroom, boots at `y=95`, horizontal center `x=40`).
+2. **Upload via `get_upload_url` (0 gens):** Upload the padded `80×96` PNG to get `upload:<id>`.
+3. **Generate Sequentially with `edit_image_pixen` (1 gen each = 2 gens total):**
+   - Free plan allows **1 concurrent job at a time** — wait (`wait_for_jobs`) for `attack.png` to finish before queueing `cast.png`.
+   - Pass `width=80`, `height=96`, `no_background=true`, `image_url="upload:<id>"`, and keep `description` **≤ 500 characters**.
+   - Explicitly instruct: *"Keep the EXACT same character height, head size, boot level, and pixel scale (do NOT shrink)"*, facing LEFT (`←`), no ground shadow.
+4. **Local Cleanup & Proportion QA (0 gens):**
+   - Binarize alpha (`alpha >= 128 -> 255`, else `0` → `semi_alpha == 0`).
+   - Ground boots at `y = 95` with **pure integer vertical shift only** (never resample/resize).
+   - Save to `assets/sprites/characters/<char_id>/attack/{attack,cast}.png` and verify stature on a `4×`/`8×` comparison sheet with horizontal reference lines at idle hat/head top, eye level, and boot sole (`y = 95`).
+
+---
+
+## 5. Quick Checklist Before Committing New Assets
 
 1. **RGBA transparency verified** (no white/black matte boxes or stray alpha fringe pixels).
 2. **Exact dimensions** match Section 2 (`64×64`, `64×80`, `80×96`, `80×80`, `112×112`, `128×144`, `1280×720`, `24×24`).
