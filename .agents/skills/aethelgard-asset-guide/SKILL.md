@@ -149,6 +149,22 @@ Editing a tight `64×80` idle sprite directly causes `edit_image_pixen` to shrin
    - Ground boots at `y = 95` with **pure integer vertical shift only** (never resample/resize).
    - Save to `assets/sprites/characters/<char_id>/attack/{attack,cast}.png` and verify stature on a `4×`/`8×` comparison sheet with horizontal reference lines at idle hat/head top, eye level, and boot sole (`y = 95`).
 
+### Skill VFX Recipe (`vfx_workbench` — 0 Generations While Free)
+
+As long as PixelLab's `vfx_workbench` remains free (`0` generations) on the active plan, use it as the default pipeline for animated combat skill VFX (`charge`, `projectile`, `buff`, `impact`):
+
+1. **Start Standalone (0 gens):** Call `vfx_workbench(argv=["start"])` **without `--sprite`** so exported frames are pure transparent overlays usable on any combatant. *(If `vfx_workbench` ever stops being free, pause and check cost with the user instead of silently falling back to paid tools.)*
+2. **Compose Parts & Palette:** Add tuned parts via `add_part` using only valid ramp names (`arcane`, `blood`, `electric`, `fire`, `frost`, `holy`, `nature`, `poison`, `shadow`, `smoke`, `water`) or explicit `["#rrggbb", ...]` hex lists. Set `opacity` (`0.65–0.85`) on wide domes/columns/clouds so the target sprite stays readable.
+3. **Retime to 8 Frames One-Shot & Fit Cell Size Before Export:**
+   - Patch via `render`: `{"patch": [{"op": "retime", "frames": 8}, {"op": "set", "path": "loop", "value": false}]}`.
+   - Do **not** patch top-level `width`/`height` (rejected by schema); if the rendered span exceeds the target cell (`80×80` standard or `160×160` AoE/ultimate), shrink inside `vfx_workbench` via `{"op": "scale", "factor": ...}` before exporting.
+4. **Export & Pack to `4×2` Without Resampling (0 gens):**
+   - Export with `vfx_workbench(argv=["<step_id>", "export", "--name", "<skill_id>"])` and download `<slug>.png` from the returned URL.
+   - Slice all 8 frames using the exact exported `fw × fh` cell dimensions and center each frame with integer padding/cropping (never resample!) into:
+     - **`320×160` (`4×2` of `80×80`)** for standard `charge_4x2.png`, `projectile_4x2.png`, `buff_4x2.png`, `impact_4x2.png`.
+     - **`640×320` (`4×2` of `160×160`)** for massive AoE / Ultimate `impact_4x2.png`.
+5. **Wire & Verify:** Register `SkillVFXConfig` in `src/frontends/pygame_ce/skill_vfx.py` (`SKILL_VFX_REGISTRY`), assert `EnemySpriteManager().get_effect_frame_count(effect_id, prefix) == 8`, inspect a dark-background QA preview, run `pytest -q` + `ruff check src tests`, and confirm `0` generations spent via `get_balance`.
+
 ---
 
 ## 5. Quick Checklist Before Committing New Assets
