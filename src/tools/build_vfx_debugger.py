@@ -25,7 +25,7 @@ from src.data.classes import CLASS_REGISTRY
 from src.data.skill_trees import CHARACTER_TREES
 from src.frontends.pygame_ce.skill_vfx import SKILL_VFX_REGISTRY, SkillVFXConfig
 
-CHARACTER_ORDER: tuple[str, ...] = ("rowan", "lyra", "caelen", "melissa", "jack", "rachel", "valora", "goran")
+CHARACTER_ORDER: tuple[str, ...] = ("rowan", "rachel", "lyra", "caelen", "melissa", "jack", "valora", "goran", "thaddeus", "zephyr")
 
 
 def _discover_sequence(directory: Path, prefix: str) -> dict[str, Any] | None:
