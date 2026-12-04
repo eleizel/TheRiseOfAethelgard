@@ -24,8 +24,8 @@
       "id": "ridge_n",
       "x": 0,
       "y": 0,
-      "w": 1280,
-      "h": 90
+      "w": 1281,
+      "h": 102
     },
     {
       "id": "cliff_s",
@@ -33,60 +33,101 @@
       "y": 265,
       "w": 1280,
       "h": 95
-    }
-  ],
-  "props": [
-    {
-      "id": "broken_shrine",
-      "prop_type": "prop",
-      "x": 600,
-      "y": 100,
-      "width": 64,
-      "height": 80,
-      "sprite": "assets/sprites/props/broken_sunwarden_shrine.png",
-      "solid_rect": [
-        4,
-        58,
-        56,
-        20
-      ],
-      "light": {
-        "x": 632,
-        "y": 140,
-        "radius": 95,
-        "color": [
-          255,
-          220,
-          145
-        ],
-        "intensity": 1.0,
-        "flicker": true
-      }
     },
     {
-      "id": "milepost_east",
-      "prop_type": "prop",
-      "x": 268,
-      "y": 120,
-      "width": 32,
-      "height": 48,
-      "sprite": "assets/sprites/props/milepost_amberfell.png",
-      "solid_rect": [
-        4,
-        26,
-        24,
-        16
-      ]
+      "id": "col_1",
+      "x": 822,
+      "y": 238,
+      "w": 456,
+      "h": 28
+    },
+    {
+      "id": "col_2",
+      "x": 915,
+      "y": 104,
+      "w": 362,
+      "h": 58
+    },
+    {
+      "id": "col_3",
+      "x": 849,
+      "y": 101,
+      "w": 61,
+      "h": 46
+    },
+    {
+      "id": "col_4",
+      "x": 747,
+      "y": 105,
+      "w": 72,
+      "h": 34
+    },
+    {
+      "id": "col_5",
+      "x": 747,
+      "y": 140,
+      "w": 42,
+      "h": 31
+    },
+    {
+      "id": "col_6",
+      "x": 402,
+      "y": 102,
+      "w": 341,
+      "h": 56
+    },
+    {
+      "id": "col_7",
+      "x": 373,
+      "y": 128,
+      "w": 31,
+      "h": 29
+    },
+    {
+      "id": "col_8",
+      "x": 576,
+      "y": 148,
+      "w": 136,
+      "h": 21
+    },
+    {
+      "id": "col_9",
+      "x": 764,
+      "y": 241,
+      "w": 49,
+      "h": 38
+    },
+    {
+      "id": "col_10",
+      "x": 46,
+      "y": 248,
+      "w": 500,
+      "h": 14
+    },
+    {
+      "id": "col_11",
+      "x": 48,
+      "y": 212,
+      "w": 48,
+      "h": 39
+    },
+    {
+      "id": "col_12",
+      "x": 2,
+      "y": 100,
+      "w": 155,
+      "h": 32
     }
   ],
+  "props": [],
   "triggers": [
     {
       "id": "exit_back_pass_south",
       "trigger_type": "transition",
-      "x": 1240,
-      "y": 140,
-      "width": 40,
-      "height": 100,
+      "x": 1236,
+      "y": 162,
+      "width": 45,
+      "height": 77,
       "target_map_id": "amberfell_pass_south",
       "target_x": 110,
       "target_y": 260
@@ -94,26 +135,26 @@
     {
       "id": "shrine_overlook_dlg",
       "trigger_type": "dialogue",
-      "x": 580,
-      "y": 95,
-      "width": 104,
-      "height": 110,
+      "x": 558,
+      "y": 77,
+      "width": 191,
+      "height": 106,
       "dialogue_id": "amberfell_overlook_scene"
     },
     {
       "id": "milepost_dlg",
       "trigger_type": "dialogue",
-      "x": 253,
-      "y": 115,
-      "width": 64,
-      "height": 70,
+      "x": 241,
+      "y": 98,
+      "width": 82,
+      "height": 79,
       "dialogue_id": "amberfell_milepost_sign"
     },
     {
       "id": "exit_to_amberfell",
       "trigger_type": "transition",
-      "x": 0,
-      "y": 140,
+      "x": 4,
+      "y": 126,
       "width": 40,
       "height": 100,
       "target_map_id": "amberfell_town",

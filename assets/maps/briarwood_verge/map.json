@@ -552,8 +552,8 @@
     {
       "id": "boss_treant_eyes",
       "prop_type": "light_marker",
-      "x": 405,
-      "y": 880,
+      "x": 393,
+      "y": 902,
       "width": 20,
       "height": 20,
       "light": {

@@ -22,118 +22,102 @@
   "collisions": [
     {
       "id": "wall_n",
-      "x": 0,
-      "y": 0,
-      "w": 640,
-      "h": 48
+      "x": 7,
+      "y": 1,
+      "w": 632,
+      "h": 137
     },
     {
       "id": "wall_w",
       "x": 0,
-      "y": 0,
-      "w": 32,
-      "h": 360
+      "y": 136,
+      "w": 78,
+      "h": 163
     },
     {
       "id": "wall_e",
-      "x": 608,
-      "y": 0,
-      "w": 32,
-      "h": 360
+      "x": 570,
+      "y": 58,
+      "w": 70,
+      "h": 239
     },
     {
       "id": "wall_sw",
-      "x": 0,
-      "y": 324,
-      "w": 270,
-      "h": 36
+      "x": -2,
+      "y": 297,
+      "w": 285,
+      "h": 63
     },
     {
       "id": "wall_se",
-      "x": 370,
-      "y": 324,
+      "x": 371,
+      "y": 296,
       "w": 270,
+      "h": 65
+    },
+    {
+      "id": "col_1",
+      "x": 538,
+      "y": 248,
+      "w": 35,
+      "h": 46
+    },
+    {
+      "id": "col_2",
+      "x": 536,
+      "y": 166,
+      "w": 29,
       "h": 36
+    },
+    {
+      "id": "col_3",
+      "x": 543,
+      "y": 202,
+      "w": 42,
+      "h": 38
+    },
+    {
+      "id": "col_4",
+      "x": 480,
+      "y": 137,
+      "w": 35,
+      "h": 8
+    },
+    {
+      "id": "col_5",
+      "x": 525,
+      "y": 135,
+      "w": 34,
+      "h": 8
+    },
+    {
+      "id": "col_6",
+      "x": 80,
+      "y": 137,
+      "w": 23,
+      "h": 17
+    },
+    {
+      "id": "col_7",
+      "x": 78,
+      "y": 227,
+      "w": 31,
+      "h": 55
+    },
+    {
+      "id": "col_8",
+      "x": 69,
+      "y": 163,
+      "w": 19,
+      "h": 30
     }
   ],
   "props": [
     {
-      "id": "hearth_fireplace",
-      "prop_type": "prop",
-      "x": 288,
-      "y": 44,
-      "width": 64,
-      "height": 64,
-      "sprite": "assets/sprites/props/hearth_fireplace.png",
-      "solid_rect": [
-        4,
-        42,
-        56,
-        20
-      ],
-      "light": {
-        "x": 320,
-        "y": 76,
-        "radius": 95,
-        "color": [
-          255,
-          190,
-          110
-        ],
-        "intensity": 1.0,
-        "flicker": true
-      }
-    },
-    {
-      "id": "banner_left",
-      "prop_type": "prop",
-      "x": 160,
-      "y": 46,
-      "width": 32,
-      "height": 64,
-      "sprite": "assets/sprites/props/sunwarden_banner_torn.png",
-      "solid_rect": [
-        4,
-        42,
-        24,
-        20
-      ]
-    },
-    {
-      "id": "council_table",
-      "prop_type": "prop",
-      "x": 272,
-      "y": 160,
-      "width": 96,
-      "height": 64,
-      "sprite": "assets/sprites/props/council_map_table.png",
-      "solid_rect": [
-        4,
-        42,
-        88,
-        20
-      ]
-    },
-    {
-      "id": "npc_elder_tomas",
-      "prop_type": "npc",
-      "x": 210,
-      "y": 145,
-      "width": 64,
-      "height": 80,
-      "sprite": "assets/sprites/npcs/ciudadano_05_anciano_pipa.png",
-      "solid_rect": [
-        4,
-        58,
-        56,
-        20
-      ]
-    },
-    {
       "id": "npc_corin",
       "prop_type": "npc",
-      "x": 372,
-      "y": 145,
+      "x": 398,
+      "y": 166,
       "width": 64,
       "height": 80,
       "sprite": "assets/sprites/npcs/guardia_05_explorador_encapuchado.png",
@@ -143,6 +127,39 @@
         56,
         20
       ]
+    },
+    {
+      "id": "hearth",
+      "prop_type": "light_marker",
+      "x": 297,
+      "y": 95,
+      "width": 47,
+      "height": 29,
+      "light": {
+        "radius": 74,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "npc_elder_tomas",
+      "prop_type": "npc",
+      "x": 175,
+      "y": 166,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/guardia_04_veterano_espada_volteado.png"
     }
   ],
   "triggers": [
@@ -160,10 +177,10 @@
     {
       "id": "talk_war_council",
       "trigger_type": "dialogue",
-      "x": 200,
-      "y": 125,
-      "width": 240,
-      "height": 125,
+      "x": 215,
+      "y": 173,
+      "width": 212,
+      "height": 86,
       "dialogue_id": "townhall_war_council"
     }
   ]

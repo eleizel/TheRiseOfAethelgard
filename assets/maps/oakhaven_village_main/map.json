@@ -807,10 +807,40 @@
       }
     },
     {
-      "id": "npc_1",
+      "id": "sq8_postbox",
+      "prop_type": "prop",
+      "x": 609,
+      "y": 453,
+      "width": 32,
+      "height": 48,
+      "solid_rect": [
+        8,
+        26,
+        16,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/buzon_madera_32x48.png"
+    },
+    {
+      "id": "smugglers_tunnels_trapdoor",
+      "prop_type": "prop",
+      "x": 484,
+      "y": 462,
+      "width": 48,
+      "height": 48,
+      "solid_rect": [
+        12,
+        26,
+        24,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/trampilla_madera_48x48.png"
+    },
+    {
+      "id": "oakhaven_merchant",
       "prop_type": "npc",
-      "x": 827,
-      "y": 223,
+      "x": 873,
+      "y": 203,
       "width": 64,
       "height": 80,
       "solid_rect": [
@@ -819,22 +849,112 @@
         32,
         20
       ],
-      "sprite": "assets/sprites/npcs/npc_01_herrero.png"
+      "sprite": "assets/sprites/npcs/npc_05_comerciante.png"
     },
     {
-      "id": "sq8_postbox",
-      "prop_type": "prop",
-      "x": 605,
-      "y": 455,
-      "width": 32,
-      "height": 48,
-      "sprite": "assets/sprites/props/oakhaven_letter_post.png",
+      "id": "npc_1",
+      "prop_type": "npc",
+      "x": 416,
+      "y": 394,
+      "width": 64,
+      "height": 64,
       "solid_rect": [
-        4,
-        26,
-        24,
-        16
-      ]
+        16,
+        42,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/nina_02_gatito.png"
+    },
+    {
+      "id": "npc_2",
+      "prop_type": "npc",
+      "x": 1010,
+      "y": 537,
+      "width": 64,
+      "height": 64,
+      "solid_rect": [
+        16,
+        42,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/nina_04_flores.png"
+    },
+    {
+      "id": "npc_3",
+      "prop_type": "npc",
+      "x": 746,
+      "y": 133,
+      "width": 64,
+      "height": 64,
+      "solid_rect": [
+        16,
+        42,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/nina_06_exploradora.png"
+    },
+    {
+      "id": "npc_4",
+      "prop_type": "npc",
+      "x": 347,
+      "y": 288,
+      "width": 64,
+      "height": 64,
+      "solid_rect": [
+        16,
+        42,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/nina_08_pig_tails.png"
+    },
+    {
+      "id": "npc_5",
+      "prop_type": "npc",
+      "x": 658,
+      "y": 287,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/npc_10_mercader.png"
+    },
+    {
+      "id": "npc_6",
+      "prop_type": "npc",
+      "x": 108,
+      "y": 191,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/npc_variant_08_mercader_bigote.png"
+    },
+    {
+      "id": "npc_7",
+      "prop_type": "npc",
+      "x": 263,
+      "y": 197,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/npc_variant_10_mujer_sentada_barril.png"
     }
   ],
   "triggers": [
@@ -872,10 +992,10 @@
     {
       "id": "trigger_alchemist_shop",
       "trigger_type": "dialogue",
-      "x": 914,
-      "y": 271,
-      "width": 59,
-      "height": 30,
+      "x": 860,
+      "y": 267,
+      "width": 88,
+      "height": 27,
       "dialogue_id": "alchemist_shop"
     },
     {
@@ -914,8 +1034,8 @@
     {
       "id": "enter_oakhaven_smuggler_hatch",
       "trigger_type": "transition",
-      "x": 535,
-      "y": 465,
+      "x": 484,
+      "y": 461,
       "width": 48,
       "height": 48,
       "target_map_id": "smuggler_tunnels_pass",

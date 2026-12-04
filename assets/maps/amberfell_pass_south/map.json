@@ -25,7 +25,7 @@
       "x": 800,
       "y": 0,
       "w": 480,
-      "h": 420
+      "h": 520
     },
     {
       "id": "cliff_sw",
@@ -47,86 +47,196 @@
       "y": 0,
       "w": 1020,
       "h": 140
+    },
+    {
+      "id": "col_1",
+      "x": 688,
+      "y": 334,
+      "w": 45,
+      "h": 47
+    },
+    {
+      "id": "col_2",
+      "x": 705,
+      "y": 381,
+      "w": 14,
+      "h": 27
+    },
+    {
+      "id": "col_3",
+      "x": 698,
+      "y": 313,
+      "w": 14,
+      "h": 20
+    },
+    {
+      "id": "col_4",
+      "x": 557,
+      "y": 136,
+      "w": 238,
+      "h": 92
+    },
+    {
+      "id": "col_5",
+      "x": 507,
+      "y": 194,
+      "w": 58,
+      "h": 36
+    },
+    {
+      "id": "col_6",
+      "x": 423,
+      "y": 131,
+      "w": 130,
+      "h": 41
+    },
+    {
+      "id": "col_7",
+      "x": 399,
+      "y": 152,
+      "w": 26,
+      "h": 20
+    },
+    {
+      "id": "col_8",
+      "x": 343,
+      "y": 192,
+      "w": 43,
+      "h": 41
+    },
+    {
+      "id": "col_9",
+      "x": 619,
+      "y": 604,
+      "w": 581,
+      "h": 114
+    },
+    {
+      "id": "col_10",
+      "x": 755,
+      "y": 286,
+      "w": 44,
+      "h": 233
+    },
+    {
+      "id": "col_11",
+      "x": 892,
+      "y": 578,
+      "w": 43,
+      "h": 28
+    },
+    {
+      "id": "col_12",
+      "x": 1164,
+      "y": 571,
+      "w": 36,
+      "h": 35
+    },
+    {
+      "id": "col_13",
+      "x": 624,
+      "y": 554,
+      "w": 47,
+      "h": 53
+    },
+    {
+      "id": "col_14",
+      "x": 623,
+      "y": 411,
+      "w": 21,
+      "h": 77
+    },
+    {
+      "id": "col_15",
+      "x": 639,
+      "y": 439,
+      "w": 13,
+      "h": 51
+    },
+    {
+      "id": "col_16",
+      "x": 613,
+      "y": 359,
+      "w": 19,
+      "h": 52
+    },
+    {
+      "id": "col_17",
+      "x": 432,
+      "y": 304,
+      "w": 183,
+      "h": 35
+    },
+    {
+      "id": "col_18",
+      "x": 371,
+      "y": 318,
+      "w": 64,
+      "h": 24
+    },
+    {
+      "id": "col_19",
+      "x": 565,
+      "y": 280,
+      "w": 31,
+      "h": 40
+    },
+    {
+      "id": "col_20",
+      "x": 203,
+      "y": -1,
+      "w": 56,
+      "h": 56
+    },
+    {
+      "id": "col_21",
+      "x": 228,
+      "y": 56,
+      "w": 31,
+      "h": 67
+    },
+    {
+      "id": "col_22",
+      "x": 184,
+      "y": 12,
+      "w": 19,
+      "h": 31
+    },
+    {
+      "id": "col_23",
+      "x": 4,
+      "y": 316,
+      "w": 216,
+      "h": 24
+    },
+    {
+      "id": "col_24",
+      "x": 88,
+      "y": 263,
+      "w": 32,
+      "h": 55
+    },
+    {
+      "id": "col_25",
+      "x": 120,
+      "y": 293,
+      "w": 54,
+      "h": 23
+    },
+    {
+      "id": "col_26",
+      "x": 5,
+      "y": 303,
+      "w": 78,
+      "h": 27
     }
   ],
   "props": [
     {
-      "id": "decree_notice",
-      "prop_type": "prop",
-      "x": 688,
-      "y": 360,
-      "width": 32,
-      "height": 48,
-      "sprite": "assets/sprites/props/royal_decree_notice.png",
-      "solid_rect": [
-        4,
-        26,
-        24,
-        16
-      ]
-    },
-    {
-      "id": "brazier_1",
-      "prop_type": "prop",
-      "x": 348,
-      "y": 170,
-      "width": 32,
-      "height": 48,
-      "sprite": "assets/sprites/props/camp_brazier.png",
-      "solid_rect": [
-        4,
-        26,
-        24,
-        16
-      ],
-      "light": {
-        "x": 364,
-        "y": 194,
-        "radius": 95,
-        "color": [
-          255,
-          180,
-          95
-        ],
-        "intensity": 1.0,
-        "flicker": true
-      }
-    },
-    {
-      "id": "barricade_1",
-      "prop_type": "prop",
-      "x": 229,
-      "y": 190,
-      "width": 96,
-      "height": 48,
-      "sprite": "assets/sprites/props/council_barricade.png",
-      "solid_rect": [
-        4,
-        26,
-        88,
-        16
-      ]
-    },
-    {
-      "id": "captain_varrick_npc",
-      "prop_type": "npc",
-      "x": 235,
-      "y": 245,
-      "width": 64,
-      "height": 80,
-      "sprite": "assets/sprites/npcs/guardia_09_capitan_real.png",
-      "solid_rect": [
-        4,
-        58,
-        56,
-        20
-      ]
-    },
-    {
       "id": "npc_1",
       "prop_type": "npc",
-      "x": 976,
-      "y": 509,
+      "x": 959,
+      "y": 461,
       "width": 64,
       "height": 80,
       "solid_rect": [
@@ -136,6 +246,54 @@
         20
       ],
       "sprite": "assets/sprites/npcs/ciudadano_07_mujer_vestido_morado.png"
+    },
+    {
+      "id": "light_lamp_1",
+      "prop_type": "light_marker",
+      "x": 355,
+      "y": 175,
+      "width": 20,
+      "height": 23,
+      "light": {
+        "radius": 95,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "npc_2",
+      "prop_type": "npc",
+      "x": 155,
+      "y": 198,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/guardia_01_guardia_vigilante_volteado.png"
+    },
+    {
+      "id": "captain_varrick_npc",
+      "prop_type": "npc",
+      "x": 223,
+      "y": 181,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/guardia_09_capitan_real_volteado.png"
     }
   ],
   "triggers": [
@@ -153,8 +311,8 @@
     {
       "id": "talk_pass_refugee",
       "trigger_type": "dialogue",
-      "x": 961,
-      "y": 500,
+      "x": 944,
+      "y": 456,
       "width": 94,
       "height": 100,
       "dialogue_id": "pass_refugee_warning"
@@ -162,8 +320,8 @@
     {
       "id": "read_royal_decree",
       "trigger_type": "dialogue",
-      "x": 671,
-      "y": 350,
+      "x": 680,
+      "y": 346,
       "width": 64,
       "height": 70,
       "dialogue_id": "royal_decree_sign"
@@ -171,8 +329,8 @@
     {
       "id": "talk_varrick_boss",
       "trigger_type": "dialogue",
-      "x": 220,
-      "y": 225,
+      "x": 187,
+      "y": 172,
       "width": 130,
       "height": 125,
       "dialogue_id": "varrick_boss_encounter"
@@ -193,8 +351,8 @@
     {
       "id": "talk_sq5_blightmane",
       "trigger_type": "dialogue",
-      "x": 540,
-      "y": 210,
+      "x": 575,
+      "y": 151,
       "width": 95,
       "height": 95,
       "dialogue_id": "sq5_blightmane_encounter"

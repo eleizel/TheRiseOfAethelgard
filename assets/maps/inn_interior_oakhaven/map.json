@@ -38,8 +38,8 @@
       "id": "bar_counter",
       "x": 204,
       "y": 116,
-      "w": 262,
-      "h": 36
+      "w": 259,
+      "h": 46
     },
     {
       "id": "stairs_and_plant",
@@ -129,7 +129,11 @@
       "height": 20,
       "light": {
         "radius": 140,
-        "color": [255, 165, 80],
+        "color": [
+          255,
+          165,
+          80
+        ],
         "intensity": 1.1,
         "flicker": true
       }
@@ -143,7 +147,11 @@
       "height": 16,
       "light": {
         "radius": 110,
-        "color": [255, 200, 110],
+        "color": [
+          255,
+          200,
+          110
+        ],
         "intensity": 1.0,
         "flicker": true
       }
@@ -157,7 +165,11 @@
       "height": 16,
       "light": {
         "radius": 110,
-        "color": [255, 200, 110],
+        "color": [
+          255,
+          200,
+          110
+        ],
         "intensity": 1.0,
         "flicker": true
       }
@@ -171,10 +183,29 @@
       "height": 16,
       "light": {
         "radius": 100,
-        "color": [255, 200, 110],
+        "color": [
+          255,
+          200,
+          110
+        ],
         "intensity": 0.9,
         "flicker": true
       }
+    },
+    {
+      "id": "npc_1",
+      "prop_type": "npc",
+      "x": 367,
+      "y": 211,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        8,
+        0,
+        16,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/npc_02_posadera.png"
     }
   ],
   "triggers": [
@@ -192,8 +223,8 @@
     {
       "id": "trigger_oakhaven_inn_open",
       "trigger_type": "dialogue",
-      "x": 304,
-      "y": 150,
+      "x": 294,
+      "y": 160,
       "width": 64,
       "height": 18,
       "dialogue_id": "oakhaven_inn_open"

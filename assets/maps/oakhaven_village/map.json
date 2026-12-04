@@ -497,8 +497,8 @@
     {
       "id": "npc_1",
       "prop_type": "npc",
-      "x": 722,
-      "y": 243,
+      "x": 721,
+      "y": 247,
       "width": 64,
       "height": 80,
       "solid_rect": [
@@ -507,7 +507,7 @@
         32,
         20
       ],
-      "sprite": "assets/sprites/npcs/ciudadano_04_mujer_azul.png"
+      "sprite": "assets/sprites/npcs/guardia_04_veterano_espada.png"
     }
   ],
   "triggers": [

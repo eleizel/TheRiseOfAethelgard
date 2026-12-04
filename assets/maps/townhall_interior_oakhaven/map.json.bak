@@ -1,0 +1,187 @@
+{
+  "id": "townhall_interior_oakhaven",
+  "name": "Oakhaven Town Hall",
+  "dimensions": {
+    "width": 640,
+    "height": 360
+  },
+  "tile_size": 32,
+  "background": {
+    "type": "single_composite",
+    "image": "assets/maps/townhall_interior_oakhaven/background.png"
+  },
+  "atmosphere": {
+    "ambient_light": [
+      195,
+      175,
+      150
+    ],
+    "ambient_particles": "dust",
+    "particle_count": 20
+  },
+  "collisions": [
+    {
+      "id": "wall_n",
+      "x": 7,
+      "y": 1,
+      "w": 632,
+      "h": 137
+    },
+    {
+      "id": "wall_w",
+      "x": 0,
+      "y": 136,
+      "w": 78,
+      "h": 163
+    },
+    {
+      "id": "wall_e",
+      "x": 570,
+      "y": 58,
+      "w": 70,
+      "h": 239
+    },
+    {
+      "id": "wall_sw",
+      "x": -2,
+      "y": 297,
+      "w": 285,
+      "h": 63
+    },
+    {
+      "id": "wall_se",
+      "x": 371,
+      "y": 296,
+      "w": 270,
+      "h": 65
+    },
+    {
+      "id": "col_1",
+      "x": 538,
+      "y": 248,
+      "w": 35,
+      "h": 46
+    },
+    {
+      "id": "col_2",
+      "x": 536,
+      "y": 166,
+      "w": 29,
+      "h": 36
+    },
+    {
+      "id": "col_3",
+      "x": 543,
+      "y": 202,
+      "w": 42,
+      "h": 38
+    },
+    {
+      "id": "col_4",
+      "x": 480,
+      "y": 137,
+      "w": 35,
+      "h": 8
+    },
+    {
+      "id": "col_5",
+      "x": 525,
+      "y": 135,
+      "w": 34,
+      "h": 8
+    },
+    {
+      "id": "col_6",
+      "x": 80,
+      "y": 137,
+      "w": 23,
+      "h": 17
+    },
+    {
+      "id": "col_7",
+      "x": 78,
+      "y": 227,
+      "w": 31,
+      "h": 55
+    },
+    {
+      "id": "col_8",
+      "x": 69,
+      "y": 163,
+      "w": 19,
+      "h": 30
+    }
+  ],
+  "props": [
+    {
+      "id": "npc_corin",
+      "prop_type": "npc",
+      "x": 398,
+      "y": 166,
+      "width": 64,
+      "height": 80,
+      "sprite": "assets/sprites/npcs/guardia_05_explorador_encapuchado.png",
+      "solid_rect": [
+        4,
+        58,
+        56,
+        20
+      ]
+    },
+    {
+      "id": "hearth",
+      "prop_type": "light_marker",
+      "x": 297,
+      "y": 95,
+      "width": 47,
+      "height": 29,
+      "light": {
+        "radius": 74,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "npc_elder_tomas",
+      "prop_type": "npc",
+      "x": 175,
+      "y": 165,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/guardia_04_veterano_espada.png"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "exit_townhall",
+      "trigger_type": "transition",
+      "x": 272,
+      "y": 330,
+      "width": 96,
+      "height": 30,
+      "target_map_id": "oakhaven_village_main",
+      "target_x": 570,
+      "target_y": 210
+    },
+    {
+      "id": "talk_war_council",
+      "trigger_type": "dialogue",
+      "x": 215,
+      "y": 173,
+      "width": 212,
+      "height": 86,
+      "dialogue_id": "townhall_war_council"
+    }
+  ]
+}
