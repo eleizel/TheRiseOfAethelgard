@@ -1026,8 +1026,8 @@
       "width": 32,
       "height": 48,
       "target_map_id": "amberfell_pass_south",
-      "target_x": 1180,
-      "target_y": 600,
+      "target_x": 1208,
+      "target_y": 560,
       "required_flag": "oakhaven_north_unlocked",
       "locked_dialogue_id": "oakhaven_north_locked"
     },

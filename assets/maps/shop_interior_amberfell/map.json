@@ -101,8 +101,8 @@
       "width": 90,
       "height": 28,
       "target_map_id": "amberfell_town",
-      "target_x": 430,
-      "target_y": 375
+      "target_x": 350,
+      "target_y": 630
     },
     {
       "id": "trigger_amberfell_shop_open",
