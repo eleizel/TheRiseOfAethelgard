@@ -44,28 +44,38 @@ def test_map_editor_npc_prop_creation_and_rendering(tmp_path):
 
     from src.frontends.pygame_ce.hd2d_renderer import HD2DRenderer
     from src.systems.exploration.map_data import load_zone_map_from_json
-    from src.tools.map_editor import MODE_PROP
+    from src.tools.map_editor import MODE_NPC, MODE_PROP
 
     project_root = Path(__file__).resolve().parent.parent
     editor = VisualMapEditor.__new__(VisualMapEditor)
     editor.project_root = project_root
     editor._prop_sprite_cache = {}
+    editor.available_npc_sprites = editor._discover_npc_sprites()
+    editor.selected_npc_sprite_idx = 0
     editor.available_prop_sprites = editor._discover_prop_sprites()
     editor.selected_prop_sprite_idx = 0
-    editor.current_mode = MODE_PROP
+    editor.current_mode = MODE_NPC
     editor.map_data = {"collisions": [], "triggers": [], "props": []}
     editor.selected_item = None
     editor.selected_category = None
     editor.set_status = lambda message: setattr(editor, "status_message", message)
 
+    assert len(editor.available_npc_sprites) >= 1
     assert len(editor.available_prop_sprites) >= 1
     editor._create_new_element(120, 160, 64, 80)
 
     assert len(editor.map_data["props"]) == 1
-    prop_dict = editor.map_data["props"][0]
-    assert prop_dict["prop_type"] == "npc"
-    assert prop_dict["sprite"].startswith("assets/sprites/npcs/")
-    assert prop_dict["solid_rect"] == [16, 58, 32, 20]
+    npc_dict = editor.map_data["props"][0]
+    assert npc_dict["prop_type"] == "npc"
+    assert npc_dict["sprite"].startswith("assets/sprites/npcs/")
+    assert npc_dict["solid_rect"] == [16, 58, 32, 20]
+
+    editor.current_mode = MODE_PROP
+    editor._create_new_element(200, 160, 64, 64)
+    assert len(editor.map_data["props"]) == 2
+    prop_dict = editor.map_data["props"][1]
+    assert prop_dict["prop_type"] == "prop"
+    assert prop_dict["sprite"].startswith("assets/sprites/props/")
     field_names = [name for name, _ in editor._get_editable_fields()]
     assert {"prop_type", "sprite", "solid"}.issubset(set(field_names))
 
@@ -94,3 +104,44 @@ def test_map_editor_npc_prop_creation_and_rendering(tmp_path):
     renderer = HD2DRenderer(view_width=320, view_height=240)
     surf = pygame.Surface((320, 240))
     renderer.draw_prop(surf, tilemap.props[0], 120, 160, 0.0)
+
+
+def test_map_editor_reload_resources_button_and_discovery(tmp_path):
+    import json
+
+    import pygame
+
+    maps_dir = tmp_path / "assets" / "maps" / "zone_a"
+    maps_dir.mkdir(parents=True)
+    (maps_dir / "map.json").write_text(
+        json.dumps({"id": "zone_a", "name": "Zone A", "dimensions": {"width": 128, "height": 128}}),
+        encoding="utf-8",
+    )
+    npcs_dir = tmp_path / "assets" / "sprites" / "npcs"
+    props_dir = tmp_path / "assets" / "sprites" / "props"
+    npcs_dir.mkdir(parents=True)
+    props_dir.mkdir(parents=True)
+
+    surf = pygame.Surface((16, 16))
+    pygame.image.save(surf, str(npcs_dir / "villager.png"))
+
+    editor = VisualMapEditor(tmp_path, "zone_a")
+    assert editor.available_npc_sprites == ["assets/sprites/npcs/villager.png"]
+    assert editor.available_prop_sprites == []
+
+    # Add a new prop sprite and a new map on disk, then click Reload
+    pygame.image.save(surf, str(props_dir / "barrel.png"))
+    zone_b = tmp_path / "assets" / "maps" / "zone_b"
+    zone_b.mkdir(parents=True)
+    (zone_b / "map.json").write_text(
+        json.dumps({"id": "zone_b", "name": "Zone B", "dimensions": {"width": 128, "height": 128}}),
+        encoding="utf-8",
+    )
+
+    reload_rect = editor._get_sidebar_layout()["reload_rect"]
+    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=reload_rect.center))
+    editor.handle_events()
+
+    assert editor.available_maps == ["zone_a", "zone_b"]
+    assert editor.available_prop_sprites == ["assets/sprites/props/barrel.png"]
+    assert editor.status_message.startswith("Reloaded:")

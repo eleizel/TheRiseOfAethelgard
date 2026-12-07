@@ -109,21 +109,6 @@
         56,
         20
       ]
-    },
-    {
-      "id": "st_hatch_e",
-      "prop_type": "prop",
-      "x": 1117,
-      "y": 246,
-      "width": 80,
-      "height": 80,
-      "solid_rect": [
-        20,
-        58,
-        40,
-        20
-      ],
-      "sprite": "assets/sprites/npcs/trampilla_madera_80x80.png"
     }
   ],
   "triggers": [

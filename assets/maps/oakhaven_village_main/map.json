@@ -807,36 +807,6 @@
       }
     },
     {
-      "id": "sq8_postbox",
-      "prop_type": "prop",
-      "x": 609,
-      "y": 453,
-      "width": 32,
-      "height": 48,
-      "solid_rect": [
-        8,
-        26,
-        16,
-        20
-      ],
-      "sprite": "assets/sprites/npcs/buzon_madera_32x48.png"
-    },
-    {
-      "id": "smugglers_tunnels_trapdoor",
-      "prop_type": "prop",
-      "x": 484,
-      "y": 462,
-      "width": 48,
-      "height": 48,
-      "solid_rect": [
-        12,
-        26,
-        24,
-        20
-      ],
-      "sprite": "assets/sprites/npcs/trampilla_madera_48x48.png"
-    },
-    {
       "id": "oakhaven_merchant",
       "prop_type": "npc",
       "x": 873,
@@ -955,6 +925,36 @@
         20
       ],
       "sprite": "assets/sprites/npcs/npc_variant_10_mujer_sentada_barril.png"
+    },
+    {
+      "id": "smugglers_tunnel_trapdoor",
+      "prop_type": "prop",
+      "x": 483,
+      "y": 461,
+      "width": 48,
+      "height": 48,
+      "solid_rect": [
+        12,
+        26,
+        24,
+        20
+      ],
+      "sprite": "assets/sprites/props/trampilla_madera_villa_48x48.png"
+    },
+    {
+      "id": "wooden_mailbox",
+      "prop_type": "prop",
+      "x": 611,
+      "y": 453,
+      "width": 32,
+      "height": 48,
+      "solid_rect": [
+        8,
+        26,
+        16,
+        20
+      ],
+      "sprite": "assets/sprites/props/buzon_madera_32x48.png"
     }
   ],
   "triggers": [

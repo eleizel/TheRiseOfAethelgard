@@ -139,8 +139,8 @@
       "width": 110,
       "height": 35,
       "target_map_id": "amberfell_town",
-      "target_x": 280,
-      "target_y": 330
+      "target_x": 250,
+      "target_y": 290
     },
     {
       "id": "talk_greta_inn",

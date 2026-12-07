@@ -71,11 +71,13 @@ COLOR_LIGHT_FILL = (255, 230, 70, 130)
 COLOR_LIGHT_LINE = (255, 240, 100, 240)
 COLOR_PROP_FILL = (180, 95, 245, 95)
 COLOR_PROP_LINE = (210, 120, 255, 240)
+COLOR_NPC_LINE = (110, 220, 255, 240)
 
 MODE_COLLISION = "collision"
 MODE_DIALOGUE = "dialogue"
 MODE_TRANSITION = "transition"
 MODE_LIGHT = "light"
+MODE_NPC = "npc"
 MODE_PROP = "prop"
 
 SIDEBAR_WIDTH = 320
@@ -91,6 +93,8 @@ class VisualMapEditor:
         self.project_root = project_root
         self.maps_dir = project_root / "assets" / "maps"
         self.available_maps = self._discover_maps()
+        self.available_npc_sprites = self._discover_npc_sprites()
+        self.selected_npc_sprite_idx = 0
         self.available_prop_sprites = self._discover_prop_sprites()
         self.selected_prop_sprite_idx = 0
         self._prop_sprite_cache: dict[str, pygame.Surface] = {}
@@ -160,13 +164,45 @@ class VisualMapEditor:
                 maps.append(d.name)
         return sorted(maps)
 
-    def _discover_prop_sprites(self) -> list[str]:
-        npc_dir = self.project_root / "assets" / "sprites" / "npcs"
-        if not npc_dir.exists():
+    def _discover_sprites_in(self, subdir: str) -> list[str]:
+        target_dir = self.project_root / "assets" / "sprites" / subdir
+        if not target_dir.exists():
             return []
         return sorted(
             str(p.relative_to(self.project_root)).replace("\\", "/")
-            for p in npc_dir.glob("*.png")
+            for p in target_dir.glob("*.png")
+        )
+
+    def _discover_npc_sprites(self) -> list[str]:
+        return self._discover_sprites_in("npcs")
+
+    def _discover_prop_sprites(self) -> list[str]:
+        return self._discover_sprites_in("props")
+
+    def reload_resources(self) -> None:
+        self._prop_sprite_cache.clear()
+        self.available_maps = self._discover_maps()
+        self.available_npc_sprites = self._discover_npc_sprites()
+        self.available_prop_sprites = self._discover_prop_sprites()
+
+        if self.available_npc_sprites:
+            self.selected_npc_sprite_idx = min(self.selected_npc_sprite_idx, len(self.available_npc_sprites) - 1)
+        else:
+            self.selected_npc_sprite_idx = 0
+
+        if self.available_prop_sprites:
+            self.selected_prop_sprite_idx = min(self.selected_prop_sprite_idx, len(self.available_prop_sprites) - 1)
+        else:
+            self.selected_prop_sprite_idx = 0
+
+        if self.map_id not in self.available_maps and self.available_maps:
+            self.map_id = self.available_maps[0]
+        if self.map_id:
+            self.load_map(self.map_id)
+
+        self.set_status(
+            f"Reloaded: {len(self.available_maps)} maps, "
+            f"{len(self.available_npc_sprites)} NPCs, {len(self.available_prop_sprites)} props."
         )
 
     def _get_prop_sprite_surface(self, sprite_rel: str) -> pygame.Surface | None:
@@ -182,11 +218,17 @@ class VisualMapEditor:
         except pygame.error:
             return None
 
-    def _get_prop_sprite_native_size(self, sprite_rel: str | None = None) -> tuple[int, int]:
+    def _get_prop_sprite_native_size(self, sprite_rel: str | None = None, mode: str | None = None) -> tuple[int, int]:
         if sprite_rel is None:
-            if not self.available_prop_sprites:
-                return 64, 80
-            sprite_rel = self.available_prop_sprites[self.selected_prop_sprite_idx]
+            active_mode = mode or self.current_mode
+            if active_mode == MODE_NPC:
+                if not self.available_npc_sprites:
+                    return 64, 80
+                sprite_rel = self.available_npc_sprites[self.selected_npc_sprite_idx]
+            else:
+                if not self.available_prop_sprites:
+                    return 64, 80
+                sprite_rel = self.available_prop_sprites[self.selected_prop_sprite_idx]
         surf = self._get_prop_sprite_surface(sprite_rel)
         if surf is not None:
             return surf.get_size()
@@ -200,12 +242,21 @@ class VisualMapEditor:
         return 64, 80
 
     def _cycle_prop_sprite(self, delta: int) -> None:
+        if self.current_mode == MODE_NPC:
+            if not self.available_npc_sprites:
+                self.set_status("No NPC sprites found in assets/sprites/npcs.")
+                return
+            self.selected_npc_sprite_idx = (self.selected_npc_sprite_idx + delta) % len(self.available_npc_sprites)
+            name = Path(self.available_npc_sprites[self.selected_npc_sprite_idx]).stem
+            self.set_status(f"Selected NPC Sprite: {name}")
+            return
+
         if not self.available_prop_sprites:
-            self.set_status("No NPC/prop sprites found in assets/sprites/npcs.")
+            self.set_status("No prop sprites found in assets/sprites/props.")
             return
         self.selected_prop_sprite_idx = (self.selected_prop_sprite_idx + delta) % len(self.available_prop_sprites)
         name = Path(self.available_prop_sprites[self.selected_prop_sprite_idx]).stem
-        self.set_status(f"Selected NPC Sprite: {name}")
+        self.set_status(f"Selected Prop Sprite: {name}")
 
     def load_map(self, map_id: str):
         self.map_id = map_id
@@ -497,8 +548,13 @@ class VisualMapEditor:
             self.current_mode = MODE_LIGHT
             self.set_status("Switched to [4] Point Light Prop mode.")
         elif event.key == pygame.K_5:
+            self.current_mode = MODE_NPC
+            self.set_status("Switched to [5] NPC mode (assets/sprites/npcs). Click or drag; [ / ] to cycle.")
+        elif event.key == pygame.K_6:
             self.current_mode = MODE_PROP
-            self.set_status("Switched to [5] NPC / Sprite Prop mode. Click or drag to place; [ / ] to cycle sprite.")
+            self.set_status("Switched to [6] Prop mode (assets/sprites/props). Click or drag; [ / ] to cycle.")
+        elif event.key == pygame.K_F5:
+            self.reload_resources()
         elif event.key == pygame.K_LEFTBRACKET:
             self._cycle_prop_sprite(-1)
         elif event.key == pygame.K_RIGHTBRACKET:
@@ -576,8 +632,8 @@ class VisualMapEditor:
             if self.is_drawing_rect and self.drag_start_world and self.current_drag_rect:
                 self.is_drawing_rect = False
                 rx, ry, rw, rh = self.current_drag_rect
-                # Require min 8x8 size (single click in MODE_PROP stamps native sprite size)
-                if self.current_mode == MODE_PROP and (rw < 8 or rh < 8):
+                # Require min 8x8 size (single click in MODE_NPC/MODE_PROP stamps native sprite size)
+                if self.current_mode in (MODE_NPC, MODE_PROP) and (rw < 8 or rh < 8):
                     nat_w, nat_h = self._get_prop_sprite_native_size()
                     self._create_new_element(rx, ry, nat_w, nat_h)
                 elif rw >= 8 and rh >= 8:
@@ -681,10 +737,10 @@ class VisualMapEditor:
             self.selected_category = "props"
             self.set_status(f"Created Light Source '{item['id']}'")
 
-        elif self.current_mode == MODE_PROP:
+        elif self.current_mode == MODE_NPC:
             sprite_rel = (
-                self.available_prop_sprites[self.selected_prop_sprite_idx]
-                if self.available_prop_sprites
+                self.available_npc_sprites[self.selected_npc_sprite_idx]
+                if self.available_npc_sprites
                 else ""
             )
             item: dict[str, Any] = {
@@ -701,7 +757,29 @@ class VisualMapEditor:
             self.map_data["props"].append(item)
             self.selected_item = item
             self.selected_category = "props"
-            self.set_status(f"Created NPC Prop '{item['id']}'")
+            self.set_status(f"Created NPC '{item['id']}'")
+
+        elif self.current_mode == MODE_PROP:
+            sprite_rel = (
+                self.available_prop_sprites[self.selected_prop_sprite_idx]
+                if self.available_prop_sprites
+                else ""
+            )
+            item = {
+                "id": next_unique_id(self.map_data, "prop"),
+                "prop_type": "prop",
+                "x": x,
+                "y": y,
+                "width": w,
+                "height": h,
+                "solid_rect": [max(8, w // 4), max(0, h - 22), max(16, w // 2), 20],
+            }
+            if sprite_rel:
+                item["sprite"] = sprite_rel
+            self.map_data["props"].append(item)
+            self.selected_item = item
+            self.selected_category = "props"
+            self.set_status(f"Created Prop '{item['id']}'")
 
     def _delete_selected(self):
         if not self.selected_item or not self.selected_category:
@@ -732,7 +810,8 @@ class VisualMapEditor:
 
     def _get_sidebar_layout(self) -> dict[str, Any]:
         sidebar_x = self.screen_w - SIDEBAR_WIDTH
-        save_rect = pygame.Rect(sidebar_x + 15, 12, 130, 32)
+        save_rect = pygame.Rect(sidebar_x + 15, 12, 118, 32)
+        reload_rect = pygame.Rect(sidebar_x + 139, 12, 82, 32)
         map_label_y = 52
         map_dropdown_rect = pygame.Rect(sidebar_x + 15, 70, 290, 28)
 
@@ -742,7 +821,8 @@ class VisualMapEditor:
             (MODE_DIALOGUE, "[2] Dialogue Trigger", COLOR_DIALOGUE_LINE),
             (MODE_TRANSITION, "[3] Map Transition", COLOR_TRANSITION_LINE),
             (MODE_LIGHT, "[4] Point Light Prop", COLOR_LIGHT_LINE),
-            (MODE_PROP, "[5] NPC / Sprite Prop", COLOR_PROP_LINE),
+            (MODE_NPC, "[5] NPC (npcs/)", COLOR_NPC_LINE),
+            (MODE_PROP, "[6] Prop (props/)", COLOR_PROP_LINE),
         ]
         y = 128
         mode_rects = []
@@ -754,7 +834,7 @@ class VisualMapEditor:
         prop_prev_rect = None
         prop_next_rect = None
         prop_thumb_rect = None
-        if self.current_mode == MODE_PROP:
+        if self.current_mode in (MODE_NPC, MODE_PROP):
             prop_card_rect = pygame.Rect(sidebar_x + 15, y, 290, 56)
             prop_prev_rect = pygame.Rect(sidebar_x + 19, y + 12, 32, 32)
             prop_next_rect = pygame.Rect(sidebar_x + 269, y + 12, 32, 32)
@@ -786,6 +866,7 @@ class VisualMapEditor:
         return {
             "sidebar_x": sidebar_x,
             "save_rect": save_rect,
+            "reload_rect": reload_rect,
             "map_label_y": map_label_y,
             "map_dropdown_rect": map_dropdown_rect,
             "mode_label_y": mode_label_y,
@@ -947,6 +1028,11 @@ class VisualMapEditor:
             self.save_map()
             return
 
+        # Reload Resources Button
+        if layout["reload_rect"].collidepoint(mx, my):
+            self.reload_resources()
+            return
+
         # Map Switcher Dropdown Trigger
         if layout["map_dropdown_rect"].collidepoint(mx, my):
             self._open_map_dropdown()
@@ -959,8 +1045,8 @@ class VisualMapEditor:
                 self.set_status(f"Switched mode to {mode_name}")
                 return
 
-        # Prop Sprite Picker (shown when MODE_PROP is active)
-        if self.current_mode == MODE_PROP:
+        # Prop Sprite Picker (shown when MODE_NPC or MODE_PROP is active)
+        if self.current_mode in (MODE_NPC, MODE_PROP):
             if layout["prop_prev_rect"] and layout["prop_prev_rect"].collidepoint(mx, my):
                 self._cycle_prop_sprite(-1)
                 return
@@ -1153,6 +1239,7 @@ class VisualMapEditor:
                 MODE_DIALOGUE: COLOR_DIALOGUE_LINE,
                 MODE_TRANSITION: COLOR_TRANSITION_LINE,
                 MODE_LIGHT: COLOR_LIGHT_LINE,
+                MODE_NPC: COLOR_NPC_LINE,
                 MODE_PROP: COLOR_PROP_LINE,
             }
             draw_color = mode_colors.get(self.current_mode, COLOR_LIGHT_LINE)
@@ -1226,15 +1313,21 @@ class VisualMapEditor:
         pygame.draw.rect(self.screen, COLOR_PANEL, (sx, sy, sidebar_w, self.screen_h))
         pygame.draw.line(self.screen, COLOR_PANEL_BORDER, (sx, sy), (sx, self.screen_h), 2)
 
-        # Top Header / Save Button
+        # Top Header / Save & Reload Buttons
         save_btn_rect = layout["save_rect"]
         pygame.draw.rect(self.screen, (40, 140, 80), save_btn_rect, border_radius=4)
         pygame.draw.rect(self.screen, (70, 210, 120), save_btn_rect, 1, border_radius=4)
         save_lbl = FONT_MED.render("Save (Ctrl+S)", True, (255, 255, 255))
-        self.screen.blit(save_lbl, (save_btn_rect.x + 16, save_btn_rect.y + 7))
+        self.screen.blit(save_lbl, (save_btn_rect.x + 12, save_btn_rect.y + 7))
 
-        title = FONT_TITLE.render("Map Editor", True, COLOR_TEXT_ACCENT)
-        self.screen.blit(title, (sx + 165, 16))
+        reload_btn_rect = layout["reload_rect"]
+        pygame.draw.rect(self.screen, (48, 86, 140), reload_btn_rect, border_radius=4)
+        pygame.draw.rect(self.screen, (90, 150, 230), reload_btn_rect, 1, border_radius=4)
+        reload_lbl = FONT_MED.render("Reload", True, (255, 255, 255))
+        self.screen.blit(reload_lbl, (reload_btn_rect.x + 16, reload_btn_rect.y + 7))
+
+        title = FONT_TITLE.render("Editor", True, COLOR_TEXT_ACCENT)
+        self.screen.blit(title, (sx + 230, 16))
 
         # Map Selector Dropdown Trigger
         lbl = FONT_SMALL.render(f"ACTIVE MAP ({len(self.available_maps)}):", True, COLOR_TEXT_DIM)
@@ -1272,7 +1365,12 @@ class VisualMapEditor:
             t = FONT_SMALL.render(mode_name, True, col if is_active else COLOR_TEXT)
             self.screen.blit(t, (r.x + 10, r.y + 5))
 
-        if self.current_mode == MODE_PROP and layout["prop_card_rect"] is not None:
+        if self.current_mode in (MODE_NPC, MODE_PROP) and layout["prop_card_rect"] is not None:
+            is_npc_mode = self.current_mode == MODE_NPC
+            active_sprites = self.available_npc_sprites if is_npc_mode else self.available_prop_sprites
+            active_idx = self.selected_npc_sprite_idx if is_npc_mode else self.selected_prop_sprite_idx
+            accent_col = COLOR_NPC_LINE if is_npc_mode else COLOR_PROP_LINE
+
             card_r = layout["prop_card_rect"]
             pygame.draw.rect(self.screen, (26, 28, 36), card_r, border_radius=4)
             pygame.draw.rect(self.screen, (65, 55, 85), card_r, 1, border_radius=4)
@@ -1281,7 +1379,7 @@ class VisualMapEditor:
             next_r = layout["prop_next_rect"]
             for r_btn, txt_btn in ((prev_r, "<"), (next_r, ">")):
                 pygame.draw.rect(self.screen, (45, 50, 65), r_btn, border_radius=3)
-                pygame.draw.rect(self.screen, COLOR_PROP_LINE, r_btn, 1, border_radius=3)
+                pygame.draw.rect(self.screen, accent_col, r_btn, 1, border_radius=3)
                 t_btn = FONT_SMALL.render(txt_btn, True, COLOR_TEXT)
                 self.screen.blit(t_btn, (r_btn.x + 12, r_btn.y + 8))
 
@@ -1289,8 +1387,8 @@ class VisualMapEditor:
             pygame.draw.rect(self.screen, (18, 20, 26), thumb_r, border_radius=3)
             pygame.draw.rect(self.screen, (75, 80, 95), thumb_r, 1, border_radius=3)
 
-            if self.available_prop_sprites:
-                spr_rel = self.available_prop_sprites[self.selected_prop_sprite_idx]
+            if active_sprites:
+                spr_rel = active_sprites[active_idx]
                 spr_name = Path(spr_rel).stem
                 spr_surf = self._get_prop_sprite_surface(spr_rel)
                 if spr_surf is not None:
@@ -1299,14 +1397,14 @@ class VisualMapEditor:
                     tw, th = max(1, int(sw * scale)), max(1, int(sh * scale))
                     scaled = pygame.transform.smoothscale(spr_surf, (tw, th))
                     self.screen.blit(scaled, (thumb_r.x + (42 - tw) // 2, thumb_r.y + (48 - th) // 2))
-                count_str = f"{self.selected_prop_sprite_idx + 1}/{len(self.available_prop_sprites)} ({spr_surf.get_width()}x{spr_surf.get_height()})" if spr_surf else ""
+                count_str = f"{active_idx + 1}/{len(active_sprites)} ({spr_surf.get_width()}x{spr_surf.get_height()})" if spr_surf else ""
             else:
                 spr_name = "(none)"
                 count_str = "0/0"
 
             if len(spr_name) > 20:
                 spr_name = spr_name[:18] + ".."
-            t_name = FONT_SMALL.render(spr_name, True, COLOR_PROP_LINE)
+            t_name = FONT_SMALL.render(spr_name, True, accent_col)
             t_cnt = FONT_SMALL.render(count_str, True, COLOR_TEXT_DIM)
             self.screen.blit(t_name, (sx + 108, card_r.y + 10))
             self.screen.blit(t_cnt, (sx + 108, card_r.y + 28))

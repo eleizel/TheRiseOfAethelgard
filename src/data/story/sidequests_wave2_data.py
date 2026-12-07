@@ -397,7 +397,7 @@ SIDEQUEST_W2_DIALOGUES: Final[dict[str, DialogueTree]] = {
                 id="sq1_accept_1",
                 speaker_name="Injured Smuggler",
                 speaker_id="elder",
-                text="Just east of the plaza—the cellar hatch behind the crates. I've unlocked the padlock for you.",
+                text="Just east of the blacksmith shop—the iron door besides it. I've unlocked it for you. Please bright Caelen back.",
                 next_node_id="sq1_accept_2",
                 action_trigger="SET_FLAG:sq1_started",
             ),

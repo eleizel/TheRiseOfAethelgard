@@ -101,8 +101,8 @@
       "width": 90,
       "height": 28,
       "target_map_id": "amberfell_town",
-      "target_x": 396,
-      "target_y": 330
+      "target_x": 950,
+      "target_y": 280
     },
     {
       "id": "trigger_amberfell_armory_open",

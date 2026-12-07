@@ -807,36 +807,6 @@
       }
     },
     {
-      "id": "sq8_postbox",
-      "prop_type": "prop",
-      "x": 609,
-      "y": 453,
-      "width": 32,
-      "height": 48,
-      "solid_rect": [
-        8,
-        26,
-        16,
-        20
-      ],
-      "sprite": "assets/sprites/npcs/buzon_madera_32x48.png"
-    },
-    {
-      "id": "smugglers_tunnels_trapdoor",
-      "prop_type": "prop",
-      "x": 484,
-      "y": 462,
-      "width": 48,
-      "height": 48,
-      "solid_rect": [
-        12,
-        26,
-        24,
-        20
-      ],
-      "sprite": "assets/sprites/npcs/trampilla_madera_48x48.png"
-    },
-    {
       "id": "oakhaven_merchant",
       "prop_type": "npc",
       "x": 873,
@@ -925,6 +895,66 @@
         20
       ],
       "sprite": "assets/sprites/npcs/npc_10_mercader.png"
+    },
+    {
+      "id": "npc_6",
+      "prop_type": "npc",
+      "x": 108,
+      "y": 191,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/npc_variant_08_mercader_bigote.png"
+    },
+    {
+      "id": "npc_7",
+      "prop_type": "npc",
+      "x": 263,
+      "y": 197,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/npc_variant_10_mujer_sentada_barril.png"
+    },
+    {
+      "id": "smugglers_tunnel_trapdoor",
+      "prop_type": "prop",
+      "x": 483,
+      "y": 461,
+      "width": 48,
+      "height": 48,
+      "solid_rect": [
+        12,
+        26,
+        24,
+        20
+      ],
+      "sprite": "assets/sprites/props/trampilla_madera_villa_48x48.png"
+    },
+    {
+      "id": "wooden_mailbox",
+      "prop_type": "prop",
+      "x": 611,
+      "y": 453,
+      "width": 32,
+      "height": 48,
+      "solid_rect": [
+        8,
+        26,
+        16,
+        20
+      ],
+      "sprite": "assets/sprites/props/buzon_madera_32x48.png"
     }
   ],
   "triggers": [
@@ -996,8 +1026,8 @@
       "width": 32,
       "height": 48,
       "target_map_id": "amberfell_pass_south",
-      "target_x": 1180,
-      "target_y": 600,
+      "target_x": 1208,
+      "target_y": 560,
       "required_flag": "oakhaven_north_unlocked",
       "locked_dialogue_id": "oakhaven_north_locked"
     },

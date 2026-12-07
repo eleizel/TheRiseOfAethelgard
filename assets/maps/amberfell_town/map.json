@@ -361,8 +361,8 @@
     {
       "id": "amberfell_alaric",
       "prop_type": "npc",
-      "x": 553,
-      "y": 233,
+      "x": 559,
+      "y": 239,
       "width": 64,
       "height": 80,
       "sprite": "assets/sprites/npcs/guardia_03_caballero_real.png",
@@ -391,8 +391,8 @@
     {
       "id": "amberfell_jack",
       "prop_type": "npc",
-      "x": 564,
-      "y": 374,
+      "x": 566,
+      "y": 375,
       "width": 64,
       "height": 80,
       "solid_rect": [
@@ -401,22 +401,37 @@
         32,
         20
       ],
-      "sprite": "assets/sprites/npcs/jack.png"
+      "sprite": "assets/sprites/npcs/jack_volteado.png"
     },
     {
-      "id": "sq1_smuggler_npc",
+      "id": "npc_1",
       "prop_type": "npc",
-      "x": 860,
-      "y": 355,
+      "x": 224,
+      "y": 345,
       "width": 64,
       "height": 80,
-      "sprite": "assets/sprites/npcs/npc_variant_06_viajero_capa.png",
       "solid_rect": [
-        4,
+        16,
         58,
-        56,
+        32,
         20
-      ]
+      ],
+      "sprite": "assets/sprites/npcs/npc_05_comerciante_volteado.png"
+    },
+    {
+      "id": "injured_smuggler",
+      "prop_type": "npc",
+      "x": 1025,
+      "y": 239,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/npc_ladrona_herida.png"
     }
   ],
   "triggers": [
@@ -445,10 +460,10 @@
     {
       "id": "talk_alaric",
       "trigger_type": "dialogue",
-      "x": 534,
-      "y": 226,
-      "width": 100,
-      "height": 100,
+      "x": 540,
+      "y": 227,
+      "width": 102,
+      "height": 103,
       "dialogue_id": "amberfell_guard_captain"
     },
     {
@@ -498,8 +513,8 @@
     {
       "id": "talk_sq1_smuggler",
       "trigger_type": "dialogue",
-      "x": 845,
-      "y": 345,
+      "x": 1008,
+      "y": 237,
       "width": 95,
       "height": 95,
       "dialogue_id": "sq1_courier_intro"
@@ -507,10 +522,10 @@
     {
       "id": "enter_smuggler_tunnels",
       "trigger_type": "transition",
-      "x": 940,
-      "y": 379,
-      "width": 48,
-      "height": 48,
+      "x": 1150,
+      "y": 529,
+      "width": 84,
+      "height": 44,
       "target_map_id": "smuggler_tunnels_pass",
       "target_x": 96,
       "target_y": 360,
@@ -542,10 +557,10 @@
     {
       "id": "talk_sq8_messenger",
       "trigger_type": "dialogue",
-      "x": 225,
-      "y": 328,
-      "width": 80,
-      "height": 80,
+      "x": 209,
+      "y": 329,
+      "width": 94,
+      "height": 100,
       "dialogue_id": "sq8_oakhaven_intro"
     },
     {
