@@ -126,9 +126,9 @@ class EnemySpriteManager:
     """Loads, scales, and caches 16-bit enemy sprites with hit-flash generation."""
 
     SPRITE_ALIASES = {
-        "corrupted_treant": "corpse_treant.png",
-        "treant_boss": "corpse_treant.png",
-        "boss_treant": "corpse_treant.png",
+        "corrupted_treant": "corrupted_treant.png",
+        "treant_boss": "corrupted_treant.png",
+        "boss_treant": "corrupted_treant.png",
         "bramble_hound": "bramble_hound.png",
         "thornvein_creeper": "thornvein_creeper.png",
         "spore_pod": "spore_pod.png",
