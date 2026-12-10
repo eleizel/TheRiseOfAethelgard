@@ -1052,6 +1052,15 @@
       "width": 64,
       "height": 64,
       "dialogue_id": "sq8_oakhaven_delivery"
+    },
+    {
+      "id": "talk_oakhaven_forager",
+      "trigger_type": "dialogue",
+      "x": 268,
+      "y": 252,
+      "width": 56,
+      "height": 34,
+      "dialogue_id": "oakhaven_forager_hounds"
     }
   ]
 }

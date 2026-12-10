@@ -366,21 +366,29 @@ class ExplorationView:
             return
         if event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_SPACE, pygame.K_RETURN):
-                # Check dialogue triggers from any direction: direct point, facing reach, or proximity
+                # Check dialogue triggers from any direction: pick the best/closest matching trigger
                 reach = 24.0
                 facing_x = self.player_x + (reach if self.facing == "right" else (-reach if self.facing == "left" else 0.0))
                 facing_y = self.player_y + (reach if self.facing == "down" else (-reach if self.facing == "up" else 0.0))
 
+                best_trigger = None
+                best_score: tuple[int, float] | None = None
                 for trigger in self.current_map.triggers:
-                    if trigger.trigger_type == "dialogue" and trigger.dialogue_id:
-                        if (
-                            trigger.contains_point(self.player_x, self.player_y)
-                            or trigger.contains_point(facing_x, facing_y)
-                            or trigger.distance_to(self.player_x, self.player_y) <= 48.0
-                        ):
-                            self.session.pending_dialogue_id = trigger.dialogue_id
-                            self.session.transition_to(GameMode.DIALOGUE)
-                            return
+                    if trigger.trigger_type != "dialogue" or not trigger.dialogue_id:
+                        continue
+                    in_facing = trigger.contains_point(facing_x, facing_y)
+                    in_player = trigger.contains_point(self.player_x, self.player_y)
+                    dist = trigger.distance_to(self.player_x, self.player_y)
+                    if in_facing or in_player or dist <= 48.0:
+                        priority = 0 if in_facing else (1 if in_player else 2)
+                        score = (priority, dist)
+                        if best_score is None or score < best_score:
+                            best_score = score
+                            best_trigger = trigger
+                if best_trigger is not None and best_trigger.dialogue_id:
+                    self.session.pending_dialogue_id = best_trigger.dialogue_id
+                    self.session.transition_to(GameMode.DIALOGUE)
+                    return
             elif event.key == pygame.K_m and self.music_engine:
                 self.music_engine.toggle_mute()
             elif event.key == pygame.K_ESCAPE:

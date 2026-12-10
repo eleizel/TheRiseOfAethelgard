@@ -340,6 +340,13 @@ class DialogueView:
         elif tree_id == "oakhaven_north_gate":
             if not self.session.party.quest_flags.get("oakhaven_north_unlocked"):
                 return "oakhaven_north_locked"
+        elif tree_id == "oakhaven_forager_hounds":
+            if qm.is_quest_completed("bramble_hound_cull"):
+                return "oakhaven_forager_hounds_done"
+            if qm.is_step_active("bramble_hound_cull", "return_to_forager"):
+                return "oakhaven_forager_hounds_turnin"
+            if qm.is_quest_active("bramble_hound_cull"):
+                return "oakhaven_forager_hounds_active"
         turnin_routes = {
             "sq5_bounty_intro": ("sq5_hunt_briarwood_stalker", "turnin_sq5", "sq5_bounty_turnin"),
             "sq6_bounty_intro": ("sq6_hunt_priory_gargoyle", "turnin_sq6", "sq6_bounty_turnin"),
