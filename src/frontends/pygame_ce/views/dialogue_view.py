@@ -14,6 +14,7 @@ from src.core.events import AudioCue
 from src.core.fsm import GameMode
 from src.data.dialogues import get_dialogue_tree
 from src.data.enemies import ENEMY_TEMPLATES, create_enemy, scaled_boss_level
+from src.data.story.oakhaven_lore_data import resolve_oakhaven_lore_dialogue
 from src.frontends.pygame_ce.combat_animator import EnemySpriteManager
 from src.frontends.pygame_ce.music_engine import DynamicMusicEngine
 from src.frontends.pygame_ce.ui_manager import (
@@ -372,6 +373,14 @@ class DialogueView:
             return "epilogue_wave2_unrecruited"
         if tree_id == "epilogue_tomas_dlg" and self.session.party.quest_flags.get("sq11_complete"):
             return "epilogue_first_star_tribute"
+        resolved_oakhaven = resolve_oakhaven_lore_dialogue(
+            tree_id,
+            qm,
+            self.session.party.quest_flags,
+            self.session.has_character,
+        )
+        if resolved_oakhaven is not None:
+            return resolved_oakhaven
         return tree_id
 
     def start_dialogue(self, tree_id: str) -> None:

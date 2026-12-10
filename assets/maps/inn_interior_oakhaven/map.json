@@ -228,6 +228,15 @@
       "width": 64,
       "height": 18,
       "dialogue_id": "oakhaven_inn_open"
+    },
+    {
+      "id": "talk_oakhaven_inn_hostess",
+      "trigger_type": "dialogue",
+      "x": 372,
+      "y": 246,
+      "width": 54,
+      "height": 44,
+      "dialogue_id": "oakhaven_inn_hostess"
     }
   ]
 }

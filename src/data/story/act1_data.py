@@ -148,6 +148,26 @@ ACT1_DIALOGUES: Final[dict[str, DialogueTree]] = {
         },
         start_node_id="twc_1",
     ),
+    "townhall_war_council_after": DialogueTree(
+        id="townhall_war_council_after",
+        nodes={
+            "twca_1": DialogueNode(
+                id="twca_1",
+                speaker_name="Corin",
+                speaker_id="corin",
+                text="My ribs still ache from crossing the ridge, Captain, but Elder Tomas has me patched up. Don't let Vaelor Thorne's quarantine bury the truth.",
+                next_node_id="twca_2",
+            ),
+            "twca_2": DialogueNode(
+                id="twca_2",
+                speaker_name="Elder Tomas",
+                speaker_id="elder",
+                text="Oakhaven will hold the valley while you march west through Amberfell Pass. May the dawn watch over every Sunwarden in your company.",
+                next_node_id=None,
+            ),
+        },
+        start_node_id="twca_1",
+    ),
     "oakhaven_north_locked": DialogueTree(
         id="oakhaven_north_locked",
         nodes={

@@ -1061,6 +1061,51 @@
       "width": 56,
       "height": 34,
       "dialogue_id": "oakhaven_forager_hounds"
+    },
+    {
+      "id": "talk_oakhaven_kitten_girl",
+      "trigger_type": "dialogue",
+      "x": 422,
+      "y": 410,
+      "width": 50,
+      "height": 38,
+      "dialogue_id": "oakhaven_kitten_girl"
+    },
+    {
+      "id": "talk_oakhaven_explorer_girl",
+      "trigger_type": "dialogue",
+      "x": 758,
+      "y": 170,
+      "width": 42,
+      "height": 38,
+      "dialogue_id": "oakhaven_explorer_girl"
+    },
+    {
+      "id": "talk_oakhaven_fountain_girl",
+      "trigger_type": "dialogue",
+      "x": 353,
+      "y": 318,
+      "width": 52,
+      "height": 38,
+      "dialogue_id": "oakhaven_fountain_girl"
+    },
+    {
+      "id": "talk_oakhaven_caravan_merchant",
+      "trigger_type": "dialogue",
+      "x": 662,
+      "y": 332,
+      "width": 56,
+      "height": 40,
+      "dialogue_id": "oakhaven_caravan_merchant"
+    },
+    {
+      "id": "talk_oakhaven_inn_watcher",
+      "trigger_type": "dialogue",
+      "x": 112,
+      "y": 245,
+      "width": 56,
+      "height": 34,
+      "dialogue_id": "oakhaven_inn_watcher"
     }
   ]
 }
