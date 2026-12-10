@@ -27,7 +27,7 @@ S1_NEW_MAPS = (
 )
 
 PROMOTED_BCK_SPRITES = (
-    ("flayed_duelist.png", (128, 144)),
+    ("flayed_duelist.png", (112, 112)),
     ("slag_homunculus.png", (80, 80)),
     ("furnace_warden.png", (112, 112)),
     ("ironforge_tyrant.png", (112, 112)),

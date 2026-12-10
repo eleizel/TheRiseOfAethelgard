@@ -34,7 +34,7 @@ def test_s2_superboss_maps_sprites_and_transitions() -> None:
     for fname, size in (
         ("blightmane_alpha.png", (112, 112)),
         ("obsidian_reliquary_warden.png", (112, 112)),
-        ("abyssal_cistern_maw.png", (112, 112)),
+        ("abyssal_cistern_maw.png", (128, 144)),
         ("echo_of_the_first_star.png", (128, 144)),
     ):
         p = root / "sprites" / "enemies" / fname
