@@ -854,6 +854,117 @@ DIALOGUE_REGISTRY: Final[dict[str, DialogueTree]] = {
         },
         start_node_id="lyra_res_1",
     ),
+    "oakhaven_forager_hounds": DialogueTree(
+        id="oakhaven_forager_hounds",
+        nodes={
+            "forager_1": DialogueNode(
+                id="forager_1",
+                speaker_name="Mira",
+                speaker_id="mira",
+                text="Oh, Captain Rowan! Thank goodness someone armed is walking past. I've been stuck sitting on this barrel all morning.",
+                next_node_id="forager_2",
+            ),
+            "forager_2": DialogueNode(
+                id="forager_2",
+                speaker_name="Mira",
+                speaker_id="mira",
+                text="There's a terrible overpopulation of Bramble Hounds in Briarwood Verge. Every time I try to head into the woods to forage herbs and berries, a pack chases me right back to the village gate!",
+                next_node_id="forager_choices",
+            ),
+            "forager_choices": DialogueNode(
+                id="forager_choices",
+                speaker_name="Mira",
+                speaker_id="mira",
+                text="I've scraped together 200 gold and a handful of potions from my pantry. Could your party thin out 10 Bramble Hounds so I can safely go back to gathering?",
+                choices=[
+                    DialogueChoice(
+                        text="We'll defeat 10 Bramble Hounds for you.",
+                        target_node_id="forager_accept",
+                    ),
+                    DialogueChoice(
+                        text="Not right now, maybe later.",
+                        target_node_id="forager_decline",
+                    ),
+                ],
+            ),
+            "forager_accept": DialogueNode(
+                id="forager_accept",
+                speaker_name="Mira",
+                speaker_id="mira",
+                text="Bless you! Come find me right here beside the inn once you've cleared out 10 of those Bramble Hounds.",
+                next_node_id="forager_accept_rowan",
+                action_trigger="START_QUEST:bramble_hound_cull",
+            ),
+            "forager_accept_rowan": DialogueNode(
+                id="forager_accept_rowan",
+                speaker_name="Rowan",
+                speaker_id="rowan",
+                text="Stay safe by the inn, Mira. We'll thin out the pack in Briarwood Verge.",
+                next_node_id=None,
+            ),
+            "forager_decline": DialogueNode(
+                id="forager_decline",
+                speaker_name="Mira",
+                speaker_id="mira",
+                text="I understand—you have plenty on your plate. I'll be sitting right here if you find the time.",
+                next_node_id=None,
+            ),
+        },
+        start_node_id="forager_1",
+    ),
+    "oakhaven_forager_hounds_active": DialogueTree(
+        id="oakhaven_forager_hounds_active",
+        nodes={
+            "forager_act_1": DialogueNode(
+                id="forager_act_1",
+                speaker_name="Mira",
+                speaker_id="mira",
+                text="Any luck thinning out those Bramble Hounds in Briarwood Verge? Until 10 of them are cleared out, I still don't dare take my basket back into the woods.",
+                next_node_id=None,
+            ),
+        },
+        start_node_id="forager_act_1",
+    ),
+    "oakhaven_forager_hounds_turnin": DialogueTree(
+        id="oakhaven_forager_hounds_turnin",
+        nodes={
+            "forager_ti_1": DialogueNode(
+                id="forager_ti_1",
+                speaker_name="Mira",
+                speaker_id="mira",
+                text="You really did it! Ten Bramble Hounds down—already the howling along the tree line has quieted!",
+                next_node_id="forager_ti_2",
+            ),
+            "forager_ti_2": DialogueNode(
+                id="forager_ti_2",
+                speaker_name="Mira",
+                speaker_id="mira",
+                text="At last I can head back into the forest to gather herbs for Oakhaven. Here, take what I promised—200 gold, two Healing Poultices, and two Mana Draughts!",
+                next_node_id="forager_ti_3",
+            ),
+            "forager_ti_3": DialogueNode(
+                id="forager_ti_3",
+                speaker_name="Rowan",
+                speaker_id="rowan",
+                text="Keep an eye on the trails, Mira, and stay near the outskirts if more beasts stir.",
+                next_node_id=None,
+            ),
+        },
+        start_node_id="forager_ti_1",
+    ),
+    "oakhaven_forager_hounds_done": DialogueTree(
+        id="oakhaven_forager_hounds_done",
+        nodes={
+            "forager_done_1": DialogueNode(
+                id="forager_done_1",
+                speaker_name="Mira",
+                speaker_id="mira",
+                text="Thanks again for clearing out those Bramble Hounds, Captain! My herb baskets are full and the woods feel much calmer.",
+                next_node_id=None,
+            ),
+        },
+        start_node_id="forager_done_1",
+    ),
     **ACT1_DIALOGUES,
     **ACT2_DIALOGUES,
     **ACT3_DIALOGUES,

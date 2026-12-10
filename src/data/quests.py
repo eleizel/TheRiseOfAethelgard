@@ -129,6 +129,38 @@ QUEST_REGISTRY: Final[dict[str, QuestDefinition]] = {
             gold=75,
         ),
     ),
+    "bramble_hound_cull": QuestDefinition(
+        id="bramble_hound_cull",
+        title="Hounds in the Briarwood",
+        category=QuestCategory.SIDE,
+        description=(
+            "Mira, a village forager resting by the Oakhaven Inn, says an overpopulation "
+            "of Bramble Hounds has overrun Briarwood Verge. Thin out 10 Bramble Hounds "
+            "so she can safely return to the woods to gather supplies."
+        ),
+        auto_start=False,
+        steps=(
+            QuestStep(
+                id="kill_bramble_hounds",
+                description="Defeat Bramble Hounds in Briarwood Verge",
+                objective_type=ObjectiveType.KILL_ENEMY,
+                target_id="bramble_hound",
+                required_count=10,
+            ),
+            QuestStep(
+                id="return_to_forager",
+                description="Return to Mira outside the Oakhaven Inn",
+                objective_type=ObjectiveType.TALK_TO_NPC,
+                target_id="oakhaven_forager_hounds_turnin",
+            ),
+        ),
+        reward=QuestReward(
+            exp=250,
+            gold=200,
+            items={"healing_poultice": 2, "mana_draught": 2},
+            flags=("bramble_hound_cull_complete",),
+        ),
+    ),
     "whispers_in_the_roots": QuestDefinition(
         id="whispers_in_the_roots",
         title="Whispers in the Roots",

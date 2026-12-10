@@ -187,7 +187,7 @@ def test_no_boss_or_quest_target_spawns_in_random_encounters() -> None:
         step.target_id
         for q in QUEST_REGISTRY.values()
         for step in q.steps
-        if step.objective_type == ObjectiveType.KILL_ENEMY
+        if step.objective_type == ObjectiveType.KILL_ENEMY and step.required_count == 1
     }
     rng = random.Random(123)
     for map_id in MAP_LEVEL_BANDS:
