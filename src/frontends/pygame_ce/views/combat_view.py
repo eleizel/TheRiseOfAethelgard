@@ -25,8 +25,10 @@ from src.frontends.pygame_ce.ui_manager import (
     get_status_icon,
     set_button_selected,
 )
-from src.systems.combat.action import ActionType, CombatAction
+from src.systems.combat.action import ActionType
+from src.systems.combat.combat_service import CombatCommandService
 from src.systems.combat.round_combat import CombatPhase, RoundCombat
+from src.systems.combat.victory_hooks import apply_combat_victory_hooks
 
 if TYPE_CHECKING:
     from src.core.session import GameSession
@@ -206,64 +208,7 @@ class CombatView:
             if event.key in (pygame.K_RETURN, pygame.K_SPACE):
                 if ui_phase == CombatPhase.VICTORY:
                     enemy_ids = {e.sprite_id for e in self.combat.enemies}
-                    if "mandragora_matron" in enemy_ids and not self.session.has_character("lyra"):
-                        self.session.pending_dialogue_id = "lyra_rescue_dialogue"
-                    if "verdant_abomination" in enemy_ids and (
-                        self.session.map_id == "greywood_spore_hollow"
-                        or self.session.quest_manager.is_quest_active("tracks_in_greywood")
-                    ):
-                        self.session.party.quest_flags["verdant_abomination_defeated"] = True
-                        if (
-                            not self.session.has_character("jack")
-                            or self.session.quest_manager.is_step_active(
-                                "tracks_in_greywood", "rescue_greywood_hunters"
-                            )
-                        ):
-                            self.session.pending_dialogue_id = "jack_join_dialogue"
-                    if "council_captain_varrick" in enemy_ids:
-                        self.session.party.quest_flags["varrick_defeated"] = True
-                    if "inquisitor_solarius" in enemy_ids:
-                        self.session.party.quest_flags["solarius_defeated"] = True
-                    if "rift_warden" in enemy_ids:
-                        self.session.party.quest_flags["rift_warden_defeated"] = True
-                    if "high_inquisitor_malcor" in enemy_ids:
-                        self.session.party.quest_flags["malcor_defeated"] = True
-                    if "high_prelate_aldric" in enemy_ids:
-                        self.session.party.quest_flags["aldric_defeated"] = True
-                        if not self.session.party.quest_flags.get("aldric_confessed"):
-                            self.session.pending_dialogue_id = "aldric_confession_dialogue"
-                    if "baroness_vespera" in enemy_ids:
-                        self.session.party.quest_flags["vespera_defeated"] = True
-                    if "rift_warden" in enemy_ids and self.session.quest_manager.is_quest_active("trial_of_the_regent"):
-                        self.session.party.quest_flags["trial_vanguard_defeated"] = True
-                    if "ashen_overseer" in enemy_ids:
-                        self.session.party.quest_flags["overseer_defeated"] = True
-                    if "null_singularity" in enemy_ids:
-                        self.session.party.quest_flags["singularity_defeated"] = True
-                    if "vaelor_astral_regent" in enemy_ids:
-                        self.session.party.quest_flags["vaelor_phase1_defeated"] = True
-                        if not self.session.party.quest_flags.get("vaelor_phase2_defeated"):
-                            self.session.pending_dialogue_id = "vaelor_phase2_transform"
-                    if "devouring_constellation" in enemy_ids:
-                        self.session.party.quest_flags["vaelor_phase2_defeated"] = True
-                        if not self.session.party.quest_flags.get("campaign_complete"):
-                            self.session.pending_dialogue_id = "vaelor_final_defeat_dialogue"
-                    if "flayed_duelist" in enemy_ids:
-                        self.session.party.quest_flags["flayed_duelist_defeated"] = True
-                    if "molten_sovereign" in enemy_ids:
-                        self.session.party.quest_flags["molten_sovereign_defeated"] = True
-                    if "brass_tyrant_mk4" in enemy_ids:
-                        self.session.party.quest_flags["brass_tyrant_defeated"] = True
-                    if "blood_god_avatar" in enemy_ids:
-                        self.session.party.quest_flags["blood_god_avatar_defeated"] = True
-                    if "blightmane_alpha" in enemy_ids:
-                        self.session.party.quest_flags["blightmane_alpha_defeated"] = True
-                    if "obsidian_reliquary_warden" in enemy_ids:
-                        self.session.party.quest_flags["obsidian_warden_defeated"] = True
-                    if "abyssal_cistern_maw" in enemy_ids:
-                        self.session.party.quest_flags["abyssal_maw_defeated"] = True
-                    if "echo_of_the_first_star" in enemy_ids:
-                        self.session.party.quest_flags["echo_first_star_defeated"] = True
+                    apply_combat_victory_hooks(self.session, enemy_ids)
                 self.session.transition_to(GameMode.EXPLORATION)
             return
 
@@ -312,20 +257,12 @@ class CombatView:
                     self.item_index = 0
             elif choice == "Defend":
                 self.combat.queue_player_action(
-                    CombatAction(
-                        actor_id=char.id,
-                        is_player=True,
-                        action_type=ActionType.DEFEND,
-                    )
+                    CombatCommandService.build_player_action(char.id, ActionType.DEFEND)
                 )
                 self.main_index = 0
             elif choice == "Flee":
                 self.combat.queue_player_action(
-                    CombatAction(
-                        actor_id=char.id,
-                        is_player=True,
-                        action_type=ActionType.FLEE,
-                    )
+                    CombatCommandService.build_player_action(char.id, ActionType.FLEE)
                 )
                 self.main_index = 0
 
@@ -346,8 +283,7 @@ class CombatView:
             self.skill_index = (self.skill_index + 1) % len(abilities)
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
             ab_id = abilities[self.skill_index]
-            ab_def = ABILITY_REGISTRY.get(ab_id)
-            if ab_def and char.current_mp >= ab_def.mp_cost:
+            if CombatCommandService.can_use_ability(char, ab_id):
                 self.selected_action_type = ActionType.ABILITY
                 self.selected_ability_id = ab_id
                 self.menu_mode = "TARGET"
@@ -356,16 +292,7 @@ class CombatView:
             self.menu_mode = "MAIN"
 
     def _get_combat_consumables(self) -> list[str]:
-        from src.data.items import ITEM_REGISTRY, ItemType
-
-        result: list[str] = []
-        for item_id, qty in self.session.party.inventory.items():
-            if qty <= 0:
-                continue
-            it_def = ITEM_REGISTRY.get(item_id)
-            if it_def is None or it_def.item_type == ItemType.CONSUMABLE:
-                result.append(item_id)
-        return result
+        return CombatCommandService.get_combat_consumables(self.session.party)
 
     def _handle_items_menu_input(self, event: pygame.event.Event) -> None:
         usable = self._get_combat_consumables()
@@ -394,22 +321,15 @@ class CombatView:
         if not char:
             return
 
-        ab = ABILITY_REGISTRY.get(self.selected_ability_id or "basic_attack")
-        targets: list[Enemy | Character] = (
-            self.combat.living_party
-            if (ab and ab.scope in (TargetScope.SINGLE_ALLY, TargetScope.ALL_ALLIES, TargetScope.SELF))
-            or self.selected_action_type == ActionType.ITEM
-            else self.combat.living_enemies
+        targets = CombatCommandService.get_valid_targets(
+            self.combat, self.selected_action_type, self.selected_ability_id
         )
-
         if not targets:
             self.menu_mode = "MAIN"
             return
 
-        is_fixed_scope = (
-            self.selected_action_type != ActionType.ITEM
-            and ab is not None
-            and ab.scope in (TargetScope.ALL_ENEMIES, TargetScope.ALL_ALLIES, TargetScope.SELF)
+        is_fixed_scope = CombatCommandService.is_fixed_scope(
+            self.selected_action_type, self.selected_ability_id
         )
         if not is_fixed_scope and event.key in (pygame.K_UP, pygame.K_w, pygame.K_LEFT, pygame.K_a):
             self.target_index = (self.target_index - 1) % len(targets)
@@ -418,10 +338,9 @@ class CombatView:
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
             chosen_target = targets[self.target_index]
             self.combat.queue_player_action(
-                CombatAction(
+                CombatCommandService.build_player_action(
                     actor_id=char.id,
-                    is_player=True,
-                    action_type=self.selected_action_type or ActionType.ATTACK,
+                    action_type=self.selected_action_type,
                     target_id=chosen_target.id,
                     ability_id=self.selected_ability_id,
                     item_id=self.selected_item_id,

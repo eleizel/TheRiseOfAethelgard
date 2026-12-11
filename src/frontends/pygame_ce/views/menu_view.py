@@ -26,6 +26,7 @@ from src.frontends.pygame_ce.ui_manager import (
     attach_ornate_corners,
     ensure_row_visible,
 )
+from src.systems.menu.menu_controller import CampMenuController
 
 if TYPE_CHECKING:
     from src.core.session import GameSession
@@ -47,8 +48,9 @@ class MenuView:
         self.view_width = view_width
         self.view_height = view_height
         self.ui_manager = ui_manager or GameUIManager()
+        self.controller = CampMenuController(session)
 
-        self.tabs = ["Roster", "Inventory", "Equipment", "Skill Trees", "Quests", "Save Game", "Return"]
+        self.tabs = self.controller.get_tab_labels()
         self.active_tab_idx = 0
 
         # Sub-navigation state
@@ -176,6 +178,11 @@ class MenuView:
             self._rebuild_ui()
             return
 
+        if self.roster_reordering:
+            self._handle_roster_input(event)
+            self._rebuild_ui()
+            return
+
         if event.key == pygame.K_ESCAPE:
             self.session.transition_to(GameMode.EXPLORATION)
             return
@@ -230,15 +237,15 @@ class MenuView:
             return
         if self.roster_reordering:
             if event.key in (pygame.K_UP, pygame.K_w):
-                if self.char_index > 1 and self.session.party.reorder_active(self.char_index, self.char_index - 1):
-                    self.char_index -= 1
-                    self.status_message = f"Moved {members[self.char_index].name} to Slot {self.char_index + 1}."
+                new_idx, msg = self.controller.move_roster_member(self.char_index, -1)
+                self.char_index = new_idx
+                if msg:
+                    self.status_message = msg
             elif event.key in (pygame.K_DOWN, pygame.K_s):
-                if self.char_index < len(members) - 1 and self.session.party.reorder_active(
-                    self.char_index, self.char_index + 1
-                ):
-                    self.char_index += 1
-                    self.status_message = f"Moved {members[self.char_index].name} to Slot {self.char_index + 1}."
+                new_idx, msg = self.controller.move_roster_member(self.char_index, 1)
+                self.char_index = new_idx
+                if msg:
+                    self.status_message = msg
             elif event.key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE, pygame.K_BACKSPACE):
                 self.roster_reordering = False
                 self.status_message = "Formation updated."
@@ -249,13 +256,11 @@ class MenuView:
         elif event.key in (pygame.K_DOWN, pygame.K_s):
             self.char_index = (self.char_index + 1) % len(members)
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
-            if self.char_index == 0:
-                self.status_message = "Rowan is locked to Slot 1. Swap active/reserve at Town Inns or Rowan's cottage."
-            elif len(members) > 2:
+            res = self.controller.can_start_reorder(self.char_index)
+            if res.success:
                 self.roster_reordering = True
-                self.status_message = f"Reordering {members[self.char_index].name}: [W/S] Move, [ENTER] Done."
-            else:
-                self.status_message = "Active/Reserve swaps are available at Town Inns and Rowan's cottage."
+            if res.message:
+                self.status_message = res.message
 
     def _handle_inventory_input(self, event: pygame.event.Event) -> None:
         items = list(self.session.party.inventory.items())
@@ -267,28 +272,10 @@ class MenuView:
             self.item_index = (self.item_index + 1) % len(items)
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
             item_id, _qty = items[self.item_index]
-            item_def = ITEM_REGISTRY.get(item_id)
-            if item_def:
-                if item_def.item_type == ItemType.MATERIAL:
-                    self.status_message = "Materials have no field effect — sell them at any shop for gold."
-                    return
-                if (
-                    item_def.item_type == ItemType.CONSUMABLE
-                    and item_def.apply_status
-                    and item_def.heal_hp == 0
-                    and item_def.heal_mp == 0
-                    and not item_def.cleanse_status
-                    and not item_def.revive
-                ):
-                    self.status_message = f"{item_def.name} can only be used in combat."
-                    return
-                if item_def.item_type == ItemType.CONSUMABLE and item_def.target_all_allies:
-                    living = [m for m in self.session.party.active_members if m.is_alive]
-                    if living:
-                        total_healed = sum(m.heal(item_def.heal_hp) for m in living)
-                        self.session.party.remove_item(item_id, 1)
-                        self.status_message = f"Used {item_def.name} on the party (+{total_healed} total HP)!"
-                    return
+            needs_picker, res = self.controller.activate_inventory_item(item_id)
+            if res.message:
+                self.status_message = res.message
+            if needs_picker:
                 self.inventory_target_picker = True
                 self.target_char_index = self.char_index
 
@@ -307,69 +294,19 @@ class MenuView:
             if not items or self.item_index >= len(items):
                 self.inventory_target_picker = False
                 return
-
             item_id, _qty = items[self.item_index]
-            item_def = ITEM_REGISTRY.get(item_id)
             target = members[self.target_char_index]
-
-            if not item_def:
+            res = self.controller.apply_inventory_item_to_target(item_id, target)
+            if res.message:
+                self.status_message = res.message
+            if res.close_picker:
                 self.inventory_target_picker = False
-                return
-
-            if item_def.item_type == ItemType.CONSUMABLE:
-                parts: list[str] = []
-                if item_def.revive and not target.is_alive:
-                    revive_hp = max(1, int(target.effective_stats.max_hp * item_def.revive_hp_ratio))
-                    target.current_hp = revive_hp
-                    parts.append(f"revived with {revive_hp} HP")
-                elif item_def.heal_hp > 0:
-                    healed = target.heal(item_def.heal_hp)
-                    parts.append(f"+{healed} HP")
-                if item_def.heal_mp > 0:
-                    restored = target.restore_mp(item_def.heal_mp)
-                    parts.append(f"+{restored} MP")
-                if item_def.cleanse_status:
-                    target.clear_negative_statuses()
-                    parts.append("cleansed")
-                self.session.party.remove_item(item_id, 1)
-                effect_str = ", ".join(parts) if parts else "used"
-                self.status_message = f"Used {item_def.name} on {target.name} ({effect_str})!"
-            elif item_def.item_type == ItemType.WEAPON:
-                old = target.equipment.weapon
-                if old:
-                    self.session.party.add_item(old, 1)
-                target.equipment.weapon = item_id
-                self.session.party.remove_item(item_id, 1)
-                self.status_message = f"Equipped {item_def.name} on {target.name}!"
-            elif item_def.item_type == ItemType.ARMOR:
-                old = target.equipment.armor
-                if old:
-                    self.session.party.add_item(old, 1)
-                target.equipment.armor = item_id
-                self.session.party.remove_item(item_id, 1)
-                self.status_message = f"Equipped {item_def.name} on {target.name}!"
-            elif item_def.item_type == ItemType.ACCESSORY:
-                old = target.equipment.accessory
-                if old:
-                    self.session.party.add_item(old, 1)
-                target.equipment.accessory = item_id
-                self.session.party.remove_item(item_id, 1)
-                self.status_message = f"Equipped {item_def.name} on {target.name}!"
-
-            self.inventory_target_picker = False
         elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
             self.inventory_target_picker = False
 
     def _get_compatible_equipment_options(self, slot_idx: int) -> list[str | None]:
         """Returns list of item IDs matching slot_idx, with None representing [Unequip]."""
-        slot_type = [ItemType.WEAPON, ItemType.ARMOR, ItemType.ACCESSORY][slot_idx]
-        options: list[str | None] = [None]
-        for item_id, qty in self.session.party.inventory.items():
-            if qty > 0:
-                item_def = ITEM_REGISTRY.get(item_id)
-                if item_def and item_def.item_type == slot_type:
-                    options.append(item_id)
-        return options
+        return self.controller.get_compatible_equipment_options(slot_idx)
 
     def _handle_equipment_input(self, event: pygame.event.Event) -> None:
         members = self.session.party.active_members
@@ -400,41 +337,9 @@ class MenuView:
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
             char = self.session.party.active_members[self.char_index]
             chosen_id = options[self.equip_picker_index]
-
-            if self.slot_index == 0:
-                old = char.equipment.weapon
-                if old:
-                    self.session.party.add_item(old, 1)
-                char.equipment.weapon = chosen_id
-                if chosen_id:
-                    self.session.party.remove_item(chosen_id, 1)
-                    it = ITEM_REGISTRY.get(chosen_id)
-                    self.status_message = f"Equipped {it.name if it else chosen_id} on {char.name}!"
-                else:
-                    self.status_message = f"Unequipped weapon on {char.name}."
-            elif self.slot_index == 1:
-                old = char.equipment.armor
-                if old:
-                    self.session.party.add_item(old, 1)
-                char.equipment.armor = chosen_id
-                if chosen_id:
-                    self.session.party.remove_item(chosen_id, 1)
-                    it = ITEM_REGISTRY.get(chosen_id)
-                    self.status_message = f"Equipped {it.name if it else chosen_id} on {char.name}!"
-                else:
-                    self.status_message = f"Unequipped armor on {char.name}."
-            elif self.slot_index == 2:
-                old = char.equipment.accessory
-                if old:
-                    self.session.party.add_item(old, 1)
-                char.equipment.accessory = chosen_id
-                if chosen_id:
-                    self.session.party.remove_item(chosen_id, 1)
-                    it = ITEM_REGISTRY.get(chosen_id)
-                    self.status_message = f"Equipped {it.name if it else chosen_id} on {char.name}!"
-                else:
-                    self.status_message = f"Unequipped accessory on {char.name}."
-
+            res = self.controller.equip_slot_item(char, self.slot_index, chosen_id)
+            if res.message:
+                self.status_message = res.message
             self.equipment_picking = False
         elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
             self.equipment_picking = False
@@ -513,12 +418,8 @@ class MenuView:
                 self.node_index = node_ids.index(target_row[t_col])
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
             node_id = node_ids[self.node_index]
-            can, reason = tree.can_unlock(node_id, char.skill_points)
-            if can:
-                tree.unlock_node(char, node_id)
-                self.status_message = f"Unlocked {tree.nodes[node_id].name}!"
-            else:
-                self.status_message = f"Cannot unlock: {reason}"
+            res = self.controller.unlock_skill_node(char, node_id)
+            self.status_message = res.message
 
     def _handle_save_input(self, event: pygame.event.Event) -> None:
         slots = [1, 2, 3]
@@ -527,11 +428,8 @@ class MenuView:
         elif event.key in (pygame.K_DOWN, pygame.K_s):
             self.save_slot_index = (self.save_slot_index + 1) % len(slots)
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
-            slot = slots[self.save_slot_index]
-            if self.session.save_game(slot_id=slot):
-                self.status_message = f"Game successfully saved to Slot {slot}!"
-            else:
-                self.status_message = "Failed to save game!"
+            res = self.controller.save_to_slot(slots[self.save_slot_index])
+            self.status_message = res.message
 
     def update(self, dt: float) -> None:
         self.time_sec += dt
@@ -869,10 +767,7 @@ class MenuView:
             )
 
     def _get_quest_entries(self) -> list[tuple[str, bool]]:
-        qm = self.session.quest_manager
-        entries: list[tuple[str, bool]] = [(qid, False) for qid in qm.active_quests]
-        entries.extend((qid, True) for qid in qm.completed_quests)
-        return entries
+        return self.controller.get_quest_entries()
 
     def _handle_quests_input(self, event: pygame.event.Event) -> None:
         entries = self._get_quest_entries()
@@ -884,12 +779,8 @@ class MenuView:
             self.quest_index = (self.quest_index + 1) % len(entries)
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
             qid, is_done = entries[self.quest_index % len(entries)]
-            qm = self.session.quest_manager
-            if is_done:
-                self.status_message = "Completed quests cannot be tracked."
-            elif qm.set_tracked_quest(qid):
-                defn = qm.registry.get(qid)
-                self.status_message = f"Tracking quest: {defn.title if defn else qid}"
+            res = self.controller.track_quest(qid, is_done)
+            self.status_message = res.message
 
     def _build_quests_tab(self, mgr, r) -> None:
         left_panel = UIPanel(
