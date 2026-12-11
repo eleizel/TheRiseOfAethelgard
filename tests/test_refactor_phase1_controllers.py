@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from src.core.fsm import GameMode
 from src.core.session import GameSession
-from src.data.items import ITEM_REGISTRY  # loaded before story modules until Fase 2
+from src.data.enemies import create_enemy
 from src.systems.combat.action import ActionType
 from src.systems.combat.combat_service import CombatCommandService
 from src.systems.combat.round_combat import RoundCombat
@@ -14,7 +14,6 @@ from src.systems.menu.menu_controller import CampMenuController
 
 
 def test_camp_menu_controller_field_items_gear_and_skills() -> None:
-    assert ITEM_REGISTRY
     session = GameSession(seed=11)
     session.initialize_new_game()
     ctrl = CampMenuController(session)
@@ -75,8 +74,6 @@ def test_camp_menu_controller_field_items_gear_and_skills() -> None:
 
 
 def test_combat_command_service_and_victory_hooks_pure_domain() -> None:
-    from src.data.enemies import create_enemy
-
     session = GameSession(seed=22)
     session.initialize_new_game()
     rowan = session.party.active_members[0]

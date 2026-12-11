@@ -2,20 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import Final
 
 from src.entities.actor import Stats
+from src.entities.class_models import ClassDefinition
 
-
-@dataclass(frozen=True)
-class ClassDefinition:
-    id: str
-    name: str
-    description: str
-    base_stats: Stats
-    growth_per_level: Stats
-    starting_abilities: list[str] = field(default_factory=list)
+__all__ = ["CLASS_REGISTRY", "ClassDefinition"]
 
 
 CLASS_REGISTRY: Final[dict[str, ClassDefinition]] = {

@@ -24,7 +24,7 @@ from src.core.fsm import GameMode, StateMachine
 from src.core.persistence import FileStorageBackend, SaveMemento
 from src.core.save_manager import SaveManager
 from src.core.session import GameSession
-from src.data.items import ITEM_REGISTRY  # loaded before story modules until Fase 2
+from src.data.items import ITEM_REGISTRY
 from src.frontends.pygame_ce.app import PygameApp
 from src.frontends.pygame_ce.music_engine import DynamicMusicEngine
 from src.systems.combat.round_combat import ActionType, CombatAction, CombatPhase, RoundCombat

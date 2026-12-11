@@ -12,7 +12,7 @@ import pygame
 
 from src.core.fsm import GameMode
 from src.core.session import GameSession
-from src.data.items import ITEM_REGISTRY  # ensure items loads before story modules
+from src.data.dialogues import DIALOGUE_REGISTRY, get_dialogue_tree
 from src.data.story.oakhaven_lore_data import OAKHAVEN_LORE_DIALOGUES
 from src.frontends.pygame_ce.views.dialogue_view import DialogueView
 from src.frontends.pygame_ce.views.exploration_view import ExplorationView
@@ -43,9 +43,6 @@ def _reachable_points(tm: Tilemap, start_x: int, start_y: int, step: int = 8) ->
 
 
 def test_oakhaven_lore_dialogue_trees_are_registered_and_valid() -> None:
-    from src.data.dialogues import DIALOGUE_REGISTRY, get_dialogue_tree
-
-    assert ITEM_REGISTRY  # sanity check
     for tree_id, tree in OAKHAVEN_LORE_DIALOGUES.items():
         assert tree_id in DIALOGUE_REGISTRY
         loaded = get_dialogue_tree(tree_id)

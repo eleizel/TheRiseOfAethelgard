@@ -2,45 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import Enum, auto
 from typing import Final
 
+from src.entities.ability_models import AbilityDefinition, AbilityElement, TargetScope
 
-class TargetScope(Enum):
-    SINGLE_ENEMY = auto()
-    ALL_ENEMIES = auto()
-    SINGLE_ALLY = auto()
-    ALL_ALLIES = auto()
-    SELF = auto()
-
-
-class AbilityElement(Enum):
-    PHYSICAL = auto()
-    FIRE = auto()
-    FROST = auto()
-    EARTH = auto()
-    HOLY = auto()
-    DARK = auto()
-    HEAL = auto()
-
-
-@dataclass(frozen=True)
-class AbilityDefinition:
-    id: str
-    name: str
-    description: str
-    mp_cost: int
-    scope: TargetScope
-    element: AbilityElement
-    power: int  # Base damage / heal amount
-    accuracy: float = 1.0
-    status_inflict: str | None = None
-    status_chance: float = 0.0
-    extra_statuses: tuple[tuple[str, float], ...] = ()
-    cleanse_status: bool = False
-    crit_bonus: float = 0.0
-    bonus_vs_status: float = 0.0
+__all__ = ["ABILITY_REGISTRY", "AbilityDefinition", "AbilityElement", "TargetScope"]
 
 
 ABILITY_REGISTRY: Final[dict[str, AbilityDefinition]] = {
@@ -806,5 +772,40 @@ ABILITY_REGISTRY: Final[dict[str, AbilityDefinition]] = {
         status_inflict="STUN",
         status_chance=0.60,
         extra_statuses=(("BURN", 0.85),),
+    ),
+    # Duelist & Inquisitor Abilities
+    "shadow_step": AbilityDefinition(
+        id="shadow_step",
+        name="Shadow Step",
+        description="Vanishes through shadow to deliver a lethal flanking slash that can inflict Bleed.",
+        mp_cost=12,
+        scope=TargetScope.SINGLE_ENEMY,
+        element=AbilityElement.DARK,
+        power=26,
+        crit_bonus=0.20,
+        status_inflict="BLEED",
+        status_chance=0.65,
+    ),
+    "penance_strike": AbilityDefinition(
+        id="penance_strike",
+        name="Penance Strike",
+        description="Delivers a punishing zealot strike steeped in holy wrath that weakens the target.",
+        mp_cost=10,
+        scope=TargetScope.SINGLE_ENEMY,
+        element=AbilityElement.HOLY,
+        power=22,
+        status_inflict="WEAKEN",
+        status_chance=0.55,
+    ),
+    "dark_communion": AbilityDefinition(
+        id="dark_communion",
+        name="Dark Communion",
+        description="Channels forbidden rites to sear a foe with dark magic and expose their defenses.",
+        mp_cost=14,
+        scope=TargetScope.SINGLE_ENEMY,
+        element=AbilityElement.DARK,
+        power=24,
+        status_inflict="VULNERABLE",
+        status_chance=0.65,
     ),
 }

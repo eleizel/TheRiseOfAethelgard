@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Final
 
-from src.data.items import ItemDefinition, ItemType
 from src.entities.actor import Stats
 from src.entities.enemy import EnemyTier
+from src.entities.item_models import ItemDefinition, ItemType
 from src.systems.dialogue.dialogue_models import DialogueChoice, DialogueNode, DialogueTree
 from src.systems.quests.quest_models import (
     ObjectiveType,

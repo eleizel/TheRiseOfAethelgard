@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from src.core.fsm import GameMode
+from src.data.dialogues import get_dialogue_tree
+from src.data.enemies import ENEMY_TEMPLATES, create_enemy, scaled_boss_level
 from src.data.story.oakhaven_lore_data import resolve_oakhaven_lore_dialogue
 from src.systems.combat.round_combat import RoundCombat
 from src.systems.dialogue.dialogue_models import DialogueNode, DialogueTree
@@ -479,8 +481,6 @@ class DialogueController:
                     is_single_node_guard=True,
                 )
 
-        from src.data.dialogues import get_dialogue_tree
-
         try:
             tree = get_dialogue_tree(resolved_id)
         except ValueError:
@@ -513,8 +513,6 @@ class DialogueController:
         elif trigger == "START_BOSS_COMBAT":
             self._start_combat("corrupted_treant", "treant_boss")
         elif trigger == "START_SPECIAL_COMBAT":
-            from src.data.enemies import ENEMY_TEMPLATES, create_enemy, scaled_boss_level
-
             avg_lvl = self.session.party.average_active_level
             abomination = create_enemy(
                 "mandragora_matron",
@@ -603,8 +601,6 @@ class DialogueController:
                     self.session.party.quest_flags[unlock_flag] = True
                     self.session.quest_manager.on_flag_set(unlock_flag)
         elif trigger.startswith("START_COMBAT:"):
-            from src.data.enemies import ENEMY_TEMPLATES, create_enemy, scaled_boss_level
-
             parts = trigger.split(":")
             boss_id = parts[1].strip()
             add_ids = [a.strip() for a in parts[2].split(",") if a.strip()] if len(parts) > 2 else []
@@ -646,8 +642,6 @@ class DialogueController:
             self.session.quest_manager.on_dialogue_finished(quest_tree_id)
 
     def _start_combat(self, template_id: str, instance_id: str) -> None:
-        from src.data.enemies import ENEMY_TEMPLATES, create_enemy, scaled_boss_level
-
         avg_lvl = self.session.party.average_active_level
         boss = create_enemy(
             template_id,
