@@ -71,21 +71,6 @@
       }
     },
     {
-      "id": "molten_sovereign_boss_prop",
-      "prop_type": "prop",
-      "x": 560,
-      "y": 310,
-      "width": 80,
-      "height": 96,
-      "sprite": "assets/sprites/props/molten_sovereign_npc.png",
-      "solid_rect": [
-        4,
-        74,
-        72,
-        20
-      ]
-    },
-    {
       "id": "goran_forge_npc",
       "prop_type": "npc",
       "x": 740,
@@ -99,6 +84,21 @@
         56,
         20
       ]
+    },
+    {
+      "id": "molten_sovereign_boss",
+      "prop_type": "npc",
+      "x": 538,
+      "y": 278,
+      "width": 128,
+      "height": 144,
+      "solid_rect": [
+        32,
+        122,
+        64,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/molten_sovereign.png"
     }
   ],
   "triggers": [
@@ -116,10 +116,10 @@
     {
       "id": "talk_molten_sovereign",
       "trigger_type": "dialogue",
-      "x": 540,
-      "y": 295,
-      "width": 120,
-      "height": 120,
+      "x": 519,
+      "y": 280,
+      "width": 170,
+      "height": 161,
       "dialogue_id": "sq2_molten_sovereign_boss"
     },
     {

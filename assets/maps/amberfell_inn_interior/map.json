@@ -36,10 +36,10 @@
     },
     {
       "id": "wall_e",
-      "x": 608,
-      "y": 0,
-      "w": 32,
-      "h": 360
+      "x": 623,
+      "y": 44,
+      "w": 16,
+      "h": 316
     },
     {
       "id": "wall_sw",
@@ -50,91 +50,370 @@
     },
     {
       "id": "wall_se",
-      "x": 380,
-      "y": 324,
-      "w": 260,
-      "h": 36
+      "x": 354,
+      "y": 320,
+      "w": 269,
+      "h": 41
+    },
+    {
+      "id": "col_1",
+      "x": 549,
+      "y": 51,
+      "w": 73,
+      "h": 137
+    },
+    {
+      "id": "col_2",
+      "x": 31,
+      "y": 47,
+      "w": 515,
+      "h": 89
+    },
+    {
+      "id": "col_3",
+      "x": 204,
+      "y": 137,
+      "w": 223,
+      "h": 34
+    },
+    {
+      "id": "col_4",
+      "x": 61,
+      "y": 218,
+      "w": 97,
+      "h": 88
+    },
+    {
+      "id": "col_5",
+      "x": 459,
+      "y": 257,
+      "w": 124,
+      "h": 44
+    },
+    {
+      "id": "col_6",
+      "x": 477,
+      "y": 302,
+      "w": 88,
+      "h": 11
+    },
+    {
+      "id": "col_7",
+      "x": 592,
+      "y": 257,
+      "w": 27,
+      "h": 62
+    },
+    {
+      "id": "col_8",
+      "x": 470,
+      "y": 243,
+      "w": 113,
+      "h": 14
+    },
+    {
+      "id": "col_9",
+      "x": 478,
+      "y": 227,
+      "w": 100,
+      "h": 16
+    },
+    {
+      "id": "col_10",
+      "x": 435,
+      "y": 181,
+      "w": 54,
+      "h": 44
+    },
+    {
+      "id": "col_11",
+      "x": 415,
+      "y": 204,
+      "w": 24,
+      "h": 28
+    },
+    {
+      "id": "col_12",
+      "x": 491,
+      "y": 196,
+      "w": 22,
+      "h": 28
+    },
+    {
+      "id": "col_13",
+      "x": 212,
+      "y": 195,
+      "w": 21,
+      "h": 27
+    },
+    {
+      "id": "col_14",
+      "x": 158,
+      "y": 177,
+      "w": 55,
+      "h": 48
+    },
+    {
+      "id": "col_15",
+      "x": 175,
+      "y": 209,
+      "w": 25,
+      "h": 30
+    },
+    {
+      "id": "col_16",
+      "x": 32,
+      "y": 139,
+      "w": 26,
+      "h": 50
+    },
+    {
+      "id": "col_17",
+      "x": 156,
+      "y": 134,
+      "w": 26,
+      "h": 11
+    },
+    {
+      "id": "col_18",
+      "x": 33,
+      "y": 254,
+      "w": 16,
+      "h": 62
     }
   ],
   "props": [
     {
-      "id": "inn_bar",
-      "prop_type": "prop",
-      "x": 256,
-      "y": 56,
-      "width": 128,
-      "height": 48,
-      "sprite": "assets/sprites/props/tavern_bar_counter.png",
+      "id": "goran_npc",
+      "prop_type": "npc",
+      "x": 388,
+      "y": 154,
+      "width": 64,
+      "height": 80,
       "solid_rect": [
-        4,
-        26,
-        120,
-        16
+        16,
+        58,
+        32,
+        20
       ],
+      "sprite": "assets/sprites/npcs/goran.png"
+    },
+    {
+      "id": "camarara_npc",
+      "prop_type": "npc",
+      "x": 395,
+      "y": 234,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/npc_02_posadera.png"
+    },
+    {
+      "id": "light_lamp_1",
+      "prop_type": "light_marker",
+      "x": 382,
+      "y": 48,
+      "width": 26,
+      "height": 31,
       "light": {
-        "x": 320,
-        "y": 80,
         "radius": 95,
         "color": [
           255,
-          195,
-          115
+          210,
+          130
         ],
         "intensity": 1.0,
         "flicker": true
       }
     },
     {
-      "id": "inn_greta",
-      "prop_type": "npc",
-      "x": 200,
-      "y": 125,
-      "width": 64,
-      "height": 80,
-      "sprite": "assets/sprites/npcs/npc_02_posadera.png",
-      "solid_rect": [
-        4,
-        58,
-        56,
-        20
-      ]
+      "id": "light_lamp_2",
+      "prop_type": "light_marker",
+      "x": 222,
+      "y": 104,
+      "width": 18,
+      "height": 27,
+      "light": {
+        "radius": 54,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_3",
+      "prop_type": "light_marker",
+      "x": 544,
+      "y": 220,
+      "width": 11,
+      "height": 14,
+      "light": {
+        "radius": 25,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_4",
+      "prop_type": "light_marker",
+      "x": 101,
+      "y": 215,
+      "width": 15,
+      "height": 13,
+      "light": {
+        "radius": 25,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_5",
+      "prop_type": "light_marker",
+      "x": 177,
+      "y": 166,
+      "width": 18,
+      "height": 17,
+      "light": {
+        "radius": 25,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_6",
+      "prop_type": "light_marker",
+      "x": 470,
+      "y": 170,
+      "width": 13,
+      "height": 16,
+      "light": {
+        "radius": 25,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_7",
+      "prop_type": "light_marker",
+      "x": 98,
+      "y": 63,
+      "width": 25,
+      "height": 12,
+      "light": {
+        "radius": 30,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_8",
+      "prop_type": "light_marker",
+      "x": 604,
+      "y": 79,
+      "width": 23,
+      "height": 27,
+      "light": {
+        "radius": 95,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_9",
+      "prop_type": "light_marker",
+      "x": 13,
+      "y": 100,
+      "width": 22,
+      "height": 28,
+      "light": {
+        "radius": 95,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
     },
     {
       "id": "inn_toren",
       "prop_type": "npc",
-      "x": 410,
-      "y": 140,
+      "x": 159,
+      "y": 236,
       "width": 64,
       "height": 80,
-      "sprite": "assets/sprites/npcs/guardia_08_explorador_del_bosque.png",
       "solid_rect": [
-        4,
+        16,
         58,
-        56,
+        32,
         20
-      ]
+      ],
+      "sprite": "assets/sprites/npcs/npc_ladron_encapuchado.png"
     },
     {
-      "id": "sq2_goran_inn_npc",
-      "prop_type": "npc",
-      "x": 115,
-      "y": 135,
-      "width": 64,
-      "height": 80,
-      "sprite": "assets/sprites/goran.png",
-      "solid_rect": [
-        4,
-        58,
-        56,
-        20
-      ]
+      "id": "light_lamp_10",
+      "prop_type": "light_marker",
+      "x": 231,
+      "y": 47,
+      "width": 25,
+      "height": 32,
+      "light": {
+        "radius": 95,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
     }
   ],
   "triggers": [
     {
       "id": "exit_amberfell_inn",
       "trigger_type": "transition",
-      "x": 265,
+      "x": 257,
       "y": 325,
       "width": 110,
       "height": 35,
@@ -145,17 +424,17 @@
     {
       "id": "talk_greta_inn",
       "trigger_type": "dialogue",
-      "x": 185,
-      "y": 120,
-      "width": 100,
-      "height": 95,
+      "x": 285,
+      "y": 170,
+      "width": 63,
+      "height": 20,
       "dialogue_id": "amberfell_inn_host"
     },
     {
       "id": "talk_toren_inn",
       "trigger_type": "dialogue",
-      "x": 395,
-      "y": 130,
+      "x": 153,
+      "y": 224,
       "width": 95,
       "height": 95,
       "dialogue_id": "amberfell_wounded_hunter"
@@ -163,8 +442,8 @@
     {
       "id": "talk_goran_inn",
       "trigger_type": "dialogue",
-      "x": 100,
-      "y": 125,
+      "x": 369,
+      "y": 140,
       "width": 95,
       "height": 95,
       "dialogue_id": "sq2_goran_inn_intro"
