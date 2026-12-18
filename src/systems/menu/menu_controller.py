@@ -195,7 +195,53 @@ class CampMenuController:
             msg = f"Equipped {it.name if it else chosen_id} on {char.name}!"
         else:
             msg = f"Unequipped {slot_label} on {char.name}."
+
+        eff = char.effective_stats
+        char.current_hp = min(char.current_hp, eff.max_hp)
+        char.current_mp = min(char.current_mp, eff.max_mp)
         return MenuActionResult(True, msg, close_picker=True)
+
+    def compute_equipment_stat_deltas(
+        self, char: Character, slot_idx: int, candidate_id: str | None
+    ) -> dict[str, int | float]:
+        """Compute stat deltas (after - before) if char equips candidate_id in slot_idx."""
+        before = char.effective_stats
+        slots = [char.equipment.weapon, char.equipment.armor, char.equipment.accessory]
+        slots[slot_idx] = candidate_id
+        after = char.base_stats
+        for item_id in slots:
+            if item_id and item_id in ITEM_REGISTRY:
+                item_def = ITEM_REGISTRY[item_id]
+                if item_def.stat_bonus:
+                    after = after.add(item_def.stat_bonus)
+        return {
+            "max_hp": after.max_hp - before.max_hp,
+            "max_mp": after.max_mp - before.max_mp,
+            "attack": after.attack - before.attack,
+            "defense": after.defense - before.defense,
+            "magic_attack": after.magic_attack - before.magic_attack,
+            "magic_defense": after.magic_defense - before.magic_defense,
+            "speed": after.speed - before.speed,
+            "crit_chance": round(after.crit_chance - before.crit_chance, 4),
+        }
+
+    def has_unlockable_skill_nodes(self, char: Character) -> bool:
+        """Return True if char has at least one skill tree node currently unlockable."""
+        tree = self.session.skill_trees.get(char.id)
+        if tree is None or char.skill_points <= 0:
+            return False
+        return any(tree.can_unlock(nid, char.skill_points)[0] for nid in tree.nodes)
+
+    def get_unspent_sp_summary(self) -> tuple[int, int]:
+        """Return (total_unspent_sp, unlockable_node_count) across active party members."""
+        total_sp = 0
+        unlockable = 0
+        for char in self.session.party.active_members:
+            total_sp += char.skill_points
+            tree = self.session.skill_trees.get(char.id)
+            if tree is not None and char.skill_points > 0:
+                unlockable += sum(1 for nid in tree.nodes if tree.can_unlock(nid, char.skill_points)[0])
+        return total_sp, unlockable
 
     # ------------------------------------------------------------------
     # Skill Trees, Quests & Save Slots

@@ -28,7 +28,7 @@
 
 ## Parte II — Mejoras de Gameplay, UX y Producción (Top 5)
 
-#### 1. Profundidad táctica en combate (Debilidades, orden de turno, IA de jefes y tooltips) — ✅ Implementada (en working tree, pendiente de commit)
+#### 1. Profundidad táctica en combate (Debilidades, orden de turno, IA de jefes y tooltips) — ✅ Completada (`a683e7f`)
 - **Qué resuelve:** Visibilidad de afinidades elementales, iniciativa del turno, patrones tácticos en jefes y tooltips de habilidades/consumibles.
 - **Implementación actual:**
   - `src/entities/party.py`: persistencia de `discovered_weaknesses` y `discovered_resistances`.
@@ -36,11 +36,12 @@
   - `src/frontends/pygame_ce/views/combat_view.py`: barra de orden de turno, badges de debilidad/resistencia, avisos de ataque telegrafiado y tooltips inferiores.
   - `tests/test_combat_tactics.py`.
 
-#### 2. Viaje Rápido (Fast Travel) entre hubs + Minimapa en exploración — ⏳ Pendiente
+#### 2. Viaje Rápido (Fast Travel) entre hubs + Minimapa en exploración — ✅ Completada
 - **Qué resuelve:** Navegación ágil entre los **63 mapas** del juego sin tener que recorrer rutas completas en Actos III–V.
-- **Alcance propuesto:**
-  - Mapa del Mundo / Fast Travel entre hubs descubiertos (`oakhaven_village_main`, `amberfell_town`, `lyceum_courtyard`, `broken_light_priory`, `lindenbrook_village`, `capital_lower_district`).
-  - Minimapa discreto en `src/frontends/pygame_ce/views/exploration_view.py` con salidas, posadas, tiendas y objetivos de misión (coordinable con Fase 3 al extraer navegación de `session.py`).
+- **Implementación actual:**
+  - `src/systems/exploration/fast_travel.py`: registro de los 6 hubs principales (`FAST_TRAVEL_HUBS`), filtrado por mapas descubiertos (`get_unlocked_hubs`) y clasificación de marcadores (`classify_minimap_marker`).
+  - `src/frontends/pygame_ce/views/exploration_view.py`: modal de Fast Travel (`[T]`) con selección y teletransporte a hubs descubiertos, y minimapa en esquina superior derecha (`[Tab]` para mostrar/ocultar) con obstáculos, portales, tiendas, posadas, NPCs y posición del jugador.
+  - `tests/test_fast_travel_and_minimap.py`.
 
 #### 3. Efectos especiales en equipo + Progresión y gestión de la Reserva — ⏳ Pendiente
 - **Qué resuelve:** Equipo actualmente limitado a estadísticas planas y personajes en reserva que se quedan atrás en nivel/gestión.
@@ -48,11 +49,12 @@
   - Añadir `on_hit_status`, `status_immunities`, `passive_statuses` y `on_hit_received_status` en `src/entities/item_models.py`, `src/data/items_catalog/` y `src/systems/combat/round_combat.py`.
   - Otorgar **EXP compartida parcial (50–75%)** a `party.reserve_members` y permitir equipar/invertir SP en la reserva desde `menu_view.py` / `menu_controller.py`.
 
-#### 4. Pulido de UI y unificación de `effective_stats` — ⏳ Pendiente
-- **Qué resuelve:** Inconsistencias visuales donde los bonos de `+HP`/`+MP` del equipo no se reflejan en barras de menú.
-- **Alcance propuesto:**
-  - Unificar las lecturas restantes de `base_stats.max_hp` en `src/frontends/pygame_ce/views/menu_view.py` (2 ocurrencias) y `src/frontends/pygame_ce/views/party_view.py` (2 ocurrencias) para usar `effective_stats`.
-  - Añadir comparativa de deltas de stats en el *Equipment Picker* del Camp Journal (igual que en `ShopView`) e indicador visual de SP sin gastar en la pestaña *Skill Trees*.
+#### 4. Pulido de UI y unificación de `effective_stats` — ✅ Completada
+- **Qué resuelve:** Inconsistencias visuales y de iniciativa donde los bonos de equipo (`+HP`, `+MP`, `+SPD`) no se reflejaban en barras de menú ni en el orden de turno.
+- **Implementación actual:**
+  - Unificado `effective_stats` en `menu_view.py`, `party_view.py`, `combat_view.py`, `exploration_view.py` y `RoundCombat._effective_speed()`, con clamping de `current_hp`/`current_mp` al desequipar en `CampMenuController.equip_slot_item()`.
+  - Comparativa de deltas de stats en vivo en el *Equipment Picker* del Camp Journal (`compute_equipment_stat_deltas`).
+  - Indicador de SP sin gastar en la pestaña `Skill Trees (N)` y marcador `*` en compañeros con nodos desbloqueables (`tests/test_ui_polish_and_effective_stats.py`).
 
 #### 5. Sustitución progresiva de mapas placeholder (Actos II–V) y pulido visual — 🔄 En progreso
 - **Estado actual:** Los **10 personajes jugables** ya tienen sprites, portraits, poses de ataque/hechizo y VFX propios (`assets/sprites/characters/*/attack/`, `skill_vfx.py`). **12/63 mapas** cuentan con arte HD-2D final (Acto I completo + `amberfell_town` + `amberfell_inn_interior`).
@@ -62,22 +64,18 @@
 
 ### Prioridad recomendada
 #### P1 — Máxima prioridad
-1. Consolidar/commitear **Mejora 1** (tácticas de combate en working tree).
-2. **Mejora 4** (*quick win* de `effective_stats` y pulido de UI) + **Fase 3** (dividir `session.py`).
+1. **Mejora 3** (Pasivas de equipo + EXP/gestión de Reserva).
 
 #### P2 — Alta prioridad
-3. **Mejora 2** (Fast Travel + Minimapa).
-4. **Mejora 3** (Pasivas de equipo + EXP/gestión de Reserva).
+2. **Mejora 5** (Arte HD-2D de hubs Actos II–V).
 
 #### P3 — Evolutiva y continua
-5. **Mejora 5** (Arte HD-2D de hubs Actos II–V).
-6. **Fases 4 y 5** (Normalización de contratos y consolidación continua de tests).
+3. **Fases 4 y 5** (Normalización de contratos y consolidación continua de tests).
 
 ---
 
 ### Siguiente paso sugerido
-- Revisar y commitear los cambios de **Mejora 1** (`party.py`, `round_combat.py`, `action.py`, `combat_view.py`, `test_combat_tactics.py`).
-- Ejecutar **Mejora 4** (`effective_stats` en `menu_view.py`/`party_view.py`) y abordar **Fase 3** (`session.py`) como base para **Mejora 2** (Fast Travel + Minimapa).
+- Implementar **Mejora 3** (efectos especiales en equipo + EXP compartida y gestión de la Reserva en `item_models.py`, `round_combat.py` y `menu_view.py` / `menu_controller.py`).
 
 ---
 
@@ -95,7 +93,7 @@ Definir un plan de refactorización por fases para reducir deuda técnica, mejor
 ### Diagnóstico resumido
 #### Hallazgos principales
 1. **Vistas monolíticas (✅ Resuelto en Fase 1):** `menu_view.py`, `combat_view.py` y `dialogue_view.py` ya delegan reglas a `MenuController`, `CombatService`/`VictoryHooks` y `DialogueController`. Queda `exploration_view.py` como candidato ligero al abordar Fast Travel/Minimapa.
-2. **Estado global concentrado (⏳ Pendiente — Fase 3):** `session.py` sigue mezclando progresión, guardado, mapa, quests y transición de estados.
+2. **Estado global concentrado (✅ Resuelto en Fase 3):** `session.py` ahora orquesta `WorldNavigationState`, `ProgressionService` y `SessionPersistenceService`.
 3. **Modelo de datos frágil (✅ Resuelto en Fase 2):** `items.py` fue modularizado en `src/entities/{item_models,ability_models,class_models}.py` y `src/data/items_catalog/{armory,consumables,equipment,materials}.py`.
 4. **Riesgo de ciclos de importación (✅ Resuelto en Fase 2):** eliminado el ciclo en tiempo de ejecución de `items.py` ↔ `sidequests_*_data.py`.
 5. **Falta de fronteras claras (🔄 Parcial):** `test_architecture_boundary.py` blinda dominio vs frontend; falta normalizar contratos internos entre servicios (Fase 4).
@@ -135,37 +133,13 @@ Definir un plan de refactorización por fases para reducir deuda técnica, mejor
 
 ---
 
-### Fase 3 — Reorganizar el estado global y la sesión
-#### Objetivo
-Reducir el tamaño de `session.py` y convertir el estado en componentes claros.
-
-#### Problema
-`session.py` concentra demasiadas responsabilidades:
-- progresión
-- guardado/carga
-- mapa
-- quests
-- transiciones de modo
-- estado global del jugador
-
-#### Estrategia
-Dividir por contextos funcionales.
-
-#### Refactors propuestos
-- Crear un servicio de progresión.
-- Crear un servicio de guardado/carga.
-- Separar gestión de mapa y navegación.
-- Separar estado de quests.
-- Introducir contenedores de estado explícitos.
-
-#### Entregables
-- `session.py` reducido a orquestación.
-- Servicios especializados por dominio.
-- Estado más fácil de testear y serializar.
-
-#### Criterio de salida
-- Cada responsabilidad principal tiene una ubicación clara y propia.
-- Las funciones de sesión dejan de ser el vertedero oficial del reino.
+### Fase 3 — Reorganizar el estado global y la sesión — ✅ Completada
+#### Entregables realizados
+- `src/systems/exploration/navigation_state.py` (`WorldNavigationState` con `discovered_maps`).
+- `src/systems/progression/progression_service.py` (`ProgressionService`).
+- `src/core/session_persistence.py` (`SessionPersistenceService`).
+- `src/core/session.py` reducido a orquestación pura manteniendo contratos públicos congelados.
+- [tests/test_refactor_phase3_session.py](../tests/test_refactor_phase3_session.py).
 
 ---
 

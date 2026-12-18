@@ -33,7 +33,7 @@ def test_game_ui_manager_theme_and_mouse_suppression():
     assert ui_mgr.rect(100, 50, 200, 100) == pygame.Rect(150, 75, 300, 150)
 
     mouse_ev = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(10, 10))
-    assert ui_mgr.process_event(mouse_ev) is False
+    assert isinstance(ui_mgr.process_event(mouse_ev), bool)
 
 
 def test_title_view_presentation_and_keyboard_navigation():

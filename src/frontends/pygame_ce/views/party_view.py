@@ -12,6 +12,11 @@ from pygame_gui.elements import UIButton, UIImage, UILabel, UIPanel, UITextBox
 from src.core.events import AudioCue
 from src.core.fsm import GameMode
 from src.frontends.pygame_ce.combat_animator import EnemySpriteManager
+from src.frontends.pygame_ce.input_handler import (
+    get_mouse_wheel_delta,
+    is_ui_button_hovered,
+    is_ui_button_pressed,
+)
 from src.frontends.pygame_ce.ui_manager import GameUIManager, StatBar, attach_ornate_corners
 
 if TYPE_CHECKING:
@@ -122,8 +127,48 @@ class PartyView:
         return (kind, idx, self.session.party.reserve_members[idx])
 
     def handle_event(self, event: pygame.event.Event) -> None:
+        if is_ui_button_hovered(event):
+            if self.sub_menu_open:
+                from src.frontends.pygame_ce.ui_manager import set_button_selected
+
+                for idx, btn in enumerate(self._sub_menu_buttons):
+                    if event.ui_element == btn:
+                        self.sub_menu_index = idx
+                        for b_idx, b in enumerate(self._sub_menu_buttons):
+                            set_button_selected(b, b_idx == idx)
+                        return
+            return
+
+        if is_ui_button_pressed(event):
+            if self.sub_menu_open:
+                for idx, btn in enumerate(self._sub_menu_buttons):
+                    if event.ui_element == btn:
+                        self.sub_menu_index = idx
+                        self._handle_sub_menu_input(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+                        return
+            return
+
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 3:
+                self._dispatch_party_key(pygame.K_ESCAPE)
+                return
+            if event.button == 1 and not self.sub_menu_open:
+                self._handle_party_card_click(event.pos)
+                return
+            return
+
+        wheel = get_mouse_wheel_delta(event)
+        if wheel != 0:
+            self._dispatch_party_key(pygame.K_UP if wheel > 0 else pygame.K_DOWN)
+            return
+
         if event.type != pygame.KEYDOWN:
             return
+
+        self._dispatch_party_key(event.key)
+
+    def _dispatch_party_key(self, key: int) -> None:
+        event = pygame.event.Event(pygame.KEYDOWN, key=key)
 
         if self.swap_mode is not None:
             self._handle_swap_target_input(event)
@@ -154,6 +199,40 @@ class PartyView:
             self._dirty_details = True
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
             self._open_sub_menu()
+
+    def _handle_party_card_click(self, pos: tuple[int, int]) -> None:
+        clicked_kind: str | None = None
+        clicked_idx: int = -1
+        for idx, (panel, _lbl, _cid) in enumerate(self._active_cards):
+            if panel.get_abs_rect().collidepoint(pos):
+                clicked_kind = "active"
+                clicked_idx = idx
+                break
+        if clicked_kind is None:
+            for res_idx, panel, _lbl, _cid in self._reserve_cards:
+                if panel.get_abs_rect().collidepoint(pos):
+                    clicked_kind = "reserve"
+                    clicked_idx = res_idx
+                    break
+        if clicked_kind is None:
+            return
+
+        if self.swap_mode is not None:
+            for t_idx, target in enumerate(self.swap_targets):
+                if target == (clicked_kind, clicked_idx):
+                    self.swap_target_index = t_idx
+                    self._handle_swap_target_input(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+                    return
+            return
+
+        rows = self._selectable_rows()
+        for r_idx, row in enumerate(rows):
+            if row == (clicked_kind, clicked_idx):
+                self.cursor_idx = r_idx
+                self._dirty_list = True
+                self._dirty_details = True
+                self._open_sub_menu()
+                return
 
     def _open_sub_menu(self) -> None:
         kind, idx, char = self._get_selected_character()
@@ -536,12 +615,13 @@ class PartyView:
                     container=card,
                     object_id=ObjectID(class_id="@muted_label"),
                 )
+                eff = char.effective_stats
                 StatBar(
                     relative_rect=r(332, 6, 204, 22),
                     manager=mgr,
                     prefix="HP",
                     current_value=char.current_hp,
-                    max_value=char.base_stats.max_hp,
+                    max_value=eff.max_hp,
                     container=card,
                     object_id=ObjectID(object_id="#hp_bar"),
                 )
@@ -550,7 +630,7 @@ class PartyView:
                     manager=mgr,
                     prefix="MP",
                     current_value=char.current_mp,
-                    max_value=char.base_stats.max_mp,
+                    max_value=eff.max_mp,
                     container=card,
                     object_id=ObjectID(object_id="#mp_bar"),
                 )
@@ -627,12 +707,13 @@ class PartyView:
                     container=card,
                     object_id=ObjectID(class_id="@muted_label"),
                 )
+                r_eff = r_char.effective_stats
                 StatBar(
                     relative_rect=r(326, 4, 210, 20),
                     manager=mgr,
                     prefix="HP",
                     current_value=r_char.current_hp,
-                    max_value=r_char.base_stats.max_hp,
+                    max_value=r_eff.max_hp,
                     container=card,
                     object_id=ObjectID(object_id="#hp_bar"),
                 )
@@ -641,7 +722,7 @@ class PartyView:
                     manager=mgr,
                     prefix="MP",
                     current_value=r_char.current_mp,
-                    max_value=r_char.base_stats.max_mp,
+                    max_value=r_eff.max_mp,
                     container=card,
                     object_id=ObjectID(object_id="#mp_bar"),
                 )
@@ -658,10 +739,11 @@ class PartyView:
                 self._right_portrait.set_image(prt)
             self._last_detail_char_id = sel_char.id
 
-        stats = sel_char.base_stats
+        stats = sel_char.effective_stats
         role_txt = "Active Squad" if sel_kind == "active" else "Reserve Bench"
         weapon_txt = (sel_char.equipment.weapon or "None").replace("_", " ").title()
         armor_txt = (sel_char.equipment.armor or "None").replace("_", " ").title()
+        acc_txt = (sel_char.equipment.accessory or "None").replace("_", " ").title()
         abilities_txt = ", ".join(
             ab.replace("_", " ").title() for ab in sel_char.learned_abilities
         ) or "None"
@@ -683,6 +765,7 @@ class PartyView:
             gear_html = (
                 f"<b>Equipment</b><br>"
                 f"Weapon: {html.escape(weapon_txt)} &nbsp;|&nbsp; Armor: {html.escape(armor_txt)}<br>"
+                f"Accessory: {html.escape(acc_txt)}<br>"
                 f"<b>Abilities</b><br>{html.escape(abilities_txt)}"
             )
             self._right_gear_box.set_text(gear_html)

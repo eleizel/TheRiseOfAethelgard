@@ -75,8 +75,9 @@ def test_turn_order_preview_respects_speed_haste_and_defend_priority():
     assert all(isinstance(e, TurnOrderEntry) for e in preview)
     assert [e.speed for e in preview] == sorted([e.speed for e in preview], reverse=True)
 
-    # Apply SPEED_UP to slower Rowan so he outspeeds Rachel
+    # Equip Swift Pendant (+5 SPD) and apply SPEED_UP to Rowan so he outspeeds Rachel (15 eff SPD)
     rowan, rachel = party.active_members[0], party.active_members[1]
+    rowan.equipment.accessory = "swift_pendant"
     rowan.statuses.append(ActiveStatus(status=StatusType.SPEED_UP, duration=2))
     preview_haste = combat.get_turn_order_preview()
     assert preview_haste[0].actor_id == rowan.id

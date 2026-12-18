@@ -16,6 +16,11 @@ from src.entities.enemy import Enemy, EnemyTier
 from src.frontends.pygame_ce.combat_animator import CombatantAnimState, EnemySpriteManager
 from src.frontends.pygame_ce.combat_background import CombatBackgroundManager
 from src.frontends.pygame_ce.font_utils import get_font
+from src.frontends.pygame_ce.input_handler import (
+    get_mouse_wheel_delta,
+    is_ui_button_hovered,
+    is_ui_button_pressed,
+)
 from src.frontends.pygame_ce.music_engine import DynamicMusicEngine, resolve_music_context
 from src.frontends.pygame_ce.skill_vfx import SkillVFXConfig, get_skill_vfx_config
 from src.frontends.pygame_ce.ui_manager import (
@@ -95,6 +100,12 @@ class CombatView:
 
         # pygame-gui overlay widgets
         self._ui_widgets: list = []
+        self._main_buttons: list[pygame_gui.elements.UIButton] = []
+        self._skill_buttons: list[tuple[pygame_gui.elements.UIButton, int]] = []
+        self._item_buttons: list[tuple[pygame_gui.elements.UIButton, int]] = []
+        self._back_btn: pygame_gui.elements.UIButton | None = None
+        self._target_confirm_btn: pygame_gui.elements.UIButton | None = None
+        self._party_card_targets: list[tuple[pygame.Rect, str]] = []
         self._last_ui_signature: tuple | None = None
 
     @property
@@ -209,13 +220,16 @@ class CombatView:
         return living[target_idx] is char
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if not self.combat or event.type != pygame.KEYDOWN:
+        if not self.combat:
             return
 
         # Battle End confirmation (wait until final action presentation finishes)
         ui_phase = self._effective_ui_phase
         if ui_phase in (CombatPhase.VICTORY, CombatPhase.ESCAPED):
-            if event.key in (pygame.K_RETURN, pygame.K_SPACE):
+            if (
+                (event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_SPACE))
+                or (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1)
+            ):
                 if ui_phase == CombatPhase.VICTORY:
                     enemy_ids = {e.sprite_id for e in self.combat.enemies}
                     apply_combat_victory_hooks(self.session, enemy_ids)
@@ -223,22 +237,146 @@ class CombatView:
             return
 
         if ui_phase == CombatPhase.DEFEAT:
-            if event.key in (pygame.K_RETURN, pygame.K_SPACE):
+            if (
+                (event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_SPACE))
+                or (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1)
+            ):
                 self.session.transition_to(GameMode.TITLE)
             return
 
         if self.combat.phase != CombatPhase.COMMAND_INPUT:
             return
 
-        # Menu Navigation
+        if is_ui_button_hovered(event):
+            if self.menu_mode == "MAIN":
+                for idx, btn in enumerate(self._main_buttons):
+                    if event.ui_element == btn:
+                        self.main_index = idx
+                        for b_idx, b in enumerate(self._main_buttons):
+                            set_button_selected(b, b_idx == idx)
+                        self._last_ui_signature = self._ui_signature()
+                        return
+            elif self.menu_mode == "SKILLS":
+                for btn, ab_idx in self._skill_buttons:
+                    if event.ui_element == btn:
+                        self.skill_index = ab_idx
+                        for b, a_idx in self._skill_buttons:
+                            set_button_selected(b, a_idx == ab_idx)
+                        self._last_ui_signature = self._ui_signature()
+                        return
+            elif self.menu_mode == "ITEMS":
+                for btn, item_idx in self._item_buttons:
+                    if event.ui_element == btn:
+                        self.item_index = item_idx
+                        for b, i_idx in self._item_buttons:
+                            set_button_selected(b, i_idx == item_idx)
+                        self._last_ui_signature = self._ui_signature()
+                        return
+            return
+
+        if is_ui_button_pressed(event):
+            if self._back_btn is not None and event.ui_element == self._back_btn:
+                self._dispatch_combat_key(pygame.K_ESCAPE)
+                return
+            if self._target_confirm_btn is not None and event.ui_element == self._target_confirm_btn:
+                self._dispatch_combat_key(pygame.K_RETURN)
+                return
+            if self.menu_mode == "MAIN":
+                for idx, btn in enumerate(self._main_buttons):
+                    if event.ui_element == btn:
+                        self.main_index = idx
+                        self._dispatch_combat_key(pygame.K_RETURN)
+                        return
+            elif self.menu_mode == "SKILLS":
+                for btn, ab_idx in self._skill_buttons:
+                    if event.ui_element == btn:
+                        self.skill_index = ab_idx
+                        self._dispatch_combat_key(pygame.K_RETURN)
+                        return
+            elif self.menu_mode == "ITEMS":
+                for btn, item_idx in self._item_buttons:
+                    if event.ui_element == btn:
+                        self.item_index = item_idx
+                        self._dispatch_combat_key(pygame.K_RETURN)
+                        return
+            return
+
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 3:
+                self._dispatch_combat_key(pygame.K_ESCAPE)
+                return
+            if event.button == 1 and self.menu_mode == "TARGET":
+                self._handle_target_click(event.pos)
+                return
+            return
+
+        wheel = get_mouse_wheel_delta(event)
+        if wheel != 0:
+            self._dispatch_combat_key(pygame.K_UP if wheel > 0 else pygame.K_DOWN)
+            return
+
+        if event.type != pygame.KEYDOWN:
+            return
+
+        self._dispatch_combat_key(event.key)
+
+    def _dispatch_combat_key(self, key: int) -> None:
+        ev = pygame.event.Event(pygame.KEYDOWN, key=key)
         if self.menu_mode == "MAIN":
-            self._handle_main_menu_input(event)
+            self._handle_main_menu_input(ev)
         elif self.menu_mode == "SKILLS":
-            self._handle_skills_menu_input(event)
+            self._handle_skills_menu_input(ev)
         elif self.menu_mode == "ITEMS":
-            self._handle_items_menu_input(event)
+            self._handle_items_menu_input(ev)
         elif self.menu_mode == "TARGET":
-            self._handle_target_input(event)
+            self._handle_target_input(ev)
+
+    def _handle_target_click(self, pos: tuple[int, int]) -> None:
+        if not self.combat:
+            return
+        if self._back_btn is not None and self._back_btn.get_abs_rect().collidepoint(pos):
+            return
+        if self._target_confirm_btn is not None and self._target_confirm_btn.get_abs_rect().collidepoint(pos):
+            return
+        targets = CombatCommandService.get_valid_targets(
+            self.combat, self.selected_action_type, self.selected_ability_id
+        )
+        if not targets:
+            return
+        if CombatCommandService.is_fixed_scope(self.selected_action_type, self.selected_ability_id):
+            self._dispatch_combat_key(pygame.K_RETURN)
+            return
+
+        # Check party cards first (for ally-targeting skills/items)
+        for rect, cid in self._party_card_targets:
+            if rect.collidepoint(pos):
+                for idx, t in enumerate(targets):
+                    if t.id == cid:
+                        self.target_index = idx
+                        self._dispatch_combat_key(pygame.K_RETURN)
+                        return
+
+        # Otherwise check enemy anchors on 640x360 canvas
+        if self.ui_manager is not None:
+            sw, sh = self.ui_manager.manager.window_resolution
+            scale = min(sw / self.view_width, sh / self.view_height) if sw > 0 and sh > 0 else 1.0
+            if scale > 0:
+                dest_x = (sw - int(self.view_width * scale)) // 2
+                dest_y = (sh - int(self.view_height * scale)) // 2
+                cx = (pos[0] - dest_x) / scale
+                cy = (pos[1] - dest_y) / scale
+                best_idx = None
+                best_dist = 70.0
+                for idx, t in enumerate(targets):
+                    if t in self.combat.living_enemies:
+                        ex, ey = self._get_enemy_anchor(t)
+                        d = math.hypot(cx - ex, cy - ey)
+                        if d < best_dist:
+                            best_dist = d
+                            best_idx = idx
+                if best_idx is not None:
+                    self.target_index = best_idx
+                    self._dispatch_combat_key(pygame.K_RETURN)
 
     def _handle_main_menu_input(self, event: pygame.event.Event) -> None:
         if event.key in (pygame.K_UP, pygame.K_w):
@@ -1156,9 +1294,9 @@ class CombatView:
             (
                 c.id,
                 c.current_hp,
-                c.base_stats.max_hp,
+                c.effective_stats.max_hp,
                 c.current_mp,
-                c.base_stats.max_mp,
+                c.effective_stats.max_mp,
                 c.level,
                 c.is_alive,
                 tuple((s.status.name, s.duration) for s in c.statuses),
@@ -1194,6 +1332,12 @@ class CombatView:
         for w in self._ui_widgets:
             w.kill()
         self._ui_widgets.clear()
+        self._main_buttons.clear()
+        self._skill_buttons.clear()
+        self._item_buttons.clear()
+        self._back_btn = None
+        self._target_confirm_btn = None
+        self._party_card_targets.clear()
 
         if not self.ui_manager or not self.combat:
             return
@@ -1260,14 +1404,22 @@ class CombatView:
                     object_id=ObjectID(class_id="@rpg_button"),
                 )
                 set_button_selected(btn, idx == self.main_index)
+                self._main_buttons.append(btn)
 
         elif self.menu_mode == "SKILLS":
             pygame_gui.elements.UILabel(
-                relative_rect=r(48, 8, 324, 26),
-                text="Select Ability  [ESC Back]",
+                relative_rect=r(48, 8, 250, 26),
+                text="Select Ability",
                 manager=mgr,
                 container=action_panel,
                 object_id=ObjectID(class_id="@sub_header_label"),
+            )
+            self._back_btn = pygame_gui.elements.UIButton(
+                relative_rect=r(306, 6, 78, 26),
+                text="Back",
+                manager=mgr,
+                container=action_panel,
+                object_id=ObjectID(class_id="@rpg_button"),
             )
             if active_char:
                 for idx, ab_id in enumerate(active_char.learned_abilities[:6]):
@@ -1284,6 +1436,7 @@ class CombatView:
                         object_id=ObjectID(class_id="@rpg_button"),
                     )
                     set_button_selected(btn, idx == self.skill_index)
+                    self._skill_buttons.append((btn, idx))
 
         elif self.menu_mode == "ITEMS":
             items = [(iid, self.session.party.inventory.get(iid, 0)) for iid in self._get_combat_consumables()]
@@ -1291,11 +1444,18 @@ class CombatView:
             cur_page = (self.item_index // 6) if items else 0
             page_tag = f" ({cur_page + 1}/{total_pages})" if total_pages > 1 else ""
             pygame_gui.elements.UILabel(
-                relative_rect=r(48, 8, 324, 26),
-                text=f"Select Item{page_tag}  [ESC Back]",
+                relative_rect=r(48, 8, 250, 26),
+                text=f"Select Item{page_tag}",
                 manager=mgr,
                 container=action_panel,
                 object_id=ObjectID(class_id="@sub_header_label"),
+            )
+            self._back_btn = pygame_gui.elements.UIButton(
+                relative_rect=r(306, 6, 78, 26),
+                text="Back",
+                manager=mgr,
+                container=action_panel,
+                object_id=ObjectID(class_id="@rpg_button"),
             )
             if not items:
                 pygame_gui.elements.UILabel(
@@ -1320,6 +1480,7 @@ class CombatView:
                         object_id=ObjectID(class_id="@rpg_button"),
                     )
                     set_button_selected(btn, abs_idx == self.item_index)
+                    self._item_buttons.append((btn, abs_idx))
 
         elif self.menu_mode == "TARGET":
             from src.data.items import ITEM_REGISTRY as _IR
@@ -1337,18 +1498,32 @@ class CombatView:
             else:
                 hint = "Use Arrow Keys to select target"
             pygame_gui.elements.UILabel(
-                relative_rect=r(48, 8, 324, 26),
-                text="Choose Target  [ESC Back]",
+                relative_rect=r(48, 8, 250, 26),
+                text="Choose Target",
                 manager=mgr,
                 container=action_panel,
                 object_id=ObjectID(class_id="@sub_header_label"),
             )
+            self._back_btn = pygame_gui.elements.UIButton(
+                relative_rect=r(306, 6, 78, 26),
+                text="Back",
+                manager=mgr,
+                container=action_panel,
+                object_id=ObjectID(class_id="@rpg_button"),
+            )
             pygame_gui.elements.UILabel(
-                relative_rect=r(40, 56, 340, 30),
+                relative_rect=r(40, 50, 340, 30),
                 text=hint,
                 manager=mgr,
                 container=action_panel,
                 object_id=ObjectID(class_id="@muted_label"),
+            )
+            self._target_confirm_btn = pygame_gui.elements.UIButton(
+                relative_rect=r(120, 92, 180, 36),
+                text="Confirm Target",
+                manager=mgr,
+                container=action_panel,
+                object_id=ObjectID(class_id="@rpg_button_selected"),
             )
 
         # 3. Bottom-Right Party Status Table (compact 2x2 grid)
@@ -1377,6 +1552,7 @@ class CombatView:
                 container=status_panel,
                 object_id=ObjectID(class_id="@rpg_card_selected" if is_card_highlighted else "@rpg_card"),
             )
+            self._party_card_targets.append((card.get_abs_rect(), char.id))
 
             name_suffix = "" if char.is_alive else " [Fallen]"
             pygame_gui.elements.UILabel(
@@ -1397,12 +1573,13 @@ class CombatView:
                             manager=mgr,
                             container=card,
                         )
+            eff = char.effective_stats
             StatBar(
                 relative_rect=r(12, 35, 160, 22),
                 manager=mgr,
                 prefix="HP",
                 current_value=char.current_hp,
-                max_value=char.base_stats.max_hp,
+                max_value=eff.max_hp,
                 container=card,
                 object_id=ObjectID(object_id="#hp_bar"),
             )
@@ -1411,7 +1588,7 @@ class CombatView:
                 manager=mgr,
                 prefix="MP",
                 current_value=char.current_mp,
-                max_value=char.base_stats.max_mp,
+                max_value=eff.max_mp,
                 container=card,
                 object_id=ObjectID(object_id="#mp_bar"),
             )

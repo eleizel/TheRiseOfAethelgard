@@ -698,7 +698,7 @@ class RoundCombat:
         return any(s.status == status_type for s in actor.statuses)
 
     def _effective_speed(self, actor: Character | Enemy) -> float:
-        base_spd = float(actor.base_stats.speed if isinstance(actor, Character) else actor.stats.speed)
+        base_spd = float(actor.effective_stats.speed if isinstance(actor, Character) else actor.stats.speed)
         if self._has_status(actor, StatusType.SPEED_UP):
             base_spd *= 1.40
         return base_spd

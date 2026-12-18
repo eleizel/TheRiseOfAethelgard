@@ -19,6 +19,11 @@ from pygame_gui.elements import (
 from src.core.fsm import GameMode
 from src.data.items import ITEM_REGISTRY, ItemType
 from src.frontends.pygame_ce.combat_animator import EnemySpriteManager
+from src.frontends.pygame_ce.input_handler import (
+    get_mouse_wheel_delta,
+    is_ui_button_hovered,
+    is_ui_button_pressed,
+)
 from src.frontends.pygame_ce.music_engine import DynamicMusicEngine
 from src.frontends.pygame_ce.ui_manager import (
     GameUIManager,
@@ -109,6 +114,10 @@ class MenuView:
         self._equip_sig: tuple | None = None
         self._save_buttons: list[tuple[UIButton, str]] = []
         self._save_sig: tuple | None = None
+        self._quest_buttons: list[UIButton] = []
+        self._inv_picker_buttons: list[UIButton] = []
+        self._equip_picker_buttons: list[UIButton] = []
+        self._skill_tree_panel: UIPanel | None = None
         self._dirty_ui = False
 
     def on_enter(self) -> None:
@@ -123,6 +132,7 @@ class MenuView:
         self.roster_reordering = False
         self.status_message = "Viewing Roster"
         self._rebuild_ui()
+
 
     def on_exit(self) -> None:
         if self._modal_panel is not None:
@@ -164,23 +174,144 @@ class MenuView:
     def on_resize(self, width: int, height: int) -> None:
         self._rebuild_ui()
 
+
     def handle_event(self, event: pygame.event.Event) -> None:
+        if is_ui_button_hovered(event):
+            from src.frontends.pygame_ce.ui_manager import set_button_selected
+
+            if self.inventory_target_picker:
+                for idx, btn in enumerate(self._inv_picker_buttons):
+                    if event.ui_element == btn:
+                        self.target_char_index = idx
+                        for b_idx, b in enumerate(self._inv_picker_buttons):
+                            set_button_selected(b, b_idx == idx)
+                        return
+                return
+            if self.equipment_picking:
+                for idx, btn in enumerate(self._equip_picker_buttons):
+                    if event.ui_element == btn:
+                        self.equip_picker_index = idx
+                        for b_idx, b in enumerate(self._equip_picker_buttons):
+                            set_button_selected(b, b_idx == idx)
+                        return
+                return
+
+            tab = self.tabs[self.active_tab_idx]
+            if tab == "Inventory":
+                for idx, (btn, _lbl) in enumerate(self._inv_buttons):
+                    if event.ui_element == btn and self.item_index != idx:
+                        self.item_index = idx
+                        self._rebuild_ui()
+                        return
+            elif tab == "Save Game":
+                for idx, (btn, _lbl) in enumerate(self._save_buttons):
+                    if event.ui_element == btn and self.save_slot_index != idx:
+                        self.save_slot_index = idx
+                        self._rebuild_ui()
+                        return
+            elif tab == "Quests":
+                for idx, btn in enumerate(self._quest_buttons):
+                    if event.ui_element == btn:
+                        self.quest_index = idx
+                        for b_idx, b in enumerate(self._quest_buttons):
+                            set_button_selected(b, b_idx == idx)
+                        return
+            return
+
+        if is_ui_button_pressed(event):
+            if self.inventory_target_picker:
+                for idx, btn in enumerate(self._inv_picker_buttons):
+                    if event.ui_element == btn:
+                        self.target_char_index = idx
+                        self._dispatch_menu_key(pygame.K_RETURN)
+                        return
+                return
+            if self.equipment_picking:
+                for idx, btn in enumerate(self._equip_picker_buttons):
+                    if event.ui_element == btn:
+                        self.equip_picker_index = idx
+                        self._dispatch_menu_key(pygame.K_RETURN)
+                        return
+                return
+
+            for idx, btn in enumerate(self._tab_buttons):
+                if event.ui_element == btn:
+                    self.active_tab_idx = idx
+                    if self.tabs[idx] == "Return":
+                        self.session.transition_to(GameMode.EXPLORATION)
+                        return
+                    self._on_tab_switched()
+                    self._rebuild_ui()
+
+                    return
+
+            tab = self.tabs[self.active_tab_idx]
+            if tab == "Inventory":
+                for idx, (btn, _lbl) in enumerate(self._inv_buttons):
+                    if event.ui_element == btn:
+                        if self.item_index == idx:
+                            self._dispatch_menu_key(pygame.K_RETURN)
+                        else:
+                            self.item_index = idx
+                            self._rebuild_ui()
+
+                        return
+            elif tab == "Quests":
+                for idx, btn in enumerate(self._quest_buttons):
+                    if event.ui_element == btn:
+                        if self.quest_index == idx:
+                            self._dispatch_menu_key(pygame.K_RETURN)
+                        else:
+                            self.quest_index = idx
+                            self._rebuild_ui()
+
+                        return
+            elif tab == "Save Game":
+                for idx, (btn, _lbl) in enumerate(self._save_buttons):
+                    if event.ui_element == btn:
+                        self.save_slot_index = idx
+                        self._dispatch_menu_key(pygame.K_RETURN)
+                        return
+            return
+
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 3:
+                self._dispatch_menu_key(pygame.K_ESCAPE)
+                return
+            if event.button == 1 and not self.inventory_target_picker and not self.equipment_picking:
+                self._handle_menu_card_click(event.pos)
+                return
+            return
+
+        wheel = get_mouse_wheel_delta(event)
+        if wheel != 0:
+            self._dispatch_menu_key(pygame.K_UP if wheel > 0 else pygame.K_DOWN)
+            return
+
         if event.type != pygame.KEYDOWN:
             return
+
+        self._dispatch_menu_key(event.key)
+
+    def _dispatch_menu_key(self, key: int) -> None:
+        event = pygame.event.Event(pygame.KEYDOWN, key=key)
 
         if self.inventory_target_picker:
             self._handle_inventory_picker_input(event)
             self._rebuild_ui()
+
             return
 
         if self.equipment_picking:
             self._handle_equipment_picker_input(event)
             self._rebuild_ui()
+
             return
 
         if self.roster_reordering:
             self._handle_roster_input(event)
             self._rebuild_ui()
+
             return
 
         if event.key == pygame.K_ESCAPE:
@@ -191,11 +322,13 @@ class MenuView:
             self.active_tab_idx = (self.active_tab_idx - 1) % len(self.tabs)
             self._on_tab_switched()
             self._rebuild_ui()
+
             return
         if event.key == pygame.K_e:
             self.active_tab_idx = (self.active_tab_idx + 1) % len(self.tabs)
             self._on_tab_switched()
             self._rebuild_ui()
+
             return
 
         tab = self.tabs[self.active_tab_idx]
@@ -218,6 +351,42 @@ class MenuView:
 
         self._rebuild_ui()
 
+
+
+    def _handle_menu_card_click(self, pos: tuple[int, int]) -> None:
+        tab = self.tabs[self.active_tab_idx]
+        if tab == "Roster":
+            for idx, (panel, _lbl, _cid) in enumerate(self._roster_cards):
+                if panel.get_abs_rect().collidepoint(pos):
+                    if self.roster_reordering:
+                        self.roster_swap_target = idx
+                        self._dispatch_menu_key(pygame.K_RETURN)
+                    else:
+                        self.char_index = idx
+                        self._rebuild_ui()
+                    return
+        elif tab == "Equipment":
+            for idx, (panel, _lbl, _slot) in enumerate(self._equip_cards):
+                if panel.get_abs_rect().collidepoint(pos):
+                    self.slot_index = idx
+                    self._dispatch_menu_key(pygame.K_RETURN)
+                    return
+        elif tab == "Skill Trees" and self._skill_tree_panel is not None:
+            panel_rect = self._skill_tree_panel.get_abs_rect()
+            if panel_rect.collidepoint(pos):
+                rel_pos = (pos[0] - panel_rect.left, pos[1] - panel_rect.top)
+                for r_idx, row in enumerate(self._skill_rows):
+                    for c_idx, nid in enumerate(row):
+                        rect = self._skill_node_rects.get(nid)
+                        if rect is not None and rect.collidepoint(rel_pos):
+                            if self.node_index == r_idx and self.skill_col_index == c_idx:
+                                self._dispatch_menu_key(pygame.K_RETURN)
+                            else:
+                                self.node_index = r_idx
+                                self.skill_col_index = c_idx
+                                self._skill_header_focused = False
+                                self._rebuild_ui()
+                            return
     def _on_tab_switched(self) -> None:
         self.quest_index = 0
         self.item_index = 0
@@ -442,6 +611,13 @@ class MenuView:
         """Draw dark backdrop onto 640x360 canvas; all Camp Journal widgets render in HD overlay."""
         surface.fill((12, 14, 24))
 
+    def _format_tab_label(self, tab_name: str) -> str:
+        if tab_name == "Skill Trees":
+            total_sp, unlockable = self.controller.get_unspent_sp_summary()
+            if unlockable > 0:
+                return f"Skill Trees ({total_sp})"
+        return tab_name
+
     def _build_chrome(self, mgr, r) -> None:
         self._root_panel = UIPanel(
             relative_rect=r(0, 0, 1280, 720),
@@ -485,7 +661,7 @@ class MenuView:
             is_active = idx == self.active_tab_idx
             btn = UIButton(
                 relative_rect=r(start_x + idx * (tab_w + gap), 66, tab_w, 42),
-                text=tab_name,
+                text=self._format_tab_label(tab_name),
                 manager=mgr,
                 container=self._root_panel,
                 object_id=ObjectID(class_id="@rpg_tab_active" if is_active else "@rpg_tab"),
@@ -530,6 +706,9 @@ class MenuView:
                 want_id = "@rpg_tab_active" if idx == self.active_tab_idx else "@rpg_tab"
                 if (btn.class_ids or [None])[-1] != want_id:
                     btn.change_object_id(ObjectID(class_id=want_id))
+                want_text = self._format_tab_label(self.tabs[idx])
+                if btn.text != want_text:
+                    btn.set_text(want_text)
 
         if self._modal_panel is not None:
             self._modal_panel.kill()
@@ -712,12 +891,13 @@ class MenuView:
                 container=card,
                 object_id=ObjectID(class_id="@muted_label"),
             )
+            eff = char.effective_stats
             StatBar(
                 relative_rect=r(364, 18, 166, 22),
                 manager=mgr,
                 prefix="HP",
                 current_value=char.current_hp,
-                max_value=char.base_stats.max_hp,
+                max_value=eff.max_hp,
                 container=card,
                 object_id=ObjectID(object_id="#hp_bar"),
             )
@@ -726,7 +906,7 @@ class MenuView:
                 manager=mgr,
                 prefix="MP",
                 current_value=char.current_mp,
-                max_value=char.base_stats.max_mp,
+                max_value=eff.max_mp,
                 container=card,
                 object_id=ObjectID(object_id="#mp_bar"),
             )
@@ -823,6 +1003,7 @@ class MenuView:
         total_h = r(0, 0, 1, max(466, len(entries) * 54 + 16)).height
         scroll.set_scrollable_area_dimensions((max(100, scroll_rect.width - 28), total_h))
 
+        self._quest_buttons.clear()
         for idx, (qid, is_done) in enumerate(entries):
             defn = qm.registry.get(qid)
             if defn is None:
@@ -836,13 +1017,14 @@ class MenuView:
             else:
                 state_tag = ""
             prefix = "> " if is_sel else "  "
-            UIButton(
+            qbtn = UIButton(
                 relative_rect=r(8, 8 + idx * 54, 492, 46),
                 text=f"{prefix}[{cat_tag}] {defn.title}{state_tag}",
                 manager=mgr,
                 container=scroll,
                 object_id=ObjectID(class_id="@rpg_button_selected" if is_sel else "@rpg_button"),
             )
+            self._quest_buttons.append(qbtn)
 
         q_rect = r(8, 8 + self.quest_index * 54, 492, 46)
         self._quest_scroll_y = ensure_row_visible(
@@ -1157,7 +1339,9 @@ class MenuView:
             f"<b>Attack:</b> {eff.attack}<br>"
             f"<b>Defense:</b> {eff.defense}<br>"
             f"<b>Magic Atk:</b> {eff.magic_attack}<br>"
-            f"<b>Speed:</b> {eff.speed}"
+            f"<b>Magic Def:</b> {eff.magic_defense}<br>"
+            f"<b>Speed:</b> {eff.speed}<br>"
+            f"<b>Crit:</b> {int(round(eff.crit_chance * 100))}%"
         )
         UITextBox(
             html_text=stats_html,
@@ -1201,7 +1385,8 @@ class MenuView:
             if idx == active_idx:
                 pills.append(f"[{idx + 1}] > {m.name} ({m.skill_points} SP) <")
             else:
-                pills.append(f"[{idx + 1}] {m.name}")
+                star = "*" if self.controller.has_unlockable_skill_nodes(m) else ""
+                pills.append(f"[{idx + 1}] {m.name}{star}")
         focus_tag = "  [A/D Switch | S Tree]" if self._skill_header_focused else "  [Tab / 1-4 Switch]"
         return "   ".join(pills) + focus_tag
 
@@ -1420,6 +1605,7 @@ class MenuView:
             container=self._tab_container,
             object_id=ObjectID(class_id="@rpg_panel_gold"),
         )
+        self._skill_tree_panel = left_panel
         attach_ornate_corners(left_panel, self.ui_manager)
         right_panel = UIPanel(
             relative_rect=r(874, 156, 378, 482),
@@ -1569,18 +1755,21 @@ class MenuView:
             container=self._modal_panel,
             object_id=ObjectID(class_id="@sub_header_label"),
         )
+        self._inv_picker_buttons.clear()
         for idx, char in enumerate(members):
             is_sel = idx == self.target_char_index
             prefix = "> " if is_sel else "  "
-            UIButton(
+            eff = char.effective_stats
+            ibtn = UIButton(
                 relative_rect=r(24, 62 + idx * 54, 552, 46),
-                text=f"{prefix}{char.name}  (HP {char.current_hp}/{char.base_stats.max_hp} | MP {char.current_mp}/{char.base_stats.max_mp})",
+                text=f"{prefix}{char.name}  (HP {char.current_hp}/{eff.max_hp} | MP {char.current_mp}/{eff.max_mp})",
                 manager=mgr,
                 container=self._modal_panel,
                 object_id=ObjectID(
                     class_id="@rpg_button_selected" if is_sel else "@rpg_button"
                 ),
             )
+            self._inv_picker_buttons.append(ibtn)
         UILabel(
             relative_rect=r(24, modal_h - 36, 552, 24),
             text="[ENTER] Confirm   [ESC] Cancel",
@@ -1589,27 +1778,79 @@ class MenuView:
             object_id=ObjectID(class_id="@muted_label"),
         )
 
+    def _format_equipment_picker_preview_html(
+        self, char, slot_idx: int, candidate_id: str | None
+    ) -> str:
+        eff = char.effective_stats
+        deltas = self.controller.compute_equipment_stat_deltas(char, slot_idx, candidate_id)
+        if candidate_id and candidate_id in ITEM_REGISTRY:
+            it_def = ITEM_REGISTRY[candidate_id]
+            title = html.escape(it_def.name)
+            desc = html.escape(it_def.description)
+        else:
+            title = "[Unequip / Empty]"
+            desc = "Remove the currently equipped item from this slot."
+
+        stat_rows: list[str] = []
+        for attr, lbl in (
+            ("max_hp", "Max HP"),
+            ("max_mp", "Max MP"),
+            ("attack", "Attack"),
+            ("defense", "Defense"),
+            ("magic_attack", "Magic Atk"),
+            ("magic_defense", "Magic Def"),
+            ("speed", "Speed"),
+        ):
+            cur_v = getattr(eff, attr)
+            d_v = int(deltas[attr])
+            new_v = cur_v + d_v
+            if d_v > 0:
+                d_str = f"<font color='#78F08C'>(+{d_v})</font>"
+            elif d_v < 0:
+                d_str = f"<font color='#EB7878'>({d_v})</font>"
+            else:
+                d_str = "<font color='#A6B0C8'>(=)</font>"
+            stat_rows.append(f"<b>{lbl}:</b> {cur_v} -> {new_v} {d_str}")
+
+        cur_crit = int(round(eff.crit_chance * 100))
+        d_crit = int(round(float(deltas["crit_chance"]) * 100))
+        new_crit = cur_crit + d_crit
+        if d_crit > 0:
+            c_str = f"<font color='#78F08C'>(+{d_crit}%)</font>"
+        elif d_crit < 0:
+            c_str = f"<font color='#EB7878'>({d_crit}%)</font>"
+        else:
+            c_str = "<font color='#A6B0C8'>(=)</font>"
+        stat_rows.append(f"<b>Crit:</b> {cur_crit}% -> {new_crit}% {c_str}")
+
+        return (
+            f"<b><font color='#FFE078' size=4>{title}</font></b><br>"
+            f"<font color='#B8C0D6'>{desc}</font><br><br>"
+            f"<b>Stat Comparison ({html.escape(char.name)}):</b><br>"
+            + "<br>".join(stat_rows)
+        )
+
     def _build_equipment_picker_modal(self, mgr, r) -> None:
         options = self._get_compatible_equipment_options(self.slot_index)
         slot_name = ["Weapon", "Armor", "Accessory"][self.slot_index]
         visible = min(len(options), 6)
-        modal_h = 120 + visible * 52
+        modal_h = max(360, 120 + visible * 52)
         modal_y = (720 - modal_h) // 2
 
         self._modal_panel = UIPanel(
-            relative_rect=r(320, modal_y, 640, modal_h),
+            relative_rect=r(210, modal_y, 860, modal_h),
             starting_height=10,
             manager=mgr,
             object_id=ObjectID(class_id="@rpg_panel_gold"),
         )
         UILabel(
-            relative_rect=r(24, 16, 592, 34),
+            relative_rect=r(24, 16, 812, 34),
             text=f"Choose {slot_name}",
             manager=mgr,
             container=self._modal_panel,
             object_id=ObjectID(class_id="@sub_header_label"),
         )
-        scroll_rect = r(20, 60, 600, modal_h - 104)
+        scroll_rect = r(20, 60, 440, modal_h - 104)
         scroll = UIScrollingContainer(
             relative_rect=scroll_rect,
             manager=mgr,
@@ -1619,6 +1860,7 @@ class MenuView:
         total_h = r(0, 0, 1, max(100, len(options) * 52)).height
         scroll.set_scrollable_area_dimensions((max(100, scroll_rect.width - 30), total_h))
 
+        self._equip_picker_buttons.clear()
         for idx, opt_id in enumerate(options):
             is_sel = idx == self.equip_picker_index
             prefix = "> " if is_sel else "  "
@@ -1627,8 +1869,8 @@ class MenuView:
                 if opt_id is None
                 else (ITEM_REGISTRY[opt_id].name if opt_id in ITEM_REGISTRY else opt_id)
             )
-            UIButton(
-                relative_rect=r(4, idx * 52, 562, 44),
+            ebtn = UIButton(
+                relative_rect=r(4, idx * 52, 404, 44),
                 text=f"{prefix}{label}",
                 manager=mgr,
                 container=scroll,
@@ -1636,12 +1878,26 @@ class MenuView:
                     class_id="@rpg_button_selected" if is_sel else "@rpg_button"
                 ),
             )
-        eq_rect = r(4, self.equip_picker_index * 52, 562, 44)
+            self._equip_picker_buttons.append(ebtn)
+        eq_rect = r(4, self.equip_picker_index * 52, 404, 44)
         self._equip_picker_scroll_y = ensure_row_visible(
             scroll, float(eq_rect.top), float(eq_rect.bottom + 8), prev_scroll_y=self._equip_picker_scroll_y
         )
+
+        members = self.session.party.active_members
+        if members and options:
+            char = members[min(self.char_index, len(members) - 1)]
+            sel_opt = options[min(self.equip_picker_index, len(options) - 1)]
+            UITextBox(
+                html_text=self._format_equipment_picker_preview_html(char, self.slot_index, sel_opt),
+                relative_rect=r(474, 60, 366, modal_h - 104),
+                manager=mgr,
+                container=self._modal_panel,
+                object_id=ObjectID(class_id="@rpg_textbox_clean"),
+            )
+
         UILabel(
-            relative_rect=r(24, modal_h - 36, 592, 24),
+            relative_rect=r(24, modal_h - 36, 812, 24),
             text="[ENTER] Equip / Replace   [ESC] Cancel",
             manager=mgr,
             container=self._modal_panel,

@@ -50,9 +50,7 @@ class GameUIManager:
         self.manager.set_window_resolution((self.window_width, self.window_height))
 
     def process_event(self, event: pygame.event.Event) -> bool:
-        """Forward non-mouse events to pygame_gui (enforcing keyboard-only RPG controls)."""
-        if event.type in MOUSE_EVENT_TYPES:
-            return False
+        """Forward all events (including mouse, wheel, and keyboard) to pygame_gui."""
         return self.manager.process_events(event)
 
     def update(self, dt: float) -> None:

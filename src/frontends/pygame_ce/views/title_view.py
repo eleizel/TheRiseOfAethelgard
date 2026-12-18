@@ -6,11 +6,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pygame
-import pygame_gui
 from pygame_gui.core import ObjectID
 from pygame_gui.elements import UIButton, UIImage, UILabel, UIPanel
 
 from src.core.fsm import GameMode
+from src.frontends.pygame_ce.input_handler import (
+    get_mouse_wheel_delta,
+    is_ui_button_hovered,
+    is_ui_button_pressed,
+)
 from src.frontends.pygame_ce.music_engine import DynamicMusicEngine, MusicContext
 from src.frontends.pygame_ce.ui_manager import (
     GameUIManager,
@@ -326,6 +330,14 @@ class TitleView:
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if self.load_slot_open:
+            wheel = get_mouse_wheel_delta(event)
+            if wheel != 0:
+                self.load_slot_index = (self.load_slot_index - wheel) % 4
+                self._refresh_load_selection()
+                return
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+                self._close_load_modal()
+                return
             if event.type == pygame.KEYDOWN:
                 if event.key in (pygame.K_UP, pygame.K_w):
                     self.load_slot_index = (self.load_slot_index - 1) % 4
@@ -337,12 +349,24 @@ class TitleView:
                     self._confirm_load_slot()
                 elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
                     self._close_load_modal()
-            elif event.type == pygame_gui.UI_BUTTON_PRESSED:
+            elif is_ui_button_hovered(event):
+                for idx, btn in enumerate(self._load_buttons):
+                    if event.ui_element == btn:
+                        self.load_slot_index = idx
+                        self._refresh_load_selection()
+                        return
+            elif is_ui_button_pressed(event):
                 for idx, btn in enumerate(self._load_buttons):
                     if event.ui_element == btn:
                         self.load_slot_index = idx
                         self._confirm_load_slot()
                         return
+            return
+
+        wheel = get_mouse_wheel_delta(event)
+        if wheel != 0:
+            self.selected_index = (self.selected_index - wheel) % len(self.options)
+            self._refresh_button_selection()
             return
 
         if event.type == pygame.KEYDOWN:
@@ -356,7 +380,13 @@ class TitleView:
                 self._choose_option()
             elif event.key == pygame.K_m and self.music_engine:
                 self.music_engine.toggle_mute()
-        elif event.type == pygame_gui.UI_BUTTON_PRESSED:
+        elif is_ui_button_hovered(event):
+            for idx, btn in enumerate(self._buttons):
+                if event.ui_element == btn:
+                    self.selected_index = idx
+                    self._refresh_button_selection()
+                    return
+        elif is_ui_button_pressed(event):
             for idx, btn in enumerate(self._buttons):
                 if event.ui_element == btn:
                     self.selected_index = idx

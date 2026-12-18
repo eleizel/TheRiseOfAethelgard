@@ -13,15 +13,26 @@ from src.data.enemies import generate_encounter_for_map
 from src.data.story.act_intros import get_act_intro_by_id, get_unseen_act_intro_for_quest
 from src.frontends.pygame_ce.camera import Camera
 from src.frontends.pygame_ce.hd2d_renderer import HD2DRenderer
+from src.frontends.pygame_ce.input_handler import (
+    GamepadManager,
+    get_mouse_wheel_delta,
+    is_ui_button_hovered,
+    is_ui_button_pressed,
+)
 from src.frontends.pygame_ce.music_engine import DynamicMusicEngine, resolve_music_context
-from src.frontends.pygame_ce.ui_manager import GameUIManager, StatBar
+from src.frontends.pygame_ce.ui_manager import GameUIManager
 from src.frontends.pygame_ce.views.act_intro_overlay import ActIntroOverlay
 from src.systems.combat.round_combat import RoundCombat
 from src.systems.exploration.encounter_system import EncounterSystem
+from src.systems.exploration.fast_travel import (
+    FastTravelHub,
+    classify_minimap_marker,
+    get_unlocked_hubs,
+)
 from src.systems.exploration.map_data import Tilemap, load_map
 
 if TYPE_CHECKING:
-    from pygame_gui.elements import UILabel, UIPanel
+    from pygame_gui.elements import UIButton, UILabel, UIPanel
 
     from src.core.session import GameSession
 
@@ -36,12 +47,14 @@ class ExplorationView:
         view_width: int = 640,
         view_height: int = 360,
         ui_manager: GameUIManager | None = None,
+        gamepad: GamepadManager | None = None,
     ) -> None:
         self.session = session
         self.music_engine = music_engine
         self.view_width = view_width
         self.view_height = view_height
         self.ui_manager = ui_manager or GameUIManager()
+        self.gamepad = gamepad
 
         self.camera = Camera(view_width=view_width, view_height=view_height)
         self.renderer = HD2DRenderer(view_width=view_width, view_height=view_height)
@@ -64,10 +77,6 @@ class ExplorationView:
         # HUD widgets
         self._area_panel: UIPanel | None = None
         self._area_label: UILabel | None = None
-        self._leader_panel: UIPanel | None = None
-        self._leader_label: UILabel | None = None
-        self._hp_bar: StatBar | None = None
-        self._mp_bar: StatBar | None = None
         self._bottom_panel: UIPanel | None = None
         self._gold_label: UILabel | None = None
         self._controls_label: UILabel | None = None
@@ -78,6 +87,23 @@ class ExplorationView:
         self._toast_label: UILabel | None = None
         self._toast_timer: float = 0.0
         self._toast_text: str = ""
+
+        # Minimap & Fast Travel state
+        self.show_minimap: bool = True
+        self.fast_travel_open: bool = False
+        self.fast_travel_index: int = 0
+        self._fast_travel_panel: UIPanel | None = None
+        self._fast_travel_buttons: list[UIButton] = []
+        self._fast_travel_hubs: list[FastTravelHub] = []
+
+        # Mouse navigation & quick-action buttons
+        self._mouse_target: tuple[float, float] | None = None
+        self._mouse_interact_trigger_id: str | None = None
+        self._mouse_ring_timer: float = 0.0
+        self._minimap_rect: pygame.Rect | None = None
+        self._btn_travel: UIButton | None = None
+        self._btn_map: UIButton | None = None
+        self._btn_menu: UIButton | None = None
         self.act_intro_overlay = ActIntroOverlay(
             music_engine=self.music_engine,
             restore_context_resolver=lambda: resolve_music_context(
@@ -103,7 +129,7 @@ class ExplorationView:
 
     def _build_hud(self) -> None:
         from pygame_gui.core import ObjectID
-        from pygame_gui.elements import UILabel, UIPanel, UITextBox
+        from pygame_gui.elements import UIButton, UILabel, UIPanel, UITextBox
 
         self.on_exit()
         mgr = self.ui_manager.manager
@@ -124,45 +150,15 @@ class ExplorationView:
             object_id=ObjectID(class_id="@area_banner"),
         )
 
-        # 2. Top-Right Party Leader Card
-        if self.session.party.active_members:
-            self._leader_panel = UIPanel(
-                relative_rect=r(920, 18, 340, 102),
-                starting_height=1,
-                manager=mgr,
-                object_id=ObjectID(class_id="@rpg_panel_gold"),
-            )
-            self._leader_label = UILabel(
-                relative_rect=r(16, 8, 308, 28),
-                text="",
-                manager=mgr,
-                container=self._leader_panel,
-                object_id=ObjectID(class_id="@sub_header_label"),
-            )
-            self._hp_bar = StatBar(
-                relative_rect=r(16, 40, 308, 22),
-                manager=mgr,
-                prefix="HP",
-                container=self._leader_panel,
-                object_id=ObjectID(object_id="#hp_bar"),
-            )
-            self._mp_bar = StatBar(
-                relative_rect=r(16, 68, 308, 22),
-                manager=mgr,
-                prefix="MP",
-                container=self._leader_panel,
-                object_id=ObjectID(object_id="#mp_bar"),
-            )
-
-        # 3. Active Quest Tracker (below Area Banner)
+        # 2. Active Quest Tracker (below Area Banner)
         self._quest_panel = UIPanel(
-            relative_rect=r(20, 76, 360, 96),
+            relative_rect=r(20, 74, 360, 72),
             starting_height=1,
             manager=mgr,
             object_id=ObjectID(class_id="@rpg_panel"),
         )
         self._quest_title_label = UILabel(
-            relative_rect=r(12, 6, 336, 24),
+            relative_rect=r(12, 6, 336, 22),
             text="",
             manager=mgr,
             container=self._quest_panel,
@@ -170,7 +166,7 @@ class ExplorationView:
         )
         self._quest_step_label = UITextBox(
             html_text="",
-            relative_rect=r(12, 30, 336, 60),
+            relative_rect=r(12, 28, 336, 38),
             manager=mgr,
             container=self._quest_panel,
             object_id=ObjectID(class_id="@rpg_textbox_clean"),
@@ -201,34 +197,45 @@ class ExplorationView:
             object_id=ObjectID(class_id="@rpg_panel"),
         )
         self._gold_label = UILabel(
-            relative_rect=r(18, 7, 220, 28),
+            relative_rect=r(18, 7, 180, 28),
             text="",
             manager=mgr,
             container=self._bottom_panel,
             object_id=ObjectID(class_id="@sub_header_label"),
         )
         self._controls_label = UILabel(
-            relative_rect=r(380, 7, 840, 28),
-            text="[WASD / Arrows] Move   [Shift] Dash   [Space / Enter] Interact   [M] Mute   [ESC] Menu",
+            relative_rect=r(205, 7, 680, 28),
+            text="[WASD / Click / Stick] Move   [Space / A] Interact   [Shift] Dash",
             manager=mgr,
             container=self._bottom_panel,
             object_id=ObjectID(class_id="@footer_label"),
+        )
+        self._btn_travel = UIButton(
+            relative_rect=r(900, 6, 110, 32),
+            text="Travel [T]",
+            manager=mgr,
+            container=self._bottom_panel,
+            object_id=ObjectID(class_id="@menu_btn"),
+        )
+        self._btn_map = UIButton(
+            relative_rect=r(1018, 6, 98, 32),
+            text="Map [Tab]",
+            manager=mgr,
+            container=self._bottom_panel,
+            object_id=ObjectID(class_id="@menu_btn"),
+        )
+        self._btn_menu = UIButton(
+            relative_rect=r(1124, 6, 102, 32),
+            text="Menu [ESC]",
+            manager=mgr,
+            container=self._bottom_panel,
+            object_id=ObjectID(class_id="@menu_btn"),
         )
         self._sync_hud()
 
     def _sync_hud(self) -> None:
         if self._area_label is not None and self._area_label.text != self.current_map.name:
             self._area_label.set_text(self.current_map.name)
-
-        if self.session.party.active_members and self._leader_label is not None:
-            leader = self.session.party.active_members[0]
-            self._leader_label.set_text(f"{leader.name} (Lv. {leader.level})")
-            max_hp = max(1, leader.base_stats.max_hp)
-            max_mp = max(1, leader.base_stats.max_mp)
-            if self._hp_bar is not None:
-                self._hp_bar.set_values(leader.current_hp, max_hp)
-            if self._mp_bar is not None:
-                self._mp_bar.set_values(leader.current_mp, max_mp)
 
         if self._gold_label is not None:
             self._gold_label.set_text(f"Gold: {self.session.party.gold} G")
@@ -257,7 +264,6 @@ class ExplorationView:
         if self.act_intro_overlay.active:
             for panel in (
                 self._area_panel,
-                self._leader_panel,
                 self._bottom_panel,
                 self._quest_panel,
                 self._toast_panel,
@@ -265,7 +271,7 @@ class ExplorationView:
                 if panel is not None:
                     panel.hide()
         else:
-            for panel in (self._area_panel, self._leader_panel, self._bottom_panel):
+            for panel in (self._area_panel, self._bottom_panel):
                 if panel is not None:
                     panel.show()
 
@@ -317,11 +323,17 @@ class ExplorationView:
             self.session.transition_to(GameMode.DIALOGUE)
 
     def on_exit(self) -> None:
-        for attr in ("_area_panel", "_leader_panel", "_bottom_panel", "_quest_panel", "_toast_panel"):
+        self._close_fast_travel()
+        self._mouse_target = None
+        self._mouse_interact_trigger_id = None
+        for attr in ("_area_panel", "_bottom_panel", "_quest_panel", "_toast_panel"):
             widget = getattr(self, attr, None)
             if widget is not None:
                 widget.kill()
                 setattr(self, attr, None)
+        self._btn_travel = None
+        self._btn_map = None
+        self._btn_menu = None
         self._area_label = None
         self._leader_label = None
         self._hp_bar = None
@@ -364,8 +376,55 @@ class ExplorationView:
         if self.act_intro_overlay.active:
             self.act_intro_overlay.handle_event(event)
             return
+
+        if self.fast_travel_open:
+            self._handle_fast_travel_event(event)
+            return
+
+        if is_ui_button_hovered(event):
+            from src.frontends.pygame_ce.ui_manager import set_button_selected
+
+            for idx, btn in enumerate(self._fast_travel_buttons):
+                if event.ui_element == btn:
+                    self.fast_travel_index = idx
+                    for b_idx, b in enumerate(self._fast_travel_buttons):
+                        set_button_selected(b, b_idx == idx, "@menu_btn", "@menu_btn_selected")
+                    return
+
+        if is_ui_button_pressed(event):
+            if event.ui_element == self._btn_travel:
+                self._open_fast_travel()
+                return
+            elif event.ui_element == self._btn_map:
+                self.show_minimap = not self.show_minimap
+                return
+            elif event.ui_element == self._btn_menu:
+                self.session.transition_to(GameMode.MENU)
+                return
+
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 3:
+                self.session.transition_to(GameMode.MENU)
+                return
+            elif event.button == 1:
+                if self._minimap_rect is not None and self._minimap_rect.collidepoint(event.pos):
+                    self._open_fast_travel()
+                    return
+                if self._is_point_over_hud(event.pos):
+                    return
+                world_pos = self._screen_to_world(event.pos)
+                if world_pos is not None:
+                    self._handle_world_click(world_pos[0], world_pos[1])
+                return
+
         if event.type == pygame.KEYDOWN:
-            if event.key in (pygame.K_SPACE, pygame.K_RETURN):
+            if event.key == pygame.K_TAB:
+                self.show_minimap = not self.show_minimap
+                return
+            elif event.key == pygame.K_t:
+                self._open_fast_travel()
+                return
+            elif event.key in (pygame.K_SPACE, pygame.K_RETURN):
                 # Check dialogue triggers from any direction: pick the best/closest matching trigger
                 reach = 24.0
                 facing_x = self.player_x + (reach if self.facing == "right" else (-reach if self.facing == "left" else 0.0))
@@ -409,7 +468,10 @@ class ExplorationView:
                     self.session.transition_to(GameMode.DIALOGUE)
             return
 
-        # Read movement keys
+        if self.fast_travel_open:
+            return
+
+        # Read movement keys + gamepad
         keys = pygame.key.get_pressed()
         move_x = 0.0
         move_y = 0.0
@@ -427,8 +489,59 @@ class ExplorationView:
             move_y += 1.0
             self.facing = "down"
 
+        pad_dashing = False
+        if self.gamepad is not None:
+            gx, gy, pad_dashing = self.gamepad.get_movement_vector()
+            if gx != 0.0 or gy != 0.0:
+                move_x = gx
+                move_y = gy
+                if abs(gx) >= abs(gy):
+                    self.facing = "right" if gx > 0 else "left"
+                else:
+                    self.facing = "down" if gy > 0 else "up"
+
+        if move_x != 0.0 or move_y != 0.0:
+            self._mouse_target = None
+            self._mouse_interact_trigger_id = None
+        else:
+            if pygame.mouse.get_pressed()[0]:
+                mpos = pygame.mouse.get_pos()
+                if (
+                    (self._minimap_rect is None or not self._minimap_rect.collidepoint(mpos))
+                    and not self._is_point_over_hud(mpos)
+                ):
+                    wpos = self._screen_to_world(mpos)
+                    if wpos is not None:
+                        self._mouse_target = wpos
+                        self._mouse_interact_trigger_id = None
+
+            if self._mouse_target is not None:
+                tx, ty = self._mouse_target
+                dx = tx - self.player_x
+                dy = ty - self.player_y
+                dist = math.hypot(dx, dy)
+                stop_dist = 42.0 if self._mouse_interact_trigger_id else 6.0
+                if dist <= stop_dist:
+                    self._mouse_target = None
+                    if self._mouse_interact_trigger_id is not None:
+                        tid = self._mouse_interact_trigger_id
+                        self._mouse_interact_trigger_id = None
+                        self._trigger_dialogue_by_id(tid)
+                        return
+                else:
+                    move_x = dx / dist
+                    move_y = dy / dist
+                    if abs(dx) >= abs(dy):
+                        self.facing = "right" if dx > 0 else "left"
+                    else:
+                        self.facing = "down" if dy > 0 else "up"
+
+        if self._mouse_ring_timer > 0.0:
+            self._mouse_ring_timer = max(0.0, self._mouse_ring_timer - dt)
+
         # Sprint toggle
-        speed = self.player_speed * 1.5 if (keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]) else self.player_speed
+        is_dashing = bool(keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT] or pad_dashing)
+        speed = self.player_speed * 1.5 if is_dashing else self.player_speed
 
         # Normalize diagonal movement
         length = math.sqrt(move_x ** 2 + move_y ** 2)
@@ -461,6 +574,9 @@ class ExplorationView:
             self.player_y - movement_start[1],
         )
         self.is_moving = moved_distance > 0.01
+        if not self.is_moving and self._mouse_target is not None:
+            self._mouse_target = None
+            self._mouse_interact_trigger_id = None
         if self.is_moving:
             self.walk_animation_time += max(0.0, dt)
         else:
@@ -554,7 +670,291 @@ class ExplorationView:
             time_sec=self.time_sec,
             player_animation_time=self.walk_animation_time,
         )
+        if self._mouse_target is not None:
+            tx = int(self._mouse_target[0] - self.camera.x)
+            ty = int(self._mouse_target[1] - self.camera.y)
+            pygame.draw.circle(surface, (235, 200, 90), (tx, ty), 6, 1)
 
     def draw_screen_overlay(self, screen: pygame.Surface) -> None:
+        if self.show_minimap and not self.act_intro_overlay.active and self.current_map is not None:
+            self._draw_minimap(screen)
+        else:
+            self._minimap_rect = None
         if self.act_intro_overlay.active:
             self.act_intro_overlay.draw(screen)
+
+    # ------------------------------------------------------------------
+    # Fast Travel Modal
+    # ------------------------------------------------------------------
+    def _show_toast(self, text: str, duration: float = 3.0) -> None:
+        self._toast_text = text
+        self._toast_timer = duration
+        self._sync_hud()
+
+    def _open_fast_travel(self) -> None:
+        hubs = get_unlocked_hubs(self.session.navigation.discovered_maps)
+        if not hubs:
+            self._show_toast("No Fast Travel destinations unlocked yet.")
+            return
+        self._fast_travel_hubs = hubs
+        self.fast_travel_open = True
+        self.fast_travel_index = 0
+        for idx, hub in enumerate(hubs):
+            if hub.map_id == self.session.map_id:
+                self.fast_travel_index = idx
+                break
+        self._rebuild_fast_travel_modal()
+
+    def _close_fast_travel(self) -> None:
+        self.fast_travel_open = False
+        self._fast_travel_buttons.clear()
+        if self._fast_travel_panel is not None:
+            self._fast_travel_panel.kill()
+            self._fast_travel_panel = None
+
+    def _rebuild_fast_travel_modal(self) -> None:
+        if self._fast_travel_panel is not None:
+            self._fast_travel_panel.kill()
+            self._fast_travel_panel = None
+        self._fast_travel_buttons.clear()
+
+        from pygame_gui.core import ObjectID
+        from pygame_gui.elements import UIButton, UILabel, UIPanel
+
+        from src.frontends.pygame_ce.ui_manager import attach_ornate_corners
+
+        mgr = self.ui_manager.manager
+        r = self.ui_manager.rect
+
+        row_h = 44
+        panel_h = min(460, 120 + len(self._fast_travel_hubs) * row_h)
+        panel_y = (720 - panel_h) // 2
+        self._fast_travel_panel = UIPanel(
+            relative_rect=r(390, panel_y, 500, panel_h),
+            manager=mgr,
+            object_id=ObjectID(class_id="@hud_panel"),
+        )
+        attach_ornate_corners(self._fast_travel_panel, self.ui_manager)
+
+        UILabel(
+            relative_rect=r(20, 14, 460, 32),
+            text="FAST TRAVEL",
+            manager=mgr,
+            container=self._fast_travel_panel,
+            object_id=ObjectID(class_id="@header_title"),
+        )
+
+        for idx, hub in enumerate(self._fast_travel_hubs):
+            is_sel = idx == self.fast_travel_index
+            is_here = hub.map_id == self.session.map_id
+            prefix = "> " if is_sel else "  "
+            suffix = " (Here)" if is_here else ""
+            btn = UIButton(
+                relative_rect=r(24, 56 + idx * row_h, 452, 36),
+                text=f"{prefix}[{hub.act_label}] {hub.name}{suffix}",
+                manager=mgr,
+                container=self._fast_travel_panel,
+                object_id=ObjectID(class_id="@menu_btn_selected" if is_sel else "@menu_btn"),
+            )
+            self._fast_travel_buttons.append(btn)
+
+        UILabel(
+            relative_rect=r(20, panel_h - 38, 460, 26),
+            text="[Up/Down] Select   [Enter] Travel   [T / ESC] Close",
+            manager=mgr,
+            container=self._fast_travel_panel,
+            object_id=ObjectID(class_id="@footer_label"),
+        )
+
+    def _handle_fast_travel_event(self, event: pygame.event.Event) -> None:
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+            self._close_fast_travel()
+            return
+
+        wheel = get_mouse_wheel_delta(event)
+        if wheel != 0 and self._fast_travel_hubs:
+            self.fast_travel_index = (self.fast_travel_index - wheel) % len(self._fast_travel_hubs)
+            self._rebuild_fast_travel_modal()
+            return
+
+        if event.type == pygame.KEYDOWN:
+            if event.key in (pygame.K_ESCAPE, pygame.K_t):
+                self._close_fast_travel()
+                return
+            elif event.key in (pygame.K_UP, pygame.K_w):
+                self.fast_travel_index = (self.fast_travel_index - 1) % len(self._fast_travel_hubs)
+                self._rebuild_fast_travel_modal()
+                return
+            elif event.key in (pygame.K_DOWN, pygame.K_s):
+                self.fast_travel_index = (self.fast_travel_index + 1) % len(self._fast_travel_hubs)
+                self._rebuild_fast_travel_modal()
+                return
+            elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                self._teleport_to_hub(self._fast_travel_hubs[self.fast_travel_index])
+                return
+
+        if is_ui_button_hovered(event):
+            from src.frontends.pygame_ce.ui_manager import set_button_selected
+
+            for idx, btn in enumerate(self._fast_travel_buttons):
+                if event.ui_element == btn:
+                    self.fast_travel_index = idx
+                    for b_idx, b in enumerate(self._fast_travel_buttons):
+                        set_button_selected(b, b_idx == idx, "@menu_btn", "@menu_btn_selected")
+                    return
+
+        if is_ui_button_pressed(event):
+            for idx, btn in enumerate(self._fast_travel_buttons):
+                if event.ui_element == btn:
+                    self._teleport_to_hub(self._fast_travel_hubs[idx])
+                    return
+
+    def _teleport_to_hub(self, hub: FastTravelHub) -> None:
+        self._close_fast_travel()
+        if hub.map_id == self.session.map_id:
+            self._show_toast(f"Already at {hub.name}.")
+            return
+        self.switch_map(hub.map_id, hub.spawn_x, hub.spawn_y)
+        self._show_toast(f"Traveled to {hub.name}")
+
+    # ------------------------------------------------------------------
+    # Minimap Overlay
+    # ------------------------------------------------------------------
+    def _draw_minimap(self, screen: pygame.Surface) -> None:
+        if self.current_map is None:
+            return
+        sw, sh = screen.get_size()
+        scale_x = sw / 1280.0
+        scale_y = sh / 720.0
+
+        mm_w = max(120, int(196 * scale_x))
+        mm_h = max(80, int(124 * scale_y))
+        mm_x = sw - mm_w - int(16 * scale_x)
+        mm_y = int(16 * scale_y)
+        self._minimap_rect = pygame.Rect(mm_x, mm_y, mm_w, mm_h)
+
+        # Semi-transparent dark background + double border
+        bg = pygame.Surface((mm_w, mm_h), pygame.SRCALPHA)
+        bg.fill((12, 16, 26, 200))
+        screen.blit(bg, (mm_x, mm_y))
+        pygame.draw.rect(screen, (28, 34, 50), (mm_x + 1, mm_y + 1, mm_w - 2, mm_h - 2), 1)
+        pygame.draw.rect(screen, (212, 175, 55), (mm_x, mm_y, mm_w, mm_h), 1)
+
+        map_w = max(1, self.current_map.pixel_width)
+        map_h = max(1, self.current_map.pixel_height)
+        sx = mm_w / map_w
+        sy = mm_h / map_h
+
+        # Collision / obstacle blocks
+        for rect in self.current_map.collision_boxes:
+            rx = mm_x + int(rect.x * sx)
+            ry = mm_y + int(rect.y * sy)
+            rw = max(2, int(rect.width * sx))
+            rh = max(2, int(rect.height * sy))
+            pygame.draw.rect(screen, (52, 60, 78), (rx, ry, rw, rh))
+
+        # Trigger markers
+        marker_colors = {
+            "portal": (75, 195, 255),
+            "shop": (255, 210, 75),
+            "inn": (110, 235, 140),
+            "npc": (235, 235, 245),
+            "event": (190, 130, 255),
+        }
+        for trig in self.current_map.triggers:
+            kind = classify_minimap_marker(trig.trigger_type, trig.dialogue_id)
+            color = marker_colors.get(kind, (220, 220, 220))
+            tx = mm_x + int((trig.x + trig.width * 0.5) * sx)
+            ty = mm_y + int((trig.y + trig.height * 0.5) * sy)
+            pygame.draw.circle(screen, color, (tx, ty), 3)
+
+        # Player marker (bright gold/white dot with dark outline, using pixel coords)
+        px = mm_x + int(self.player_x * sx)
+        py = mm_y + int(self.player_y * sy)
+        px = max(mm_x + 3, min(mm_x + mm_w - 3, px))
+        py = max(mm_y + 3, min(mm_y + mm_h - 3, py))
+        pygame.draw.circle(screen, (10, 10, 14), (px, py), 5)
+        pygame.draw.circle(screen, (255, 235, 120), (px, py), 3)
+
+        # Compact legend strip below minimap
+        legend_h = max(16, int(20 * scale_y))
+        legend_y = mm_y + mm_h + 2
+        legend_bg = pygame.Surface((mm_w, legend_h), pygame.SRCALPHA)
+        legend_bg.fill((12, 16, 26, 180))
+        screen.blit(legend_bg, (mm_x, legend_y))
+        font = pygame.font.SysFont("arial", max(10, int(11 * scale_y)))
+        items = (
+            ((75, 195, 255), "Exit"),
+            ((255, 210, 75), "Shop"),
+            ((110, 235, 140), "Inn"),
+            ((235, 235, 245), "NPC"),
+        )
+        cx = mm_x + 8
+        cy = legend_y + legend_h // 2
+        for col, label in items:
+            pygame.draw.circle(screen, col, (cx, cy), 3)
+            txt_surf = font.render(label, True, (205, 212, 228))
+            screen.blit(txt_surf, (cx + 6, cy - txt_surf.get_height() // 2))
+            cx += 6 + txt_surf.get_width() + 8
+
+    # ------------------------------------------------------------------
+    # Mouse Helpers
+    # ------------------------------------------------------------------
+    def _is_point_over_hud(self, pos: tuple[int, int]) -> bool:
+        for panel in (self._area_panel, self._quest_panel, self._bottom_panel, self._toast_panel):
+            if panel is not None and panel.visible and panel.get_abs_rect().collidepoint(pos):
+                return True
+        return False
+
+    def _screen_to_world(self, screen_pos: tuple[int, int]) -> tuple[float, float] | None:
+        sw, sh = self.ui_manager.manager.window_resolution
+        if sw <= 0 or sh <= 0:
+            return None
+        scale = min(sw / self.view_width, sh / self.view_height)
+        if scale <= 0:
+            return None
+        scaled_w = int(self.view_width * scale)
+        scaled_h = int(self.view_height * scale)
+        dest_x = (sw - scaled_w) // 2
+        dest_y = (sh - scaled_h) // 2
+        cx = (screen_pos[0] - dest_x) / scale
+        cy = (screen_pos[1] - dest_y) / scale
+        if cx < 0 or cy < 0 or cx > self.view_width or cy > self.view_height:
+            return None
+        return (cx + self.camera.x, cy + self.camera.y)
+
+    def _handle_world_click(self, wx: float, wy: float) -> None:
+        best_npc = None
+        best_dist = 28.0
+        for trig in self.current_map.triggers:
+            if trig.trigger_type != "npc_dialogue" or not trig.dialogue_id:
+                continue
+            cx = trig.x + trig.width / 2.0
+            cy = trig.y + trig.height / 2.0
+            d = math.hypot(wx - cx, wy - cy)
+            if d < best_dist:
+                best_dist = d
+                best_npc = (trig, cx, cy)
+
+        if best_npc is not None:
+            trig, cx, cy = best_npc
+            if math.hypot(self.player_x - cx, self.player_y - cy) <= 48.0:
+                self._mouse_target = None
+                self._mouse_interact_trigger_id = None
+                self._trigger_dialogue_by_id(trig.id)
+                return
+            self._mouse_interact_trigger_id = trig.id
+            self._mouse_target = (cx, cy)
+            self._mouse_ring_timer = 0.6
+            return
+
+        self._mouse_interact_trigger_id = None
+        self._mouse_target = (wx, wy)
+        self._mouse_ring_timer = 0.6
+
+    def _trigger_dialogue_by_id(self, trigger_id: str) -> None:
+        for trig in self.current_map.triggers:
+            if trig.id == trigger_id and trig.dialogue_id:
+                self.session.pending_dialogue_id = trig.dialogue_id
+                self.session.transition_to(GameMode.DIALOGUE)
+                return

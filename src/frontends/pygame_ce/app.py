@@ -9,6 +9,7 @@ import pygame
 
 from src.core.fsm import GameMode
 from src.core.session import GameSession
+from src.frontends.pygame_ce.input_handler import GamepadManager
 from src.frontends.pygame_ce.music_engine import DynamicMusicEngine
 from src.frontends.pygame_ce.ui_manager import GameUIManager
 from src.frontends.pygame_ce.views.combat_view import CombatView
@@ -60,11 +61,19 @@ class PygameApp:
         self.clock = pygame.time.Clock()
         self.is_running = True
         self.ui_manager = GameUIManager((self.window_width, self.window_height))
+        self.gamepad = GamepadManager(enabled=not self.headless)
 
         # Views
         self.views: dict[GameMode, Any] = {
             GameMode.TITLE: TitleView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
-            GameMode.EXPLORATION: ExplorationView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
+            GameMode.EXPLORATION: ExplorationView(
+                self.session,
+                self.music_engine,
+                CANVAS_WIDTH,
+                CANVAS_HEIGHT,
+                ui_manager=self.ui_manager,
+                gamepad=self.gamepad,
+            ),
             GameMode.COMBAT: CombatView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
             GameMode.MENU: MenuView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
             GameMode.PARTY: PartyView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
@@ -111,9 +120,13 @@ class PygameApp:
                 if hasattr(active, "on_resize"):
                     active.on_resize(self.window_width, self.window_height)
 
+            synth_events = self.gamepad.translate_event(event)
             self.ui_manager.process_event(event)
             # Delegate to active view
             self._get_active_view().handle_event(event)
+            for se in synth_events:
+                self.ui_manager.process_event(se)
+                self._get_active_view().handle_event(se)
 
     def update(self, dt: float) -> None:
         # Check if mode switched

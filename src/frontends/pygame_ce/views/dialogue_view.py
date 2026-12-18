@@ -13,6 +13,11 @@ from pygame_gui.elements import UIButton, UIImage, UILabel, UIPanel, UITextBox
 from src.core.events import AudioCue
 from src.core.fsm import GameMode
 from src.frontends.pygame_ce.combat_animator import EnemySpriteManager
+from src.frontends.pygame_ce.input_handler import (
+    get_mouse_wheel_delta,
+    is_ui_button_hovered,
+    is_ui_button_pressed,
+)
 from src.frontends.pygame_ce.music_engine import DynamicMusicEngine
 from src.frontends.pygame_ce.ui_manager import (
     GameUIManager,
@@ -227,11 +232,49 @@ class DialogueView:
             set_button_selected(btn, is_sel)
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if not self.current_node or event.type != pygame.KEYDOWN:
+        if not self.current_node:
             return
 
         has_choices = len(self.current_node.choices) > 0
         full_text_shown = self.displayed_chars >= len(self.current_node.text)
+
+        if is_ui_button_hovered(event) and has_choices and full_text_shown:
+            for idx, btn in enumerate(self._choice_buttons):
+                if event.ui_element == btn:
+                    self.choice_index = idx
+                    self._refresh_choice_selection()
+                    return
+
+        if is_ui_button_pressed(event) and has_choices and full_text_shown:
+            for idx, btn in enumerate(self._choice_buttons):
+                if event.ui_element == btn:
+                    choice = self.current_node.choices[idx]
+                    if self.current_tree:
+                        self.session.quest_manager.on_dialogue_choice(
+                            self.current_tree.id, self.current_node.id, idx
+                        )
+                    self._advance_to_node(choice.target_node_id)
+                    return
+
+        wheel = get_mouse_wheel_delta(event)
+        if wheel != 0 and has_choices and full_text_shown:
+            self.choice_index = (self.choice_index - wheel) % len(self.current_node.choices)
+            self._refresh_choice_selection()
+            return
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if not full_text_shown:
+                self.displayed_chars = len(self.current_node.text)
+                if self._text_box is not None:
+                    self._text_box.set_active_effect(None)
+                if has_choices and not self._choices_shown:
+                    self._build_choices_ui()
+            elif not has_choices:
+                self._advance_node()
+            return
+
+        if event.type != pygame.KEYDOWN:
+            return
 
         if has_choices and full_text_shown:
             if event.key in (pygame.K_UP, pygame.K_w):

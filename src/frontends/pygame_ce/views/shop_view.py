@@ -18,6 +18,11 @@ from pygame_gui.elements import (
 from src.core.events import AudioCue
 from src.core.fsm import GameMode
 from src.data.items import ITEM_REGISTRY, ItemDefinition, ItemType
+from src.frontends.pygame_ce.input_handler import (
+    get_mouse_wheel_delta,
+    is_ui_button_hovered,
+    is_ui_button_pressed,
+)
 from src.frontends.pygame_ce.ui_manager import (
     GameUIManager,
     attach_ornate_corners,
@@ -76,6 +81,10 @@ class ShopView:
         self._row_buttons: list[tuple[UIButton, str]] = []
         self._detail_box: UITextBox | None = None
         self._qty_label: UILabel | None = None
+        self._qty_minus_btn: UIButton | None = None
+        self._qty_plus_btn: UIButton | None = None
+        self._confirm_btn: UIButton | None = None
+        self._exit_btn: UIButton | None = None
         self._built_mode: str | None = None
         self._built_sig: tuple | None = None
 
@@ -106,6 +115,10 @@ class ShopView:
         self._row_buttons.clear()
         self._detail_box = None
         self._qty_label = None
+        self._qty_minus_btn = None
+        self._qty_plus_btn = None
+        self._confirm_btn = None
+        self._exit_btn = None
         self._built_mode = None
         self._built_sig = None
 
@@ -119,8 +132,84 @@ class ShopView:
         return get_sellable_inventory(self.session.party)
 
     def handle_event(self, event: pygame.event.Event) -> None:
+        if is_ui_button_hovered(event):
+            cur_idx = self.buy_index if self.mode == "BUY" else self.sell_index
+            for idx, (btn, _label) in enumerate(self._row_buttons):
+                if event.ui_element == btn:
+                    if idx != cur_idx:
+                        if self.mode == "BUY":
+                            self.buy_index = idx
+                        else:
+                            self.sell_index = idx
+                        self.quantity = 1
+                        self._update_in_place()
+                    return
+            return
+
+        if is_ui_button_pressed(event):
+            if event.ui_element == self._buy_tab_btn:
+                if self.mode != "BUY":
+                    self.mode = "BUY"
+                    self.quantity = 1
+                    self._scroll_y = 0.0
+                    self.session.event_bus.emit_audio(AudioCue.CLICK)
+                    self._rebuild_ui()
+                return
+            if event.ui_element == self._sell_tab_btn:
+                if self.mode != "SELL":
+                    self.mode = "SELL"
+                    self.quantity = 1
+                    self._scroll_y = 0.0
+                    self.session.event_bus.emit_audio(AudioCue.CLICK)
+                    self._rebuild_ui()
+                return
+            if event.ui_element == self._junk_btn:
+                self._dispatch_shop_key(pygame.K_j)
+                return
+            if event.ui_element == self._exit_btn:
+                self._dispatch_shop_key(pygame.K_ESCAPE)
+                return
+            if event.ui_element == self._qty_minus_btn:
+                self._dispatch_shop_key(pygame.K_LEFT)
+                return
+            if event.ui_element == self._qty_plus_btn:
+                self._dispatch_shop_key(pygame.K_RIGHT)
+                return
+            if event.ui_element == self._confirm_btn:
+                self._dispatch_shop_key(pygame.K_RETURN)
+                return
+            for idx, (btn, _label) in enumerate(self._row_buttons):
+                if event.ui_element == btn:
+                    cur_idx = self.buy_index if self.mode == "BUY" else self.sell_index
+                    if idx == cur_idx:
+                        self._dispatch_shop_key(pygame.K_RETURN)
+                    else:
+                        if self.mode == "BUY":
+                            self.buy_index = idx
+                        else:
+                            self.sell_index = idx
+                        self.quantity = 1
+                        self.session.event_bus.emit_audio(AudioCue.CLICK)
+                        self._rebuild_ui()
+                    return
+            return
+
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+            self._dispatch_shop_key(pygame.K_ESCAPE)
+            return
+
+        wheel = get_mouse_wheel_delta(event)
+        if wheel != 0:
+            self._dispatch_shop_key(pygame.K_UP if wheel > 0 else pygame.K_DOWN)
+            return
+
         if event.type != pygame.KEYDOWN:
             return
+
+        self._dispatch_shop_key(event.key)
+
+    def _dispatch_shop_key(self, key: int) -> None:
+        event = pygame.event.Event(pygame.KEYDOWN, key=key)
 
         if event.key == pygame.K_ESCAPE:
             self.session.event_bus.emit_audio(AudioCue.CANCEL)
@@ -135,7 +224,7 @@ class ShopView:
             self._rebuild_ui()
             return
 
-        if event.key == pygame.K_j:
+        if event.key in (pygame.K_j, pygame.K_t):
             units, gold = sell_all_junk(self.session.party)
             if units > 0:
                 self.status_message = f"Sold {units} junk material(s) for +{gold} G!"
@@ -456,12 +545,40 @@ class ShopView:
         )
         verb = "Buy" if is_buy else "Sell"
         total = unit_price * self.quantity
+        self._qty_minus_btn = UIButton(
+            relative_rect=r(28, 450, 40, 36),
+            text="-",
+            manager=mgr,
+            container=right_panel,
+            object_id=ObjectID(class_id="@rpg_button"),
+        )
         self._qty_label = UILabel(
-            relative_rect=r(28, 450, 536, 36),
-            text=f"{verb} Qty: < {self.quantity} >   Total: {total} G   [ENTER] Confirm",
+            relative_rect=r(74, 450, 210, 36),
+            text=f"{verb} Qty: {self.quantity} ({total} G)",
             manager=mgr,
             container=right_panel,
             object_id=ObjectID(class_id="@sub_header_label"),
+        )
+        self._qty_plus_btn = UIButton(
+            relative_rect=r(290, 450, 40, 36),
+            text="+",
+            manager=mgr,
+            container=right_panel,
+            object_id=ObjectID(class_id="@rpg_button"),
+        )
+        self._confirm_btn = UIButton(
+            relative_rect=r(338, 450, 120, 36),
+            text=verb,
+            manager=mgr,
+            container=right_panel,
+            object_id=ObjectID(class_id="@rpg_button_selected"),
+        )
+        self._exit_btn = UIButton(
+            relative_rect=r(464, 450, 100, 36),
+            text="Exit",
+            manager=mgr,
+            container=right_panel,
+            object_id=ObjectID(class_id="@rpg_button"),
         )
 
     def _update_in_place(self) -> None:
