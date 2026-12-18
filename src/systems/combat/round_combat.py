@@ -31,6 +31,15 @@ class CombatPhase(Enum):
     ESCAPED = auto()
 
 
+@dataclass(frozen=True)
+class TurnOrderEntry:
+    actor_id: str
+    name: str
+    is_player: bool
+    speed: float
+    is_defending: bool = False
+
+
 @dataclass
 class ActionResult:
     source_name: str
@@ -43,6 +52,9 @@ class ActionResult:
     message: str
     ability_id: str | None = None
     target_ids: list[str] | None = None
+    weakness_hit: bool = False
+    resistance_hit: bool = False
+    is_telegraphed: bool = False
 
 
 class RoundCombat:
@@ -66,6 +78,8 @@ class RoundCombat:
         self.pending_player_actions: list[CombatAction] = []
         self.action_queue: list[CombatAction] = []
         self.defending_actors: set[str] = set()
+        self.telegraphed_actions: dict[str, str] = {}
+        self.boss_phase2_triggered: set[str] = set()
 
         self.victory_rewards: dict[str, Any] = {}
         self.last_action_result: ActionResult | None = None
@@ -127,19 +141,18 @@ class RoundCombat:
             if not living_party:
                 break
 
-            target = self.rng.choice(living_party)
-            # Pick enemy ability or basic attack
-            usable_abilities = [ab for ab in enemy.abilities if ab in ABILITY_REGISTRY]
-            chosen_ability = self.rng.choice(usable_abilities) if usable_abilities else "basic_attack"
+            chosen_ability, target, is_telegraphed = self._choose_enemy_action(enemy, living_party)
+            act_type = ActionType.ABILITY if chosen_ability != "basic_attack" else ActionType.ATTACK
 
             all_actions.append(
                 CombatAction(
                     actor_id=enemy.id,
                     is_player=False,
-                    action_type=ActionType.ABILITY if chosen_ability != "basic_attack" else ActionType.ATTACK,
+                    action_type=act_type,
                     target_id=target.id,
                     ability_id=chosen_ability,
                     speed_initiative=float(self._effective_speed(enemy) + self.rng.uniform(-1.0, 1.0)),
+                    is_telegraphed=is_telegraphed,
                 )
             )
 
@@ -156,6 +169,84 @@ class RoundCombat:
         # Sort descending by initiative speed
         all_actions.sort(key=lambda a: a.speed_initiative, reverse=True)
         self.action_queue = all_actions
+
+    def _choose_enemy_action(
+        self, enemy: Enemy, living_party: list[Character]
+    ) -> tuple[str, Character, bool]:
+        """Tier-aware tactical enemy AI with Boss Phase 2 and telegraphed heavy strikes."""
+        usable = [ab for ab in enemy.abilities if ab in ABILITY_REGISTRY]
+        if not usable:
+            usable = ["basic_attack"]
+
+        # 1. Execute previously telegraphed strike
+        if enemy.id in self.telegraphed_actions:
+            tele_ab = self.telegraphed_actions.pop(enemy.id)
+            target = min(living_party, key=lambda c: c.current_hp)
+            return tele_ab, target, True
+
+        # 2. Boss Phase 2 & Telegraphing
+        if enemy.tier == EnemyTier.BOSS:
+            entering_p2 = (
+                enemy.current_hp <= enemy.stats.max_hp * 0.5
+                and enemy.id not in self.boss_phase2_triggered
+            )
+            if entering_p2:
+                self.boss_phase2_triggered.add(enemy.id)
+                self._apply_status(enemy, StatusType.ATTACK_UP, duration=2, magnitude=0)
+                self.combat_log.append(f"{enemy.name} unleashes its true fury! (Phase 2)")
+
+            heavy_candidates = [
+                ab_id
+                for ab_id in usable
+                if ab_id != "basic_attack"
+                and (
+                    ABILITY_REGISTRY[ab_id].scope == TargetScope.ALL_ENEMIES
+                    or ABILITY_REGISTRY[ab_id].power >= 18
+                )
+            ]
+            if heavy_candidates and (entering_p2 or self.round_number % 3 == 0):
+                heavy_candidates.sort(
+                    key=lambda aid: (
+                        1 if ABILITY_REGISTRY[aid].scope == TargetScope.ALL_ENEMIES else 0,
+                        ABILITY_REGISTRY[aid].power,
+                    ),
+                    reverse=True,
+                )
+                self.telegraphed_actions[enemy.id] = heavy_candidates[0]
+                return "__telegraph__", living_party[0], False
+
+        # 3. Target selection: Elites/Bosses finish low-HP allies; others pick weighted
+        low_hp = [c for c in living_party if c.current_hp < max(1, c.effective_stats.max_hp * 0.30)]
+        if enemy.tier in (EnemyTier.ELITE, EnemyTier.BOSS) and low_hp and self.rng.random() < 0.70:
+            target = min(low_hp, key=lambda c: c.current_hp)
+        else:
+            target = self.rng.choice(living_party)
+
+        # 4. Ability selection: Elites heal/buff when <50% HP; avoid redundant status inflictions
+        if enemy.tier == EnemyTier.ELITE and enemy.current_hp <= enemy.stats.max_hp * 0.5:
+            support_abs = [
+                ab_id
+                for ab_id in usable
+                if ABILITY_REGISTRY[ab_id].element == AbilityElement.HEAL
+                or ABILITY_REGISTRY[ab_id].scope in (TargetScope.SELF, TargetScope.ALL_ALLIES)
+            ]
+            if support_abs and self.rng.random() < 0.65:
+                return self.rng.choice(support_abs), target, False
+
+        non_basic = [ab_id for ab_id in usable if ab_id != "basic_attack"]
+        if non_basic:
+            target_statuses = {s.status for s in target.statuses}
+            fresh = [
+                ab_id
+                for ab_id in non_basic
+                if (st := resolve_status_type(ABILITY_REGISTRY[ab_id].status_inflict)) is None
+                or st not in target_statuses
+            ]
+            pool = fresh or non_basic
+            if self.rng.random() < 0.68:
+                return self.rng.choice(pool), target, False
+
+        return ("basic_attack" if "basic_attack" in usable else usable[0]), target, False
 
     def step_next_action(self) -> ActionResult | None:
         """Resolve the next pending action in the round queue."""
@@ -189,6 +280,18 @@ class RoundCombat:
 
         # 0. Stun Check
         if self._has_status(actor, StatusType.STUN):
+            if not action.is_player and actor.id in self.telegraphed_actions:
+                self.telegraphed_actions.pop(actor.id, None)
+                return ActionResult(
+                    source_name=source_name,
+                    action_name="Stunned",
+                    target_names=[],
+                    damage_dealt=[],
+                    healing_dealt=[],
+                    is_crit=False,
+                    status_applied=None,
+                    message=f"{source_name} is stunned — its charged attack was interrupted!",
+                )
             return ActionResult(
                 source_name=source_name,
                 action_name="Stunned",
@@ -198,6 +301,22 @@ class RoundCombat:
                 is_crit=False,
                 status_applied=None,
                 message=f"{source_name} is stunned and cannot move!",
+            )
+
+        # 0b. Telegraphed Charge Turn
+        if action.ability_id == "__telegraph__":
+            charged_id = self.telegraphed_actions.get(actor.id, "")
+            charged_ab = ABILITY_REGISTRY.get(charged_id)
+            ab_name = charged_ab.name if charged_ab else "a devastating strike"
+            return ActionResult(
+                source_name=source_name,
+                action_name="Charging",
+                target_names=[],
+                damage_dealt=[],
+                healing_dealt=[],
+                is_crit=False,
+                status_applied=None,
+                message=f"! {source_name} is charging {ab_name}! Brace yourselves!",
             )
 
         # 1. Defend Action
@@ -360,6 +479,8 @@ class RoundCombat:
         heals: list[int] = []
         target_names: list[str] = [t.name for t in targets]
         has_crit = False
+        weakness_hit = False
+        resistance_hit = False
         applied_status: str | None = None
         missed_all = False
 
@@ -434,11 +555,21 @@ class RoundCombat:
                     target_def *= 0.65
 
                 elem_mult = self._get_element_multiplier(ability.element.name, target)
+                if isinstance(target, Enemy):
+                    enemy_key = target.sprite_id or target.id
+                    if elem_mult > 1.0:
+                        weakness_hit = True
+                        self.party.record_enemy_affinity(enemy_key, ability.element.name, is_weakness=True)
+                    elif elem_mult < 1.0:
+                        resistance_hit = True
+                        self.party.record_enemy_affinity(enemy_key, ability.element.name, is_weakness=False)
                 is_crit = self.rng.random() < min(1.0, crit_rate)
                 if is_crit:
                     has_crit = True
 
                 raw_dmg = int(ability.power + (raw_stat if is_physical else raw_mag) * 0.9)
+                if action.is_telegraphed:
+                    raw_dmg = int(raw_dmg * 1.35)
                 if ability.bonus_vs_status > 0.0 and any(
                     s.status in NEGATIVE_STATUSES for s in target.statuses
                 ):
@@ -450,6 +581,8 @@ class RoundCombat:
                     is_crit=is_crit,
                     rng=self.rng,
                 )
+                if action.is_telegraphed and target.id in self.defending_actors:
+                    dmg = max(1, int(dmg * 0.65))
 
                 # Absorb damage with SHIELD status if active
                 shield_st = next((s for s in target.statuses if s.status == StatusType.SHIELD), None)
@@ -498,7 +631,8 @@ class RoundCombat:
             msg = f"{source_name} is blinded and {ability.name} missed {', '.join(target_names)}!"
         else:
             crit_str = " (Critical Hit!)" if has_crit else ""
-            msg = f"{source_name} uses {ability.name} on {', '.join(target_names)} dealing {sum(damages)} damage{crit_str}!{status_suffix}"
+            aff_str = " (Weakness!)" if weakness_hit else (" (Resisted)" if resistance_hit else "")
+            msg = f"{source_name} uses {ability.name} on {', '.join(target_names)} dealing {sum(damages)} damage{crit_str}{aff_str}!{status_suffix}"
 
         return ActionResult(
             source_name=source_name,
@@ -511,6 +645,9 @@ class RoundCombat:
             message=msg,
             ability_id=ability.id,
             target_ids=[target.id for target in targets],
+            weakness_hit=weakness_hit,
+            resistance_hit=resistance_hit,
+            is_telegraphed=action.is_telegraphed,
         )
 
     def _resolve_targets(self, action: CombatAction, ability) -> list[Character | Enemy]:
@@ -565,6 +702,68 @@ class RoundCombat:
         if self._has_status(actor, StatusType.SPEED_UP):
             base_spd *= 1.40
         return base_spd
+
+    def get_turn_order_preview(self) -> list[TurnOrderEntry]:
+        """Return ordered turn entries for the current round (preview or remaining queue)."""
+        if self.phase == CombatPhase.ACTION_EXECUTION:
+            entries: list[TurnOrderEntry] = []
+            for act in self.action_queue:
+                if act.is_player:
+                    actor = next((c for c in self.living_party if c.id == act.actor_id), None)
+                else:
+                    actor = next((e for e in self.living_enemies if e.id == act.actor_id), None)
+                if actor is None:
+                    continue
+                entries.append(
+                    TurnOrderEntry(
+                        actor_id=actor.id,
+                        name=actor.name,
+                        is_player=act.is_player,
+                        speed=self._effective_speed(actor),
+                        is_defending=act.action_type == ActionType.DEFEND,
+                    )
+                )
+            return entries
+
+        defending_ids = {
+            a.actor_id
+            for a in self.pending_player_actions
+            if a.is_player and a.action_type == ActionType.DEFEND
+        }
+        sortable: list[tuple[float, bool, TurnOrderEntry]] = []
+        for c in self.living_party:
+            spd = self._effective_speed(c)
+            is_def = c.id in defending_ids
+            sortable.append(
+                (
+                    spd + (100.0 if is_def else 0.0),
+                    True,
+                    TurnOrderEntry(
+                        actor_id=c.id,
+                        name=c.name,
+                        is_player=True,
+                        speed=spd,
+                        is_defending=is_def,
+                    ),
+                )
+            )
+        for e in self.living_enemies:
+            spd = self._effective_speed(e)
+            sortable.append(
+                (
+                    spd,
+                    False,
+                    TurnOrderEntry(
+                        actor_id=e.id,
+                        name=e.name,
+                        is_player=False,
+                        speed=spd,
+                        is_defending=False,
+                    ),
+                )
+            )
+        sortable.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        return [item[2] for item in sortable]
 
     def _apply_status(
         self,

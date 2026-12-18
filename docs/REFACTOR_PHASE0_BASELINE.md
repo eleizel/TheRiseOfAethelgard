@@ -1,6 +1,6 @@
 # Fase 0 — Baseline Técnico, Contratos Congelados y Mapa de Dependencias
 
-> **Referencia:** [ROADMAP_REFACTOR.md](ROADMAP_REFACTOR.md) (Fase 0 — Preparación y control de riesgo)  
+> **Referencia:** [ROADMAP.md](ROADMAP.md) (Fase 0 — Preparación y control de riesgo)  
 > **Baseline de código:** rama `main` (`1e5c6ba`), `73` módulos Python en `src/` (`~32,273 LOC`), `63` mapas JSON, `231` tests existentes antes de la suite de Fase 0.
 
 ---

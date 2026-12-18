@@ -1,4 +1,4 @@
-"""Fase 0 (ROADMAP_REFACTOR.md) smoke regression suite and frozen public contract checks.
+"""Fase 0 (ROADMAP.md) smoke regression suite and frozen public contract checks.
 
 Covers the 5 critical user flows before architectural refactors begin:
 1. Game startup (`PygameApp` headless + view lifecycle)

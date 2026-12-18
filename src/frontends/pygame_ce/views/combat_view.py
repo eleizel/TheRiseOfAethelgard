@@ -34,6 +34,16 @@ if TYPE_CHECKING:
     from src.core.session import GameSession
 
 
+_ELEMENT_BADGES: dict[str, tuple[str, tuple[int, int, int]]] = {
+    "PHYSICAL": ("PHY", (180, 185, 200)),
+    "FIRE": ("FIR", (245, 120, 55)),
+    "FROST": ("ICE", (95, 200, 245)),
+    "EARTH": ("EAR", (120, 200, 95)),
+    "HOLY": ("HLY", (250, 220, 95)),
+    "DARK": ("DRK", (185, 110, 240)),
+}
+
+
 class CombatView:
     """SNES-style 4-member party combat presentation screen with HD pygame-gui overlay."""
 
@@ -936,21 +946,66 @@ class CombatView:
             if visual_hp > 0:
                 is_targeted = self._is_enemy_targeted(enemy)
 
-                # Name and HP bar above sprite (clamped below top banner y=62)
+                # Name and HP bar above sprite (clamped below turn order strip y=96)
                 bar_w = max(int(96 * sx), min(int(180 * sx), sw))
                 bar_h = max(4, int(8 * sy))
                 bar_x = rx + (sw - bar_w) // 2
-                bar_y = max(int(86 * sy), ry - int(12 * sy))
+                bar_y = max(int(108 * sy), ry - int(12 * sy))
                 name_col = (255, 235, 90) if is_targeted else (240, 230, 210)
                 name_txt = ui_font.render(f"({enemy.level}) {enemy.name}", True, name_col)
                 name_x = rx + (sw - name_txt.get_width()) // 2
                 name_y = bar_y - int(22 * sy)
                 surface.blit(name_txt, (name_x, name_y))
 
+                # Telegraphed charge warning above enemy name
+                if enemy.id in self.combat.telegraphed_actions:
+                    tele_id = self.combat.telegraphed_actions[enemy.id]
+                    tele_ab = ABILITY_REGISTRY.get(tele_id)
+                    tele_name = tele_ab.name if tele_ab else tele_id.replace("_", " ").title()
+                    pulse = 0.65 + 0.35 * math.sin(self.time_sec * 8.0)
+                    warn_col = (255, int(110 + 90 * pulse), 60)
+                    warn_font = get_font(max(11, int(14 * min(sx, sy))), bold=True)
+                    warn_txt = warn_font.render(f"! CHARGING: {tele_name}", True, warn_col)
+                    wx = rx + (sw - warn_txt.get_width()) // 2
+                    wy = name_y - warn_txt.get_height() - int(3 * sy)
+                    pygame.draw.rect(
+                        surface,
+                        (45, 16, 16),
+                        (wx - 6, wy - 2, warn_txt.get_width() + 12, warn_txt.get_height() + 4),
+                        border_radius=4,
+                    )
+                    surface.blit(warn_txt, (wx, wy))
+
                 hp_ratio = visual_hp / max(1, enemy.stats.max_hp)
                 pygame.draw.rect(surface, (50, 15, 15), (bar_x, bar_y, bar_w, bar_h))
                 pygame.draw.rect(surface, (220, 50, 50), (bar_x, bar_y, int(bar_w * hp_ratio), bar_h))
                 pygame.draw.rect(surface, (80, 30, 30), (bar_x, bar_y, bar_w, bar_h), 1)
+
+                # Discovered / unknown weakness badges under HP bar
+                next_y = bar_y + bar_h + max(2, int(4 * sy))
+                if enemy.weaknesses:
+                    e_key = enemy.sprite_id or enemy.id
+                    known_w = set(self.session.party.discovered_weaknesses.get(e_key, []))
+                    badge_font = get_font(max(10, int(12 * min(sx, sy))), bold=True)
+                    bw = max(24, int(30 * sx))
+                    bh = max(14, int(16 * sy))
+                    bgap = max(2, int(4 * sx))
+                    total_bw = len(enemy.weaknesses) * bw + (len(enemy.weaknesses) - 1) * bgap
+                    bx = rx + (sw - total_bw) // 2
+                    for w_elem in enemy.weaknesses:
+                        if w_elem in known_w:
+                            tag, col = _ELEMENT_BADGES.get(w_elem, (w_elem[:3], (220, 220, 220)))
+                        else:
+                            tag, col = "?", (120, 130, 155)
+                        pygame.draw.rect(surface, (18, 22, 34), (bx, next_y, bw, bh), border_radius=3)
+                        pygame.draw.rect(surface, col, (bx, next_y, bw, bh), 1, border_radius=3)
+                        t_surf = badge_font.render(tag, True, col)
+                        surface.blit(
+                            t_surf,
+                            (bx + (bw - t_surf.get_width()) // 2, next_y + (bh - t_surf.get_height()) // 2),
+                        )
+                        bx += bw + bgap
+                    next_y += bh + max(2, int(3 * sy))
 
                 if enemy.statuses:
                     icon_sz = max(16, int(20 * min(sx, sy)))
@@ -958,7 +1013,7 @@ class CombatView:
                     shown = enemy.statuses[:6]
                     total_w = len(shown) * icon_sz + (len(shown) - 1) * gap
                     ix = rx + (sw - total_w) // 2
-                    iy = bar_y + bar_h + max(2, int(4 * sy))
+                    iy = next_y
                     for st in shown:
                         icon = get_status_icon(st.status, size=icon_sz)
                         if icon is not None:
@@ -1122,6 +1177,8 @@ class CombatView:
             active_char.id if active_char else None,
             party_sig,
             inv_sig,
+            tuple(sorted(self.combat.telegraphed_actions.items())),
+            len(self.combat.action_queue),
         )
 
     def _sync_ui(self, force: bool = False) -> None:
@@ -1162,6 +1219,16 @@ class CombatView:
             object_id=ObjectID(class_id="@sub_header_label"),
         )
         self._ui_widgets.append(banner)
+
+        # 1b. Turn Order Strip
+        turn_rect = r(40, 66, 1200, 30)
+        turn_surf = self._render_turn_order_strip(turn_rect.width, turn_rect.height)
+        turn_img = pygame_gui.elements.UIImage(
+            relative_rect=turn_rect,
+            image_surface=turn_surf,
+            manager=mgr,
+        )
+        self._ui_widgets.append(turn_img)
 
         # 2. Bottom-Left Action Panel (compact 2 columns x 3 rows)
         action_panel = pygame_gui.elements.UIPanel(
@@ -1357,7 +1424,7 @@ class CombatView:
         )
         pygame_gui.elements.UILabel(
             relative_rect=r(18, 6, 1184, 30),
-            text="[WASD / Arrows] Move / Select    [ENTER / Space] Confirm    [ESC] Back / Cancel",
+            text=self._format_bottom_tooltip(),
             manager=mgr,
             container=bottom_bar,
             object_id=ObjectID(class_id="@footer_label"),
@@ -1446,3 +1513,66 @@ class CombatView:
                 object_id=ObjectID(class_id="@centered_sub_header_label"),
             )
             self._ui_widgets.append(modal)
+
+    def _render_turn_order_strip(self, width: int, height: int) -> pygame.Surface:
+        surf = pygame.Surface((max(64, width), max(16, height)), pygame.SRCALPHA)
+        surf.fill((14, 18, 30, 195))
+        pygame.draw.rect(surf, (60, 72, 102), (0, 0, surf.get_width(), surf.get_height()), 1, border_radius=5)
+
+        if not self.combat:
+            return surf
+
+        entries = self.combat.get_turn_order_preview()[:8]
+        font = get_font(max(11, int(height * 0.50)), bold=True)
+        lbl = font.render("TURN:", True, (230, 190, 90))
+        x = 10
+        surf.blit(lbl, (x, (height - lbl.get_height()) // 2))
+        x += lbl.get_width() + 10
+
+        for idx, entry in enumerate(entries):
+            tag = f"{entry.name[:10]}{' [DEF]' if entry.is_defending else ''}"
+            t_surf = font.render(tag, True, (245, 240, 230))
+            pill_w = t_surf.get_width() + 14
+            pill_h = height - 6
+            if x + pill_w > width - 8:
+                break
+            bg = (30, 56, 98) if entry.is_player else (88, 28, 36)
+            border = (255, 224, 110) if idx == 0 else ((90, 145, 220) if entry.is_player else (200, 80, 90))
+            pygame.draw.rect(surf, bg, (x, 3, pill_w, pill_h), border_radius=4)
+            pygame.draw.rect(surf, border, (x, 3, pill_w, pill_h), 2 if idx == 0 else 1, border_radius=4)
+            surf.blit(t_surf, (x + 7, 3 + (pill_h - t_surf.get_height()) // 2))
+            x += pill_w + 14
+            if idx < len(entries) - 1 and x + 10 < width:
+                arr = font.render(">", True, (150, 160, 185))
+                surf.blit(arr, (x - 10, (height - arr.get_height()) // 2))
+        return surf
+
+    def _format_bottom_tooltip(self) -> str:
+        if not self.combat:
+            return "[WASD / Arrows] Move / Select    [ENTER / Space] Confirm    [ESC] Back / Cancel"
+
+        active_char = self.combat.active_input_character
+        if self.menu_mode == "SKILLS" and active_char:
+            abilities = active_char.learned_abilities[:6]
+            if abilities:
+                ab_id = abilities[self.skill_index % len(abilities)]
+                ab = ABILITY_REGISTRY.get(ab_id)
+                if ab:
+                    mp_warn = " [LOW MP]" if active_char.current_mp < ab.mp_cost else ""
+                    return (
+                        f"[{ab.element.name.title()}] MP: {ab.mp_cost}{mp_warn} | "
+                        f"Pwr: {ab.power} | {ab.scope.name.replace('_', ' ').title()} — {ab.description}"
+                    )
+        elif self.menu_mode == "ITEMS":
+            items = self._get_combat_consumables()
+            if items:
+                from src.data.items import ITEM_REGISTRY
+
+                it_id = items[self.item_index % len(items)]
+                qty = self.session.party.inventory.get(it_id, 0)
+                it_def = ITEM_REGISTRY.get(it_id)
+                if it_def:
+                    return f"{it_def.name} (x{qty}) — {it_def.description}"
+                return f"{it_id.replace('_', ' ').title()} (x{qty})"
+
+        return "[WASD / Arrows] Move / Select    [ENTER / Space] Confirm    [ESC] Back / Cancel"

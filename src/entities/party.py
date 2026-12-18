@@ -17,6 +17,8 @@ class Party:
     inventory: dict[str, int] = field(default_factory=dict)
     gold: int = 100
     quest_flags: dict[str, Any] = field(default_factory=dict)
+    discovered_weaknesses: dict[str, list[str]] = field(default_factory=dict)
+    discovered_resistances: dict[str, list[str]] = field(default_factory=dict)
 
     @property
     def is_party_defeated(self) -> bool:
@@ -116,6 +118,16 @@ class Party:
     def has_item(self, item_id: str, quantity: int = 1) -> bool:
         return self.inventory.get(item_id, 0) >= quantity
 
+    def record_enemy_affinity(self, enemy_key: str, element: str, is_weakness: bool) -> None:
+        """Record a discovered elemental weakness or resistance for an enemy template/id."""
+        if not enemy_key or not element:
+            return
+        elem = element.strip().upper()
+        target_map = self.discovered_weaknesses if is_weakness else self.discovered_resistances
+        known = target_map.setdefault(enemy_key, [])
+        if elem not in known:
+            known.append(elem)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "active_members": [m.to_dict() for m in self.active_members],
@@ -123,6 +135,8 @@ class Party:
             "inventory": dict(self.inventory),
             "gold": self.gold,
             "quest_flags": dict(self.quest_flags),
+            "discovered_weaknesses": {k: list(v) for k, v in self.discovered_weaknesses.items()},
+            "discovered_resistances": {k: list(v) for k, v in self.discovered_resistances.items()},
         }
 
     @classmethod
@@ -131,6 +145,12 @@ class Party:
             gold=int(data.get("gold", 100)),
             inventory=dict(data.get("inventory", {})),
             quest_flags=dict(data.get("quest_flags", {})),
+            discovered_weaknesses={
+                k: list(v) for k, v in data.get("discovered_weaknesses", {}).items()
+            },
+            discovered_resistances={
+                k: list(v) for k, v in data.get("discovered_resistances", {}).items()
+            },
         )
         party.active_members = [
             Character.from_dict(m) for m in data.get("active_members", [])

@@ -24,3 +24,4 @@ class CombatAction:
     ability_id: str | None = None
     item_id: str | None = None
     speed_initiative: float = 10.0
+    is_telegraphed: bool = False
