@@ -82,7 +82,13 @@ BOSS_VICTORY_HOOKS: Final[tuple[BossVictoryHook, ...]] = (
 
 
 def apply_combat_victory_hooks(session: GameSession, enemy_ids: set[str]) -> None:
-    """Apply declarative boss/encounter victory flags and pending dialogues to session."""
+    """Apply declarative boss/encounter victory flags, Codex/Bounty tracking, and dialogues."""
+    from src.systems.codex.codex_service import CodexService
+    from src.systems.combat.boss_rush import BountyManager
+
+    CodexService.record_enemies_defeated(session, enemy_ids)
+    BountyManager.record_kills(session, enemy_ids)
+
     for hook in BOSS_VICTORY_HOOKS:
         if hook.enemy_id not in enemy_ids:
             continue
@@ -93,3 +99,7 @@ def apply_combat_victory_hooks(session: GameSession, enemy_ids: set[str]) -> Non
         if hook.pending_dialogue_id:
             if hook.dialogue_condition is None or hook.dialogue_condition(session):
                 session.pending_dialogue_id = hook.pending_dialogue_id
+
+    from src.systems.achievements import AchievementManager
+
+    AchievementManager.evaluate_session(session, combat_won=True)

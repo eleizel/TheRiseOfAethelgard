@@ -20,6 +20,7 @@ from src.data.items_catalog import (
     CONSUMABLE_ITEMS,
     EQUIPMENT_ITEMS,
     MATERIAL_ITEMS,
+    RUNE_ITEMS,
 )
 from src.data.quests import QUEST_REGISTRY
 from src.data.skill_trees import CHARACTER_TREES
@@ -158,6 +159,7 @@ def test_item_catalog_categories_have_unique_ids_and_matching_keys() -> None:
         EQUIPMENT_ITEMS,
         ARMORY_ITEMS,
         MATERIAL_ITEMS,
+        RUNE_ITEMS,
         SIDEQUEST_W2_ITEMS,
         SIDEQUEST_WORLD_ITEMS,
     ]

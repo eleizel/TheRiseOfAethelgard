@@ -1,7 +1,7 @@
 # The Rise of Aethelgard — Roadmap Maestro Unificado
 
-> **Última actualización:** 2026-12-18 (sobre `main` `20971fe` + working tree de tácticas de combate)  
-> **Alcance:** Documento único que consolida el estado de la codebase, las mejoras prioritarias de gameplay/UX, el plan técnico de refactorización, la campaña principal (`MQ1–MQ22`), el contenido opcional (`SQ1–SQ11` + Acto I) y el checklist de producción de arte final.
+> **Última actualización:** 2026-12-21 (sobre `main` `20971fe` + auditoría E2E v2.0 integrada)  
+> **Alcance:** Documento único que consolida el estado de la codebase, las mejoras prioritarias de gameplay/UX, el plan técnico de refactorización, la campaña principal (`MQ1–MQ22`), el contenido opcional (`SQ1–SQ11` + Acto I), el checklist de producción de arte final y la planificación técnica `v2.0` (`Parte VII`, Fases `V2-1` a `V2-5`).
 
 ## Índice
 - [Parte I — Estado Actual de la Codebase](#parte-i--estado-actual-de-la-codebase)
@@ -10,18 +10,19 @@
 - [Parte IV — Campaña Principal: Lore, Elenco y Actos I–V (`MQ1–MQ22`)](#parte-iv--campaña-principal-lore-elenco-y-actos-iv-mq1mq22)
 - [Parte V — Contenido Opcional: Sidequests (`SQ1–SQ11` + Acto I) y Epílogo](#parte-v--contenido-opcional-sidequests-sq1sq11--acto-i-y-epílogo)
 - [Parte VI — Checklist Consolidado de Producción de Arte Final](#parte-vi--checklist-consolidado-de-producción-de-arte-final)
+- [Parte VII — Roadmap v2.0: Identidad Propia, Combate, Narrativa y Lanzamiento Comercial](#parte-vii--roadmap-v20-identidad-propia-combate-narrativa-y-lanzamiento-comercial)
 
 ---
 
 ## Parte I — Estado Actual de la Codebase
 ## Estado actual de la codebase
-- **Volumen:** `86` módulos Python en `src/` (`~33,074 LOC`), `63` mapas en `assets/maps/`, `53` archivos de test (`276` tests).
+- **Volumen:** `88+` módulos Python en `src/`, `63` mapas en `assets/maps/`, `71+` archivos de test (**`414` tests** en verde con `v2.0` 100 % jugable E2E).
 - **Catálogos:** `160` ítems (`ITEM_REGISTRY`), `65` enemigos (`ENEMY_TEMPLATES`), `69` habilidades (`ABILITY_REGISTRY`), `36` misiones (`22` principales Actos I–V + `14` secundarias incluyendo `bramble_hound_cull` y `SQ1–SQ11`).
 - **Sistemas integrados recientemente:**
   - Tiendas y armerías en 4 ciudades (`ShopSystem`, `ShopView`, 6 tramos Lv 1–30, `ItemType.MATERIAL`, *Sell All Junk*).
   - Tabernero de la Capital (`capital_safehouse_tavern`), auto-scroll con teclado en todas las listas y rediseño 2D del árbol de habilidades.
   - Diálogos de lore en Oakhaven (`oakhaven_lore_data.py`), VFX/poses completas para los 10 personajes jugables (`skill_vfx.py` + `build_vfx_debugger.py`).
-  - Arte HD-2D final en **12/63 mapas** (Acto I completo + `amberfell_town` + `amberfell_inn_interior`); **51/63 mapas** permanecen en greybox/placeholder.
+  - Arte HD-2D final en **12/63 mapas** en `main` (Acto I completo + `amberfell_town` + `amberfell_inn_interior`) + **2 actualizados en curso** (`greywood_mire_west`, `greywood_spore_hollow`); el resto permanecen en greybox/placeholder.
 
 
 ---
@@ -43,11 +44,13 @@
   - `src/frontends/pygame_ce/views/exploration_view.py`: modal de Fast Travel (`[T]`) con selección y teletransporte a hubs descubiertos, y minimapa en esquina superior derecha (`[Tab]` para mostrar/ocultar) con obstáculos, portales, tiendas, posadas, NPCs y posición del jugador.
   - `tests/test_fast_travel_and_minimap.py`.
 
-#### 3. Efectos especiales en equipo + Progresión y gestión de la Reserva — ⏳ Pendiente
-- **Qué resuelve:** Equipo actualmente limitado a estadísticas planas y personajes en reserva que se quedan atrás en nivel/gestión.
-- **Alcance propuesto:**
-  - Añadir `on_hit_status`, `status_immunities`, `passive_statuses` y `on_hit_received_status` en `src/entities/item_models.py`, `src/data/items_catalog/` y `src/systems/combat/round_combat.py`.
-  - Otorgar **EXP compartida parcial (50–75%)** a `party.reserve_members` y permitir equipar/invertir SP en la reserva desde `menu_view.py` / `menu_controller.py`.
+#### 3. Efectos especiales en equipo + Progresión y gestión de la Reserva — ✅ Completada
+- **Qué resuelve:** Equipo anteriormente limitado a estadísticas planas y personajes en reserva que se quedaban atrás en nivel/gestión.
+- **Implementación actual:**
+  - `src/entities/item_models.py`, `src/data/items_catalog/equipment.py`, `src/data/items_catalog/armory.py`: añadidos `on_hit_status`, `status_immunities`, `passive_statuses`, `on_hit_received_status` y `format_item_special_effects()`.
+  - `src/systems/combat/round_combat.py`: aplicación de pasivas al inicio del combate, inmunidades en `_apply_status()`, procs `on_hit` / `on_hit_received` en `_execute_action()`, y **60% de EXP compartida** (`RESERVE_EXP_SHARE_RATIO = 0.60`) para `party.reserve_members`.
+  - `src/systems/menu/menu_controller.py`, `menu_view.py`, `shop_view.py`, `combat_view.py`: gestión de equipo y árboles de habilidades para miembros en reserva (`get_manageable_members()`), tooltips de efectos especiales y resumen de EXP de reserva en victoria.
+  - `tests/test_equipment_passives_and_reserve.py`.
 
 #### 4. Pulido de UI y unificación de `effective_stats` — ✅ Completada
 - **Qué resuelve:** Inconsistencias visuales y de iniciativa donde los bonos de equipo (`+HP`, `+MP`, `+SPD`) no se reflejaban en barras de menú ni en el orden de turno.
@@ -63,19 +66,14 @@
 ---
 
 ### Prioridad recomendada
-#### P1 — Máxima prioridad
-1. **Mejora 3** (Pasivas de equipo + EXP/gestión de Reserva).
-
-#### P2 — Alta prioridad
-2. **Mejora 5** (Arte HD-2D de hubs Actos II–V).
-
-#### P3 — Evolutiva y continua
-3. **Fases 4 y 5** (Normalización de contratos y consolidación continua de tests).
+#### P1 — Alta prioridad
+1. **Mejora 5 (Track paralelo de Arte HD-2D)**: Sustitución progresiva de mapas greybox (priorizando hubs `lyceum_courtyard`, `broken_light_priory`, `lindenbrook_village`, `capital_lower_district`, `capital_safehouse_tavern`) + sprites de enemigos/props pendientes de Parte VI.
+2. **Evaluación opcional `V2-3.6`**: Decidir si se añade Alquimia/Cocina (`V2-18`) ahora que `v2.0` está 100 % jugable.
 
 ---
 
 ### Siguiente paso sugerido
-- Implementar **Mejora 3** (efectos especiales en equipo + EXP compartida y gestión de la Reserva en `item_models.py`, `round_combat.py` y `menu_view.py` / `menu_controller.py`).
+- Abordar **Mejora 5** (arte HD-2D para los hubs principales de Actos II–V y sprites/props de Parte VI).
 
 ---
 
@@ -96,7 +94,7 @@ Definir un plan de refactorización por fases para reducir deuda técnica, mejor
 2. **Estado global concentrado (✅ Resuelto en Fase 3):** `session.py` ahora orquesta `WorldNavigationState`, `ProgressionService` y `SessionPersistenceService`.
 3. **Modelo de datos frágil (✅ Resuelto en Fase 2):** `items.py` fue modularizado en `src/entities/{item_models,ability_models,class_models}.py` y `src/data/items_catalog/{armory,consumables,equipment,materials}.py`.
 4. **Riesgo de ciclos de importación (✅ Resuelto en Fase 2):** eliminado el ciclo en tiempo de ejecución de `items.py` ↔ `sidequests_*_data.py`.
-5. **Falta de fronteras claras (🔄 Parcial):** `test_architecture_boundary.py` blinda dominio vs frontend; falta normalizar contratos internos entre servicios (Fase 4).
+5. **Falta de fronteras claras (✅ Resuelto en Fase 4):** `test_architecture_boundary.py` blinda dominio vs frontend, y `src/core/contracts.py` + `docs/SERVICE_CONTRACTS.md` normalizan los contratos tipados entre servicios y UI.
 
 ### Metas técnicas
 - Reducir acoplamiento entre UI y lógica de dominio.
@@ -143,43 +141,19 @@ Definir un plan de refactorización por fases para reducir deuda técnica, mejor
 
 ---
 
-### Fase 4 — Normalización de contratos y tipos
-#### Objetivo
-Hacer explícitos los acuerdos entre módulos.
-
-#### Tareas
-- Definir interfaces o tipos compartidos para entidades principales.
-- Unificar estructuras de datos usadas entre combate, inventario, quests y UI.
-- Reducir el uso de diccionarios implícitos cuando el dominio ya está claro.
-- Documentar contratos de entrada/salida de cada servicio.
-
-#### Entregables
-- Tipos más consistentes.
-- Menos errores por forma de datos inesperada.
-- Mayor facilidad para refactorizar sin romper cosas accidentalmente, lo cual sería un hobby lamentable.
-
-#### Criterio de salida
-- Los módulos se comunican mediante contratos claros, no por telepatía.
+### Fase 4 — Normalización de contratos y tipos — ✅ Completada
+#### Entregables realizados
+- `src/core/contracts.py`: protocolos (`CombatantProtocol`, `SerializableProtocol`, `ViewProtocol`) y contratos tipados (`VictoryRewards`, `EquipmentStatDeltas`, `TrackedQuestSummary`, `ShopTransactionResult`, `SellJunkResult`) con compatibilidad retroactiva.
+- Servicios actualizados: `RoundCombat`, `CampMenuController`, `QuestManager` y `ShopSystem` (`buy_item`, `sell_item`, `sell_all_junk`).
+- [docs/SERVICE_CONTRACTS.md](SERVICE_CONTRACTS.md) con el catálogo de contratos de entrada/salida de todos los servicios de dominio.
+- [tests/test_refactor_phase4_contracts.py](../tests/test_refactor_phase4_contracts.py).
 
 ---
 
-### Fase 5 — Consolidación de tests y validación continua
-#### Objetivo
-Evitar que el refactor degrade la experiencia de juego.
-
-#### Tareas
-- Añadir tests unitarios para servicios desacoplados.
-- Añadir tests de integración para flujos principales.
-- Ejecutar validación tras cada fase.
-- Medir regresiones en arranque, combate, guardado y navegación.
-
-#### Entregables
-- Suite de tests más útil.
-- Validación automatizada por fases.
-- Mayor confianza para seguir refactorizando.
-
-#### Criterio de salida
-- Cada cambio estructural importante llega acompañado de pruebas.
+### Fase 5 — Consolidación de tests y validación continua — ✅ Completada
+#### Entregables realizados
+- [tests/test_refactor_phase5_regression.py](../tests/test_refactor_phase5_regression.py): suite consolidada de regresión e integración (arranque y `ViewProtocol`, ciclo completo de combate y recompensas, guardado/carga completo, navegación/Fast Travel y servicios desacoplados).
+- `src/tools/validate_project.py`: runner de validación continua (`ruff check src tests`, fronteras/contratos y suite completa `pytest -q`).
 
 
 ---
@@ -1360,3 +1334,337 @@ Cuando el jugador derrota a Vaelor en `MQ22` y camina por el Salón de la Corona
 - **Enemigos/Jefes de Sidequests desde `bck/` (`6×`):** `flayed_duelist`, `slag_homunculus`, `furnace_warden`, `ironforge_tyrant`, `molten_sovereign`, `blood_god_avatar` (`high_lord_carmilla.png` descartado por recorte lateral en origen).
 - **Enemigos humanos/nuevos por ilustrar o pulir:** `council_halberdier`, `council_crossbowman`, `council_captain_varrick`, `inquisitor_solarius`, `high_inquisitor_malcor`, `blightmane_alpha` (`112×112`), `obsidian_reliquary_warden` (`112×112`), `abyssal_cistern_maw` (`112×112`), `echo_of_the_first_star` (`128×144` + portrait `128×128`).
 - **Props clave de Sidequests (`15×`):** `smuggler_crates_stack`, `tunnel_support_beams`, `secret_hatch_door`, `minecart_ore_prop`, `glowing_ore_vein`, `molten_anvil_altar`, `clockwork_workbench`, `unstable_crystal_coil`, `scrap_automaton_pile`, `traveler_stagecoach`, `wanted_minstrel_poster`, `camp_ambush_tent`, `broken_starlight_astrolabe`, `celestial_orrery_pedestal`, `first_star_mirror_altar`.
+
+
+---
+
+## Parte VII — Roadmap v2.0: Identidad Propia, Combate, Narrativa y Lanzamiento Comercial
+
+### 1. Visión, Filosofía e Identidad Propia (`v2.0`)
+
+- **Filosofía ("Cartucho de SNES"):** Juego completo y cerrado de salida; cero DLCs, cero microtransacciones, cero parches interminables ni relleno artificial. Historia que enganche y merezca pararse a leer, respaldada por el canon oficial (terraformación oculta del *Astral Void*, conspiración política de **Vaelor Thorne** vs. fe manipulada de **Aldric**, linaje bastardo de **Rowan** y su vínculo con **Rachel**, y un elenco coral de **10 personajes jugables**).
+- **Anti-metas explícitas:**
+  - No copiar barras ajenas (*Overdrive*, *Break & Boost*).
+  - Sin QTEs / *Timed Hits* de reflejos en combate.
+  - Sin sistemas de relleno que dispersen el foco (minijuegos desconectados, ciclo día/noche, reconstrucción de base o *reward boards* genéricos).
+  - Sin fricción gratuita de los 90 (perder 30 minutos al morir, grindeo forzado o peleas eternas contra enemigos débiles).
+
+#### Resumen de las 8 Decisiones Técnicas Cerradas (`/grill-me`)
+1. **Fórmula de Fusión *Astral Weaving*:** Motor procedural balanceado (`Base` aporta elemento, potencia escalada `×0.80` de 1 objetivo a AoE / `×1.20` de AoE a 1 objetivo, y prefijo; `Donante` aporta `TargetScope`, estado secundario y sufijo; soporte↔ataque con reglas cruzadas Opción A; `mp_cost = round(max(base, donor) * 1.25)`; VFX compone pose de la Base + efecto de impacto de la Donante).
+2. **Elegibilidad, Vínculo 1-a-1 y *Respec*:** Todas las habilidades de clase (inicial + árbol Tiers 1–3, excluyendo `basic_attack`) son elegibles. Se gestiona en una sub-vista `"Astral Weaving"` dentro de *Skill Trees* cuando ambos personajes completaron su árbol base (`~Lv 12–13`), disparando un diálogo breve al sellar el vínculo exclusivo 1-a-1 por partida. Coste `5 SP` por fusión. El *Respec* de SP (`V2-20`) solo reinicia el árbol base **antes** de sellar el vínculo.
+3. **Calibración de *Astral Resonance*:** Medidor persistente `0–100` por personaje (`CURRENT_SAVE_VERSION = 2`), umbral `60`, ritmo ágil `2:1` (`+8` por habilidad fusionada / `-4` por versión normal, en constantes centralizadas). Posadas/santuarios NO limpian Resonancia. Persiste tras caer KO. Contra `EnemyTribe.ASTRAL_VOID`: multiplicador `1.5x` infligido y `1.5x` recibido (reemplaza multiplicador `<= 1.0x`, o apila hasta tope `2.0x` si además se golpea debilidad elemental).
+4. **Reglas de *Tag-Swap* (`V2-04`):** Relevo instantáneo durante `CombatPhase.COMMAND_INPUT`, máx. **1 cambio por ronda** para todo el grupo; el aliado entrante actúa esa misma ronda; solo personajes **vivos** (slot 0 protegido en exploración / slots 1–3 o restauración del líder tras combate).
+5. **Arquitectura de Forja y Runas (`V2-17`):** Mejoras `+1..+3` por ID en `party.equipment_upgrades: dict[str, int]` usando `ItemType.MATERIAL` + oro; Runas como ítems apilables `ItemType.RUNE` en `party.inventory` engarzados en `Equipment.weapon_rune` y `Equipment.armor_rune`. Cero ruptura en `party.inventory: dict[str, int]`.
+6. **Auto-Victoria (`V2-09` Opción A) e Inyección `ASTRAL_VOID`:** Enemigos `ASTRAL_VOID` inyectados en zonas no seguras cuando hay `>= 1` miembro activo con `astral_resonance >= 60` escalan siempre a `party.average_active_level` y **NUNCA** disparan Auto-Victoria. Enemigos locales normales `>= 6` niveles por debajo se resuelven automáticamente con toast HUD (100% EXP/oro/loot, sin abrir `CombatView`), con interruptor en Ajustes (`auto_victory_enabled`).
+7. **Diseño de *New Game+* (`V2-30`):** Hereda Códice/Bestiario, equipo + `equipment_upgrades` + Runas, oro y árboles base desbloqueados; reinicia vínculos 1-a-1 devolviendo los SP invertidos en fusiones y reinicia `astral_resonance` a `0`; enemigos escalan dinámicamente al nivel del grupo con `+25%` HP/stats (*Astral Mastery*); reclutamientos siguen el avance de la trama conservando sus árboles base.
+8. **Estrategia `i18n` en 2 pasos (`V2-34`):** Paso A en `V2-1.1` (motor `t(key)` + `assets/locales/{en,es}.json` desde el día 1 para todo lo nuevo de `v2.0`) y Paso B en `V2-4.1` (migración del texto legado `v1.x`).
+
+---
+
+### 2. Tabla Maestra de Fases `v2.0` (`V2-1` a `V2-5`)
+
+| Fase | Nombre | Estado | Tareas Incluidas | Dependencias | Entregable Clave |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| **V2-1** | Fundaciones (`i18n` Paso A + Save v2), Estándar Moderno y *Game Feel* | `✅ Completada (100% Jugable E2E)` | `V2-1.1` a `V2-1.7` + `V2-5.7`..`5.8` | Ninguna | Base `i18n`, Save v2, Ajustes, Dificultad, Retry, 2x/Auto, Heal All, Respec, Mando Deck, Juice + SFX |
+| **V2-2** | Identidad Propia (*Astral Weaving* & *Resonance*), Combate y Exploración | `✅ Completada (100% Jugable E2E)` | `V2-2.1` a `V2-2.6` + `V2-5.1`..`5.4` | `V2-1.1` | Tribus, *Astral Weaving*, *Astral Resonance*, Tag-Swap, Química, Intención/Aggro, Peligro/Auto-Victoria, Cofres, Forja/Runas |
+| **V2-3** | Profundidad Narrativa y *Endgame* de Cartucho Completo | `✅ Completada (100% Jugable E2E)` | `V2-3.1` a `V2-3.5` + `V2-5.5`..`5.6` *(+ `V2-3.6` opcional)* | `V2-2` | *Travel Banter*, Códice/Bestiario, Retratos/Tarjetas Jefes, Epílogo Dinámico, Caza/*Boss Rush*, *New Game+* *(+ `V2-18` opcional)* |
+| **V2-4** | Pulido Comercial de Lanzamiento | `✅ Completada (100% Jugable E2E)` | `V2-4.1` a `V2-4.3` + `V2-5.9` | `V2-3` | Tablas `i18n` EN/ES, Logros/Steamworks, Demo *Vertical Slice* Acto I |
+| **V2-5** | Integración Jugable E2E, Cableado UI/Mapas y Cierre Comercial `v2.0` | `✅ Completada` | `V2-5.1` a `V2-5.9` | `V2-1` a `V2-4` | Juego 100% jugable de principio a fin con *Astral Weaving/Resonance*, *Tag-Swap*, *Forge*, *Boss Rush*, Códice, Epílogo, NG+, Juice/Mando e `i18n` EN/ES real |
+
+---
+
+### 3. Fase `V2-1` — Fundaciones (`i18n` Paso A + Save v2), Estándar Moderno y *Game Feel*
+
+#### `V2-1.1` — Motor `i18n` Ligero (Paso A) + `SaveMemento v2` y `UserSettingsManager` (`V2-34a`, `V2-26`) — ✅ Completada
+- **Objetivo:** Establecer la infraestructura de localización para todo texto nuevo de `v2.0`, ampliar el esquema de guardado sin romper partidas `v1` y centralizar las preferencias del jugador.
+- **Diseño técnico:**
+  - `src/core/i18n.py`: `LocalizationManager` con `t(key, **kwargs)` y fallback seguro a `en` o clave legible; carga `assets/locales/en.json` y `assets/locales/es.json`.
+  - `src/core/settings.py`: `UserSettingsData` v2 ampliando `AudioSettingsData` (volúmenes `master`, `music`, `sfx`, `voice`; `language` `en`/`es`; `text_speed`; `skip_seen_dialogue`; `difficulty`; `combat_speed`; `auto_victory_enabled`; `screen_shake_enabled`; `high_contrast_elements`; `input_bindings`).
+  - `src/core/persistence.py`: subir `CURRENT_SAVE_VERSION = 2` con migración sin pérdida `v1 → v2` añadiendo valores por defecto (`equipment_upgrades`, `opened_chests`, `codex`, `astral_bonds`, `ng_plus_cycle`, `difficulty`, `achievements`).
+- **Archivos a crear/modificar:** `src/core/i18n.py`, `src/core/settings.py`, `assets/locales/en.json`, `assets/locales/es.json`, `src/core/persistence.py`.
+- **Tests requeridos:** `tests/test_i18n_and_settings.py`, `tests/test_save_migration_v2.py`.
+- **Criterios de verificación:** `ruff check` y `pytest` en verde; guardado `v1` migra limpiamente a `v2`.
+
+#### `V2-1.2` — Menú de Ajustes Completo y Niveles de Dificultad (`V2-26`, `V2-24`) — ✅ Completada
+- **Objetivo:** Permitir ajustar audio, texto, accesibilidad y dificultad (`STORY`, `CLASSIC`, `TACTICAL`) desde Título y Camp Journal.
+- **Diseño técnico:**
+  - `src/systems/combat/difficulty.py`: presets `STORY` (`0.75x` daño recibido, `1.25x` EXP), `CLASSIC` (`1.0x`), `TACTICAL` (`1.25x` HP/daño enemigo) aplicados en `RoundCombat` y `enemies.py`.
+  - `src/frontends/pygame_ce/views/settings_view.py`: vista navegable por teclado/mando conectada a `UserSettingsManager` y `DynamicMusicEngine`.
+- **Archivos a crear/modificar:** `src/systems/combat/difficulty.py`, `src/frontends/pygame_ce/views/settings_view.py`, `src/frontends/pygame_ce/views/title_view.py`, `src/frontends/pygame_ce/views/menu_view.py`, `src/systems/combat/round_combat.py`.
+- **Tests requeridos:** `tests/test_difficulty_and_settings_view.py`.
+- **Criterios de verificación:** Cambio de dificultad altera métricas de combate en tiempo real; `ruff` y `pytest` en verde.
+
+#### `V2-1.3` — Reintento Instantáneo en Derrota (*Retry* / *Re-equip & Retry*) (`V2-22`) — ✅ Completada
+- **Objetivo:** Eliminar el castigo de volver al título tras perder un combate.
+- **Diseño técnico:** Snapshot pre-combate ligero en `GameSession` / `CombatCommandService` guardando HP/MP/inventario/posición antes del encuentro. En `CombatPhase.DEFEAT` (`combat_view.py`): 3 opciones (*Reintentar combate*, *Reorganizar equipo y reintentar* abriendo `MenuView` con retorno a combate, *Cargar último guardado*).
+- **Archivos a crear/modificar:** `src/systems/combat/combat_service.py`, `src/core/session.py`, `src/frontends/pygame_ce/views/combat_view.py`, `src/frontends/pygame_ce/views/menu_view.py`.
+- **Tests requeridos:** `tests/test_combat_retry_flow.py`.
+- **Criterios de verificación:** Reintentar restaura el estado exacto pre-combate sin duplicar ítems ni flags.
+
+#### `V2-1.4` — Velocidad de Combate (`1x`/`2x`), Memoria de Cursor y Auto-Combate (`V2-21`) — ✅ Completada
+- **Objetivo:** Agilizar combates rutinarios respetando el tiempo del jugador.
+- **Diseño técnico:** Toggle `[R]` / `R2` en `CombatView` escalando `dt` de `SkillVFXConfig`, banners y `execution_delay`; memoria de última acción por personaje y botón `Auto-Battle` (táctico básico o repetir última ronda) en `CombatCommandService`.
+- **Archivos a crear/modificar:** `src/systems/combat/combat_service.py`, `src/frontends/pygame_ce/views/combat_view.py`.
+- **Tests requeridos:** `tests/test_combat_speed_and_auto.py`.
+- **Criterios de verificación:** Auto-combate genera acciones válidas para todo el grupo vivo; `ruff` y `pytest` en verde.
+
+#### `V2-1.5` — Curación Rápida de Grupo (*Heal All*) y *Respec* de Árbol Base (`V2-23`, `V2-20`) — ✅ Completada
+- **Objetivo:** Reducir microgestión de curas fuera de combate y permitir experimentar *builds* antes de sellar vínculos.
+- **Diseño técnico:**
+  - `CampMenuController.heal_all_party()`: prioriza magia curativa eficiente de miembros con MP y luego pociones básicas.
+  - `CharacterSkillTree.reset_base_tree()`: disponible en posadas; bloqueado si el personaje ya selló vínculo 1-a-1 de *Astral Weaving*; devuelve 100% de SP invertidos y recalcula `base_stats` y `learned_abilities`.
+- **Archivos a crear/modificar:** `src/systems/menu/menu_controller.py`, `src/systems/progression/skill_tree.py`, `src/frontends/pygame_ce/views/menu_view.py`.
+- **Tests requeridos:** `tests/test_heal_all_and_respec.py`.
+- **Criterios de verificación:** *Respec* restaura stats base exactos y bloquea correctamente si existe vínculo activo.
+
+#### `V2-1.6` — Mando Profesional, Glifos Dinámicos y Optimización Steam Deck (`V2-25`) — ✅ Completada
+- **Objetivo:** Experiencia fluida en mando y portátil.
+- **Diseño técnico:** Evolucionar `GamepadManager` (`src/frontends/pygame_ce/input_handler.py`) con detección del último dispositivo (`KEYBOARD`, `XBOX`, `PLAYSTATION`, `SWITCH`), `get_prompt(action)` para HUD, remapeo persistente en `UserSettingsManager`, *wrap-around* en listas y *key repeat* suave.
+- **Archivos a crear/modificar:** `src/frontends/pygame_ce/input_handler.py`, `src/frontends/pygame_ce/views/*.py`.
+- **Tests requeridos:** `tests/test_gamepad_glyphs_and_remap.py`.
+- **Criterios de verificación:** Cambio dinámico de prompts al alternar teclado/mando; `ruff` y `pytest` en verde.
+
+#### `V2-1.7` — *Game Feel* Cinético (*Juice*) y Capa de SFX Táctiles (`V2-31`, `V2-33`) — ✅ Completada
+- **Objetivo:** Elevar el impacto audiovisual en combate y UI.
+- **Diseño técnico:**
+  - `src/frontends/pygame_ce/sfx_engine.py`: `SfxEngine` conectado a `EventBus` y `UserSettingsManager` (UI, impactos por elemento, crítico, debilidad, ruptura, subida de nivel, tonos de diálogo).
+  - En `combat_view.py` y `combat_animator.py`: *hitstop* (40–70 ms), *screen shake* (desactivable en accesibilidad), *white hit-flash* (1–2 frames), números flotantes parabólicos con badges (`WEAK!`/`RESIST`/`ASTRAL!`) y zoom/paneo sutil en Fase 2.
+- **Archivos a crear/modificar:** `src/frontends/pygame_ce/sfx_engine.py`, `src/frontends/pygame_ce/views/combat_view.py`, `src/frontends/pygame_ce/combat_animator.py`.
+- **Tests requeridos:** `tests/test_sfx_engine_and_juice.py`.
+- **Criterios de verificación:** `SfxEngine` respeta mute/volúmenes y `screen_shake_enabled=False`; `ruff` y `pytest` en verde.
+
+---
+
+### 4. Fase `V2-2` — Identidad Propia (*Astral Weaving* & *Resonance*), Combate y Exploración
+
+#### `V2-2.1` — Tribus de Enemigos (`EnemyTribe`) (`V2-CORE-1`) — ✅ Completada
+- **Objetivo:** Clasificar a todos los enemigos por tribu para habilitar *Astral Resonance* y el Bestiario.
+- **Diseño técnico:** Añadir `EnemyTribe(Enum)` (`ASTRAL_VOID`, `BLIGHT`, `HUMAN`, `BEAST`, `CONSTRUCT`) en `src/entities/enemy.py` y etiquetar los 65 enemigos en `src/data/enemies.py`, `src/data/story/act*_data.py` y `sidequests_*_data.py`. Mostrar badge discreto en `combat_view.py`.
+- **Archivos a crear/modificar:** `src/entities/enemy.py`, `src/data/enemies.py`, `src/data/story/*.py`, `src/frontends/pygame_ce/views/combat_view.py`.
+- **Tests requeridos:** `tests/test_enemy_tribes.py` (verifica que los 65 enemigos tengan tribu explícita válida).
+- **Criterios de verificación:** `ruff` y `pytest` en verde.
+
+#### `V2-2.2` — Motor *Astral Weaving* (Vínculo 1-a-1 + Fusión Libre Opción A + Toggle Combate) (`V2-CORE-2`) — ✅ Completada
+- **Objetivo:** Implementar la firma mecánica propia de fusión exclusiva entre parejas de personajes.
+- **Diseño técnico:**
+  - Nuevo módulo puro `src/systems/progression/astral_weaving.py`: `AstralBond`, `FusedAbilityRecord` (`base_ability_id`, `donor_ability_id`, `partner_id`, `fused_id`, `use_fused: bool`) y `AstralWeavingService` (árboles completos, vínculo exclusivo 1-a-1, coste `5 SP`, síntesis determinista bajo las 3 reglas de Opción A con escalado `×0.80`/`×1.20` de alcance y `mp_cost = round(max(base, donor) * 1.25)`).
+  - Integración en `Character`, `Party`, `RoundCombat`, `skill_vfx.py` (pose Base + impacto Donante), `menu_view.py` (sub-vista `"Astral Weaving"` en *Skill Trees* con diálogo al sellar vínculo) y `combat_view.py` (botón *toggle* normal/fusionada por habilidad).
+- **Archivos a crear/modificar:** `src/systems/progression/astral_weaving.py`, `src/entities/character.py`, `src/entities/party.py`, `src/systems/combat/round_combat.py`, `src/frontends/pygame_ce/skill_vfx.py`, `src/frontends/pygame_ce/views/menu_view.py`, `src/frontends/pygame_ce/views/combat_view.py`.
+- **Tests requeridos:** `tests/test_astral_weaving.py`.
+- **Criterios de verificación:** Reglas 1-a-1, coste 5 SP, 3 fórmulas de Opción A, serialización v2 y toggle en combate verificados.
+
+#### `V2-2.3` — Sistema *Astral Resonance* (Combate ↔ Mundo + Atmósfera `HD2DRenderer`) (`V2-CORE-3`) — ✅ Completada
+- **Objetivo:** Conectar el uso de habilidades fusionadas con riesgo-recompensa táctico y alteración del mundo.
+- **Diseño técnico:**
+  - `Character.astral_resonance: int` (`0..100`), constantes `ASTRAL_RESONANCE_THRESHOLD = 60`, `ASTRAL_RESONANCE_GAIN = 8`, `ASTRAL_RESONANCE_DRAIN = 4`.
+  - En `RoundCombat`: `+8` al usar fusionada, `-4` al usar versión normal de una habilidad con fusión; `1.5x` infligido y `1.5x` recibido contra `EnemyTribe.ASTRAL_VOID` (tope `2.0x` con debilidad elemental); persiste tras KO y en posadas.
+  - En `enemies.py` (`generate_encounter_for_map`) y `exploration_view.py`: si algún miembro activo tiene `astral_resonance >= 60` y el mapa no está en `SAFE_ZONES`, inyectar enemigos no-élite `ASTRAL_VOID` escalados a `party.average_active_level`.
+  - En `hd2d_renderer.py` y `menu_view.py`: barra de *Astral Resonance* en estado de personaje + tinte/partículas astrales sutiles cuando el velo está debilitado.
+- **Archivos a crear/modificar:** `src/entities/character.py`, `src/systems/combat/round_combat.py`, `src/data/enemies.py`, `src/frontends/pygame_ce/hd2d_renderer.py`, `src/frontends/pygame_ce/views/menu_view.py`, `src/frontends/pygame_ce/views/exploration_view.py`.
+- **Tests requeridos:** `tests/test_astral_resonance.py`.
+- **Criterios de verificación:** Multiplicadores, persistencia, inyección en zonas no seguras y exclusión de `SAFE_ZONES` verificados.
+
+#### `V2-2.4` — Relevo Táctico en Combate (*Tag-Swap*), Química Elemental e Intención/Aggro (`V2-04`, `V2-05`, `V2-07`) — ✅ Completada
+- **Objetivo:** Amplificar la profundidad táctica alrededor de *Astral Resonance*.
+- **Diseño técnico:**
+  - *Tag-Swap* (`V2-04`): `RoundCombat.swap_active_member()` durante `COMMAND_INPUT` (máx. 1 cambio/ronda, solo vivos, slots 1..3 o restauración del líder tras combate).
+  - *Química Elemental* (`V2-05`): `src/systems/combat/elemental_chemistry.py` (`BURN+EARTH` Detonación, `POISON+BLEED` Plaga Virulenta, `FROST+VULNERABLE` Shatter/Stun, `HOLY` sobre debuff Purga Solar).
+  - *Intención y Threat/Aggro* (`V2-07`): `threat_table` en `RoundCombat`, *Taunt/Aggro* para tanques e iconos de intención enemiga en `combat_view.py`.
+- **Archivos a crear/modificar:** `src/systems/combat/elemental_chemistry.py`, `src/systems/combat/round_combat.py`, `src/frontends/pygame_ce/views/combat_view.py`.
+- **Tests requeridos:** `tests/test_tag_swap_chemistry_and_aggro.py`.
+- **Criterios de verificación:** Límite 1 relevo/ronda, reacciones de estado y selección de objetivo por threat verificados.
+
+#### `V2-2.5` — Exploración Clásica Perfeccionada: Peligro, Auto-Victoria y Cofres Persistentes (`V2-09`, `V2-10`) — ✅ Completada
+- **Objetivo:** Eliminar la fricción de encuentros triviales y premiar la exploración de los 63 mapas.
+- **Diseño técnico:**
+  - `EncounterSystem.get_danger_ratio()` (`0.0..1.0`) + widget en `exploration_view.py` (brillo violeta con *Astral Resonance*).
+  - *Auto-Victoria* (`V2-09`): si el encuentro contiene `ASTRAL_VOID` inyectado, **nunca** Auto-Victoria; si todos los enemigos locales son `<= party.average_active_level - 6` y `settings.auto_victory_enabled`, resolver EXP/oro/loot/quests en dominio con toast HUD.
+  - *Cofres Persistentes* (`V2-10`): `trigger_type: "chest"` en `map_data.py` y `map_editor.py`, `party.opened_chests: set[str]` en `SaveMemento`, props abierto/cerrado en mapas de Actos I–V.
+- **Archivos a crear/modificar:** `src/systems/exploration/encounter_system.py`, `src/systems/exploration/map_data.py`, `src/tools/map_editor.py`, `src/entities/party.py`, `src/frontends/pygame_ce/views/exploration_view.py`.
+- **Tests requeridos:** `tests/test_danger_auto_victory_and_chests.py`.
+- **Criterios de verificación:** `ASTRAL_VOID` bloquea Auto-Victoria; cofres abiertos persisten tras guardar/cargar.
+
+#### `V2-2.6` — Forja de Mejoras (`+1..+3`) y Engarce de Runas (`V2-17`) — ✅ Completada
+- **Objetivo:** Dar propósito real a `ItemType.MATERIAL`.
+- **Diseño técnico:** `src/systems/shop/forge_system.py` (`FORGE_UPGRADE_RECIPES`, `RUNE_REGISTRY`, `ItemType.RUNE`); `Party.equipment_upgrades: dict[str, int]` y `Equipment.weapon_rune` / `armor_rune` integrados en `Character.effective_stats` y `RoundCombat`; vista `forge_view.py` en los herreros de las 4 ciudades.
+- **Archivos a crear/modificar:** `src/systems/shop/forge_system.py`, `src/entities/item_models.py`, `src/entities/character.py`, `src/entities/party.py`, `src/systems/combat/round_combat.py`, `src/frontends/pygame_ce/views/forge_view.py`.
+- **Tests requeridos:** `tests/test_forge_and_runes.py`.
+- **Criterios de verificación:** Mejoras y runas recalculan stats, aplican procs y serializan sin romper `party.inventory`.
+
+---
+
+### 5. Fase `V2-3` — Profundidad Narrativa y *Endgame* de Cartucho Completo
+
+#### `V2-3.1` — *Travel Banter / Skits* y Escenas de Vínculo de Fusión (`V2-13`) — ✅ Completada
+- **Objetivo:** Reforzar la química del elenco y la narrativa entre misiones.
+- **Diseño técnico:** `src/data/story/banter_data.py` y `src/systems/dialogue/banter_manager.py` con disparadores opcionales (`[B] Escuchar charla`) en posadas/mapas clave + diálogos dedicados al sellar vínculos 1-a-1.
+- **Archivos a crear/modificar:** `src/data/story/banter_data.py`, `src/systems/dialogue/banter_manager.py`, `src/frontends/pygame_ce/views/exploration_view.py`.
+- **Tests requeridos:** `tests/test_travel_banter.py`.
+- **Criterios de verificación:** Sin repetición de charlas ya vistas; persistencia en `SaveMemento`.
+
+#### `V2-3.2` — Códice del Reino (Bestiario con Tribus + Lore + *"Anteriormente..."*) (`V2-15`) — ✅ Completada
+- **Objetivo:** Centralizar el lore, las tribus/debilidades descubiertas y el resumen al retomar partida.
+- **Diseño técnico:** `src/systems/codex/codex_service.py` + pestaña **Codex** en `menu_view.py` + overlay breve *"Anteriormente en Aethelgard..."* al cargar slot.
+- **Archivos a crear/modificar:** `src/systems/codex/codex_service.py`, `src/entities/party.py`, `src/frontends/pygame_ce/views/menu_view.py`.
+- **Tests requeridos:** `tests/test_codex_and_recap.py`.
+- **Criterios de verificación:** Bestiario registra vistos/derrotados/tribus/debilidades y persiste en NG+.
+
+#### `V2-3.3` — Retratos Expresivos, Tarjetas de Jefes y Epílogo Dinámico (`V2-32`, `V2-16`) — ✅ Completada
+- **Objetivo:** Elevar la presentación dramática y recompensar decisiones y vínculos en el cierre.
+- **Diseño técnico:** `portrait_mood` (`neutral`, `angry`, `sad`, `smile`, `surprised`) en `DialogueNode` / `DialogueView` con fallback al retrato base; banda cinematográfica de entrada en `EnemyTier.BOSS` (`combat_view.py`); tarjetas de Epílogo en `aethelgard_coronation_hall` reactivas a `flags` y a las parejas de *Astral Weaving*.
+- **Archivos a crear/modificar:** `src/systems/dialogue/dialogue_models.py`, `src/frontends/pygame_ce/views/dialogue_view.py`, `src/frontends/pygame_ce/views/combat_view.py`, `src/data/story/act5_data.py`.
+- **Tests requeridos:** `tests/test_boss_cards_and_dynamic_epilogue.py`.
+- **Criterios de verificación:** Fallback seguro si falta variante de retrato; Epílogo refleja parejas y decisiones.
+
+#### `V2-3.4` — Contratos de Caza y Arena / *Boss Rush* (`V2-28`) — ✅ Completada
+- **Objetivo:** Ofrecer retos *endgame* donde exprimir las habilidades fusionadas.
+- **Diseño técnico:** `src/data/story/bounty_and_arena_data.py` + `src/systems/combat/boss_rush.py` (tablón de Contratos en posadas + modo **Eco del Santuario** en Acto V).
+- **Archivos a crear/modificar:** `src/data/story/bounty_and_arena_data.py`, `src/systems/combat/boss_rush.py`, `src/frontends/pygame_ce/views/dialogue_view.py`.
+- **Tests requeridos:** `tests/test_bounties_and_boss_rush.py`.
+- **Criterios de verificación:** Progresión secuencial de *Boss Rush* y recompensas verificadas.
+
+#### `V2-3.5` — *New Game+* (*Astral Mastery*) (`V2-30`) — ✅ Completada
+- **Objetivo:** Permitir rejugar la campaña probando otras parejas exclusivas de *Astral Weaving*.
+- **Diseño técnico:** `src/core/new_game_plus.py`: desde un guardado completado del Acto V conserva Códice, equipo/`equipment_upgrades`/Runas, oro y árboles base; reinicia vínculos 1-a-1 devolviendo SP de fusiones y pone `astral_resonance = 0`; activa `ng_plus_cycle >= 1` escalando enemigos al nivel del grupo con `+25%` HP/stats.
+- **Archivos a crear/modificar:** `src/core/new_game_plus.py`, `src/core/session.py`, `src/data/enemies.py`, `src/frontends/pygame_ce/views/title_view.py`.
+- **Tests requeridos:** `tests/test_new_game_plus.py`.
+- **Criterios de verificación:** Herencia exacta, devolución de SP, reinicio de vínculos y escalado *Astral Mastery* verificados.
+
+#### `V2-3.6` — *(Opcional — Evaluar al cierre de Ola 3)* Alquimia Herborista y Cocina de Posada (`V2-18`)
+- **Objetivo:** Evaluar al finalizar `V2-3.5` si añadir buffs de expedición en posadas con hierbas aporta variedad táctica real sin introducir relleno.
+
+---
+
+### 6. Fase `V2-4` — Pulido Comercial de Lanzamiento
+
+#### `V2-4.1` — Migración Completa `i18n` EN / ES (Paso B) (`V2-34b`) — ✅ Completada
+- **Objetivo:** Completar la localización bilingüe de todo el texto legado `v1.x`.
+- **Diseño técnico:** Extraer cadenas de `src/data/` (Actos I–V, Sidequests, ítems, habilidades, enemigos, UI) a `assets/locales/en.json` y `assets/locales/es.json`.
+- **Tests requeridos:** `tests/test_i18n_parity.py` (0 claves huérfanas o faltantes entre `en` y `es`).
+
+#### `V2-4.2` — Logros Integrados (*Achievements*) y Adaptador Opcional Steamworks (`V2-35`) — ✅ Completada
+- **Objetivo:** Reconocer hitos de campaña, *Astral Weaving*, *Astral Resonance*, *Boss Rush*, `echo_of_the_first_star` y NG+.
+- **Diseño técnico:** `src/systems/achievements/achievement_manager.py` conectado a `EventBus` con toasts in-game y adaptador opcional Steamworks.
+- **Tests requeridos:** `tests/test_achievements.py`.
+
+#### `V2-4.3` — Demo Comercial *"Vertical Slice"* (Acto I) con Transferencia de Guardado (`V2-36`) — ✅ Completada
+- **Objetivo:** Empaquetar una demo gratuita del Acto I completo (ya con arte HD-2D final) compatible con la versión completa.
+- **Diseño técnico:** Bandera `DEMO_BUILD` en `src/core/config.py` cerrando tras derrotar al Capitán Varrick y visitar `amberfell_pass_north`, con *cliffhanger* de Acto II y compatibilidad 100% de `SaveMemento v2`; job en `.github/workflows/ci.yml` para `TheRiseOfAethelgard_Demo.exe`.
+- **Tests requeridos:** `tests/test_demo_build_gate.py`.
+
+---
+
+### 7. Fase `V2-5` — Planificación Técnica de Integración Jugable E2E (Cierre Real `v2.0`)
+
+> **Diagnóstico de partida:** Las fases `V2-1` a `V2-4` completaron los servicios de dominio puro y **395 tests** en verde, pero la auditoría E2E detectó brechas de cableado entre dominio, vistas `pygame-ce` y `map.json` (incluido el bloqueo de *Astral Weaving*, *Tag-Swap*, *Forge*, *Boss Rush*, Códice, Epílogo, NG+ e `i18n` en UI). `V2-5` cierra todas esas brechas para que el 100 % de `v2.0` sea jugable de principio a fin.
+
+#### Orden de Implementación y Dependencias
+
+| Bloque | Tareas | Objetivo |
+| :--- | :--- | :--- |
+| **Bloque 1 — Desbloqueo Jugable `V2-2`** | `V2-5.1` → `V2-5.2` → `V2-5.3` → `V2-5.4` | Fixes críticos (crash Forge, toasts, spawn), UI completa de *Astral Weaving* + `[TAB]` toggle en combate, *Tag-Swap*, scroll/selector en *ForgeView* y cofres visuales |
+| **Bloque 2 — Narrativa y *Endgame* `V2-3`** | `V2-5.5` → `V2-5.6` | Contratos de caza + *Boss Rush* en posadas/Acto V, Códice interactivo, overlay *"Anteriormente..."*, Epílogo Dinámico y opción *New Game+* en Título |
+| **Bloque 3 — Pulido Audiovisual, Mando e `i18n`** | `V2-5.7` → `V2-5.8` → `V2-5.9` | *Screen shake*, *boss intro card*, `high_contrast_elements`, `text_speed`/`skip_seen_dialogue`/`portrait_mood`/`voice_volume`, glifos dinámicos + remapeo y cableado `i18n` EN/ES |
+| **Track Paralelo — Arte HD-2D y Opcional** | `Mejora 5` / `Parte VI` (+ `V2-3.6` opcional) | Sustitución de mapas greybox (priorizando hubs Actos II–V), 9 sprites de enemigos y 15 props de sidequests; evaluar `V2-18` (Alquimia/Cocina) tras cerrar `V2-5` |
+
+---
+
+#### `V2-5.1` — Fixes Críticos de Estabilidad, Toasts y Navegación — ✅ Completada
+- **Objetivo:** Corregir los bugs bloqueantes inmediatos de runtime, feedback silencioso y navegación detectados en la auditoría.
+- **Diseño técnico:**
+  - `src/frontends/pygame_ce/views/shop_view.py` (`L220`): sustituir el inexistente `self.shop` por `SHOP_REGISTRY.get(self.shop_id)` al comprobar `ShopType.ARMORY` para abrir `GameMode.FORGE`; añadir botón clickable `[F] Forge` y nota en el footer cuando sea armería.
+  - `src/frontends/pygame_ce/views/exploration_view.py` (`L437-439`, `L461-463`, `L704-708`): reemplazar `if hasattr(self, "hud_toast_text"):` por llamadas a `self._show_toast(...)` para *Heal All*, apertura de cofres y *Auto-Victoria*; añadir indicador discreto `[B] Banter` en HUD cuando `BanterManager.get_next_banter(self.session)` devuelva una charla disponible.
+  - `assets/maps/amberfell_pass_north/map.json`: corregir el punto destino de `exit_back_pass_south` de `(110, 260)` (colisiona en `amberfell_pass_south`) a `(120, 200)` libre de colisión.
+  - `src/frontends/pygame_ce/views/menu_view.py` (`L385`): reasignar el acceso rápido de *Astral Weaving* en *Skill Trees* de `K_a` (colisiona con WASD izquierda) a `K_f` + botón clickable en cabecera.
+- **Archivos a crear/modificar:** `src/frontends/pygame_ce/views/shop_view.py`, `src/frontends/pygame_ce/views/exploration_view.py`, `src/frontends/pygame_ce/views/menu_view.py`, `assets/maps/amberfell_pass_north/map.json`.
+- **Tests requeridos:** `tests/test_v2_playable_fixes.py`.
+- **Criterios de verificación:** Abrir Forja desde armería sin `AttributeError`, toasts visibles en *Heal All*/cofre/*Auto-Victoria*, transición `amberfell_pass_north → amberfell_pass_south` sin bloqueo y `ruff`/`pytest` en verde.
+
+#### `V2-5.2` — UI Completa de *Astral Weaving* y Toggle `[TAB]` en Combate (`V2-2.2`, `V2-2.3`) — ✅ Completada
+- **Objetivo:** Hacer jugable de principio a fin el sistema de vínculos 1-a-1, fusión de habilidades y activación natural de *Astral Resonance*.
+- **Diseño técnico:**
+  - Crear `src/frontends/pygame_ce/views/astral_weaving_modal.py` y conectarlo en `menu_view.py` reemplazando el stub `astral_weaving_open`:
+    - **Modo Vínculo:** listar aliados elegibles sin vínculo y con árbol base completo (`AstralWeavingService.can_seal_bond`), sellar con `AstralWeavingService.seal_bond()` y disparar `build_bond_seal_dialogue()` vía `session.pending_banter_tree` + `GameMode.DIALOGUE`.
+    - **Modo Fusión (`5 SP`):** selector Base (`get_eligible_abilities(char)`) × Donante de pareja (`get_eligible_abilities(partner)`), previsualización en vivo mediante `synthesize_fused_ability(base, donor)` (nombre, elemento, potencia, alcance, MP, estados) y confirmación con `AstralWeavingService.forge_fusion()`. Mostrar `astral_resonance/100` y umbral `>= 60`.
+  - `src/frontends/pygame_ce/views/combat_view.py`: gestionar `pygame.K_TAB` (y botón/clic derecho) en el submenú de habilidades llamando a `AstralWeavingService.toggle_fused_ability(active_char, ab_id)` y refrescando etiqueta `[FUSED]`/`[NORM]` y tooltip.
+- **Archivos a crear/modificar:** `src/frontends/pygame_ce/views/astral_weaving_modal.py`, `src/frontends/pygame_ce/views/menu_view.py`, `src/frontends/pygame_ce/views/combat_view.py`.
+- **Tests requeridos:** Ampliar `tests/test_astral_weaving.py` y `tests/test_astral_resonance.py` con flujo UI E2E hasta alcanzar `astral_resonance >= 60`.
+- **Criterios de verificación:** Sellar vínculo, forjar fusión y alternar `[TAB]` en combate funciona sin errores; `ruff` y `pytest` en verde.
+
+#### `V2-5.3` — UI de *Tag-Swap* en Combate y Pulido de `ForgeView` (`V2-2.4`, `V2-2.6`) — ✅ Completada
+- **Objetivo:** Permitir relevos tácticos desde la UI de combate y dar acceso completo a los 10 personajes y selección de runas en la Forja.
+- **Diseño técnico:**
+  - `src/frontends/pygame_ce/views/combat_view.py`: añadir comando `"Swap"` en `COMMAND_INPUT` (habilitado si hay reserva viva, `swaps_used_this_round < MAX_SWAPS_PER_ROUND` y slot activo `!= 0`) abriendo submenú `SWAP_SELECT`; invocar `combat.swap_active_member(active_idx, reserve_idx)` y sincronizar `party_anim_states`.
+  - `src/frontends/pygame_ce/views/forge_view.py`: sustituir el recorte fijo `entries[:9]` por `UIScrollingContainer` + `ensure_row_visible()`; en modo `SOCKET` abrir selector de runas compatibles + `[Unequip Rune]` en lugar de aplicar `avail[0]` automáticamente; mostrar coste de materiales/oro y delta de stats en `UPGRADE`.
+- **Archivos a crear/modificar:** `src/frontends/pygame_ce/views/combat_view.py`, `src/frontends/pygame_ce/views/forge_view.py`.
+- **Tests requeridos:** Ampliar `tests/test_tag_swap_chemistry_and_aggro.py` y `tests/test_forge_and_runes.py`.
+- **Criterios de verificación:** Relevo en combate actualiza turno/animaciones y `ForgeView` lista todos los personajes y runas con scroll; `ruff` y `pytest` en verde.
+
+#### `V2-5.4` — Cofres Persistentes Visuales y Despliegue en Actos I–V (`V2-2.5`) — ✅ Completada
+- **Objetivo:** Renderizar visualmente los cofres y poblar el mundo de juego con recompensas persistentes.
+- **Diseño técnico:**
+  - `src/frontends/pygame_ce/hd2d_renderer.py` + `exploration_view.py`: pasar `opened_chests` al renderer y dibujar sprite de cofre cerrado/abierto (`wooden_heirloom_chest.png` / `chest_open.png`) para cada trigger `trigger_type == "chest"`.
+  - `assets/maps/*/map.json`: distribuir ~25–35 cofres en zonas no seguras de Actos I–V y sidequests con materiales de forja, runas, consumibles y oro, validando cero colisiones bloqueantes.
+- **Archivos a crear/modificar:** `src/frontends/pygame_ce/hd2d_renderer.py`, `src/frontends/pygame_ce/views/exploration_view.py`, `assets/maps/*/map.json`.
+- **Tests requeridos:** Ampliar `tests/test_danger_auto_victory_and_chests.py`.
+- **Criterios de verificación:** Cofres visibles en exploración, cambian a estado abierto al recogerlos y persisten tras guardar/cargar.
+
+#### `V2-5.5` — Contratos de Caza en Posadas y Progresión Completa de *Boss Rush* (`V2-3.4`) — ✅ Completada
+- **Objetivo:** Conectar el tablón de contratos en los hubs y la cadena completa del modo Arena / *Boss Rush* en Acto V.
+- **Diseño técnico:**
+  - `src/data/story/bounty_and_arena_data.py` + `src/systems/dialogue/dialogue_controller.py`: generar diálogos dinámicos de tablón por hub (`oakhaven`, `amberfell`, `priory`, `capital`) soportando `ACCEPT_BOUNTY:<id>` y `CLAIM_BOUNTY:<id>` (`BountyManager.claim_contract`), más diálogo de **Eco del Santuario** con `START_BOSS_RUSH`.
+  - Añadir triggers en `inn_interior_oakhaven`, `amberfell_inn_interior`, `broken_light_priory`, `capital_safehouse_tavern` y `void_nexus_core_gate`.
+  - `src/systems/combat/victory_hooks.py` + `src/frontends/pygame_ce/views/combat_view.py`: si `session.boss_rush_state["active"]` está activo al ganar, llamar a `BossRushManager.advance_stage(session)` para encadenar las 8 fases preservando `astral_resonance` y otorgar `boss_rush_cleared` / `sanctum_champion`.
+- **Archivos a crear/modificar:** `src/data/story/bounty_and_arena_data.py`, `src/systems/dialogue/dialogue_controller.py`, `src/systems/combat/victory_hooks.py`, `src/frontends/pygame_ce/views/combat_view.py`, `assets/maps/*/map.json`.
+- **Tests requeridos:** Ampliar `tests/test_bounties_and_boss_rush.py`.
+- **Criterios de verificación:** Aceptar/reclamar contratos desde posadas y completar las 8 fases de *Boss Rush* en partida real.
+
+#### `V2-5.6` — Códice Interactivo, Overlay *"Anteriormente..."*, Epílogo Dinámico y New Game+ (`V2-3.2`, `V2-3.3`, `V2-3.5`) — ✅ Completada
+- **Objetivo:** Cerrar las interfaces narrativas y de rejugabilidad de `V2-3`.
+- **Diseño técnico:**
+  - Crear `src/frontends/pygame_ce/views/codex_modal.py` y conectarlo en `menu_view.py` reemplazando el stub `codex_open` (lista con scroll de `CodexService.get_bestiary_entries`, filtro por `EnemyTribe`, vistos/derrotados/debilidades/resistencias/drops/lore + resumen de historia).
+  - `src/frontends/pygame_ce/views/exploration_view.py`: consumir `session.pending_load_recap` al entrar tras cargar partida y mostrar un overlay descartable *"Anteriormente en Aethelgard..."*.
+  - `src/data/story/act5_data.py` + `src/frontends/pygame_ce/views/dialogue_view.py`: añadir `action_trigger="SHOW_DYNAMIC_EPILOGUE"` en `cec_4` de `coronation_epilogue_ceremony` y encadenar `DialogueView._close_dialogue()` hacia `session.pending_banter_tree` cuando el nodo final lo genere.
+  - `src/frontends/pygame_ce/views/title_view.py`: en `on_enter()`, añadir `"New Game+"` a `self.options` cuando `find_completed_save_slot(self.session.save_manager)` no sea `None`.
+- **Archivos a crear/modificar:** `src/frontends/pygame_ce/views/codex_modal.py`, `src/frontends/pygame_ce/views/menu_view.py`, `src/frontends/pygame_ce/views/exploration_view.py`, `src/data/story/act5_data.py`, `src/frontends/pygame_ce/views/dialogue_view.py`, `src/frontends/pygame_ce/views/title_view.py`.
+- **Tests requeridos:** Ampliar `tests/test_codex_and_recap.py`, `tests/test_boss_cards_and_dynamic_epilogue.py`, `tests/test_new_game_plus.py`.
+- **Criterios de verificación:** Códice navegable, recap al cargar, epílogo dinámico tras coronación y botón *New Game+* visible con partida completada.
+
+#### `V2-5.7` — Pulido Audiovisual de Combate y Diálogos (`V2-1.2`, `V2-1.7`, `V2-3.3`) — ✅ Completada
+- **Objetivo:** Activar en pantalla los efectos y preferencias ya almacenados en estado/ajustes.
+- **Diseño técnico:**
+  - `src/frontends/pygame_ce/views/combat_view.py`: aplicar desplazamiento de `shake_timer`/`shake_intensity` en `draw()`, renderizar banner cinematográfico `boss_intro_card` mientras `boss_intro_timer > 0.0`, y usar paleta de alto contraste elemental cuando `settings.high_contrast_elements` esté activo.
+  - `src/frontends/pygame_ce/views/dialogue_view.py` + `combat_animator.py`: aplicar `settings.text_speed` (`normal`=45, `fast`=95, `instant`=inmediato), `settings.skip_seen_dialogue` (registro de nodos vistos en `codex_data["seen_dialogues"]` + fila en `SettingsView`), y `portrait_mood` (`assets/portraits/<id>_<mood>.png` con fallback seguro al retrato base).
+  - `src/core/settings.py` + `src/frontends/pygame_ce/views/act_intro_overlay.py`: añadir `effective_voice_volume()` y aplicarlo al volumen de voz en off.
+- **Archivos a crear/modificar:** `src/frontends/pygame_ce/views/combat_view.py`, `src/frontends/pygame_ce/views/dialogue_view.py`, `src/frontends/pygame_ce/combat_animator.py`, `src/core/settings.py`, `src/frontends/pygame_ce/views/settings_view.py`, `src/frontends/pygame_ce/views/act_intro_overlay.py`.
+- **Tests requeridos:** Ampliar `tests/test_sfx_engine_and_juice.py`, `tests/test_difficulty_and_settings_view.py`, `tests/test_boss_cards_and_dynamic_epilogue.py`.
+- **Criterios de verificación:** *Screen shake*, tarjetas de jefe, velocidad de texto, salto de vistos, retratos por emoción y volumen de voz funcionales.
+
+#### `V2-5.8` — Glifos Dinámicos de Mando en Vistas y Remapeo Persistente (`V2-1.6`) — ✅ Completada
+- **Objetivo:** Hacer efectivos los glifos dinámicos según dispositivo activo y permitir remapeo persistente.
+- **Diseño técnico:**
+  - `src/frontends/pygame_ce/app.py`: pasar `gamepad=self.gamepad` al construir todas las vistas (`TitleView`, `CombatView`, `MenuView`, `ShopView`, `ForgeView`, `DialogueView`, `SettingsView`).
+  - Sustituir ayudas de teclado estáticas en vistas por `gamepad.get_prompt(action)`.
+  - `src/frontends/pygame_ce/input_handler.py` + `settings_view.py`: cargar/guardar `settings.input_bindings` en `GamepadManager` y añadir controles de remapeo + *Reset Defaults* en `SettingsView`.
+- **Archivos a crear/modificar:** `src/frontends/pygame_ce/app.py`, `src/frontends/pygame_ce/input_handler.py`, `src/frontends/pygame_ce/views/*.py`.
+- **Tests requeridos:** Ampliar `tests/test_gamepad_glyphs_and_remap.py`.
+- **Criterios de verificación:** Prompts cambian dinámicamente entre teclado/Xbox/PlayStation/Switch y el remapeo persiste al reiniciar.
+
+#### `V2-5.9` — Cableado Real de Localización `i18n` EN/ES en Vistas y Narrativa (`V2-4.1`) — ✅ Completada
+- **Objetivo:** Que cambiar el idioma a Español en `SettingsView` traduzca realmente toda la UI y diálogos.
+- **Diseño técnico:**
+  - Conectar `t()` y `t_item_name` / `t_ability_name` / `t_enemy_name` / `t_quest_title` / `t_achievement_*` en `title_view.py`, `menu_view.py`, `exploration_view.py`, `combat_view.py`, `shop_view.py`, `forge_view.py`, `party_view.py` y `dialogue_view.py`.
+  - Completar claves faltantes en `assets/locales/en.json` y `assets/locales/es.json` y migrar diálogos narrativos en dos tramos (Tramo A: Acto I para Demo bilingüe; Tramo B: Actos II–V + Sidequests).
+  - Refrescar etiquetas de vista activa al volver desde `SettingsView` tras cambiar `language`.
+- **Archivos a crear/modificar:** `assets/locales/en.json`, `assets/locales/es.json`, `src/frontends/pygame_ce/views/*.py`, `src/data/story/*.py`.
+- **Tests requeridos:** Ampliar `tests/test_i18n_parity.py` con aserciones de renderizado UI en `es`.
+- **Criterios de verificación:** Paridad 100 % entre `en.json` y `es.json` y UI/diálogos visibles en español al seleccionar `es`.
+
+---
+
+### 8. Criterios Globales de Verificación (`v2.0`)
+Por cada tarea implementada en `V2-1` a `V2-4`:
+1. Añadir/actualizar tests unitarios y de integración en verde, manteniendo `tests/test_architecture_boundary.py` sin violaciones dominio↔frontend.
+2. Ejecutar `.venv\Scripts\python.exe -m ruff check src tests` (0 errores).
+3. Ejecutar `.venv\Scripts\python.exe -m pytest -q` (0 fallos).
+4. Actualizar el estado en `docs/ROADMAP.md` y sincronizar `docs/DEVELOPER_GUIDE.md` + `.agents/skills/aethelgard-dev-guide/SKILL.md` cuando se añadan registros o contratos nuevos.

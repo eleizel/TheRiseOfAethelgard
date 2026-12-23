@@ -20,6 +20,7 @@ class DialogueNode:
     next_node_id: str | None = None
     choices: list[DialogueChoice] = field(default_factory=list)
     action_trigger: str | None = None  # e.g. "START_BOSS_COMBAT", "RECRUIT_LYRA"
+    portrait_mood: str = "neutral"
 
 
 @dataclass

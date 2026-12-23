@@ -123,6 +123,17 @@
       "target_y": 630,
       "required_flag": "crypt_seals_unlocked",
       "locked_dialogue_id": "crypt_tomb_locked"
+    },
+    {
+      "id": "royal_crypts_ossuary_chest_1",
+      "trigger_type": "chest",
+      "x": 576,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "healing_poultice",
+      "chest_qty": 2,
+      "chest_gold": 380
     }
   ]
 }

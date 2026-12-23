@@ -9,6 +9,7 @@ from src.data.items_catalog import (
     CONSUMABLE_ITEMS,
     EQUIPMENT_ITEMS,
     MATERIAL_ITEMS,
+    RUNE_ITEMS,
 )
 from src.data.story.sidequests_wave2_data import SIDEQUEST_W2_ITEMS
 from src.data.story.sidequests_world_data import SIDEQUEST_WORLD_ITEMS
@@ -19,6 +20,7 @@ ITEM_REGISTRY: Final[dict[str, ItemDefinition]] = {
     **EQUIPMENT_ITEMS,
     **ARMORY_ITEMS,
     **MATERIAL_ITEMS,
+    **RUNE_ITEMS,
     **SIDEQUEST_W2_ITEMS,
     **SIDEQUEST_WORLD_ITEMS,
 }

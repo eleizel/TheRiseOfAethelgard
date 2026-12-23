@@ -19,6 +19,9 @@ class Party:
     quest_flags: dict[str, Any] = field(default_factory=dict)
     discovered_weaknesses: dict[str, list[str]] = field(default_factory=dict)
     discovered_resistances: dict[str, list[str]] = field(default_factory=dict)
+    astral_bonds: dict[str, str] = field(default_factory=dict)
+    equipment_upgrades: dict[str, int] = field(default_factory=dict)
+    opened_chests: list[str] = field(default_factory=list)
 
     @property
     def is_party_defeated(self) -> bool:
@@ -128,6 +131,21 @@ class Party:
         if elem not in known:
             known.append(elem)
 
+    def sync_equipment_upgrades(self) -> None:
+        """Synchronize per-character weapon/armor upgrade levels from party.equipment_upgrades."""
+        for member in self.active_members + self.reserve_members:
+            w_id = member.equipment.weapon
+            a_id = member.equipment.armor
+            member.equipment.weapon_upgrade_level = (
+                int(self.equipment_upgrades.get(w_id, 0)) if w_id else 0
+            )
+            member.equipment.armor_upgrade_level = (
+                int(self.equipment_upgrades.get(a_id, 0)) if a_id else 0
+            )
+            eff = member.effective_stats
+            member.current_hp = min(member.current_hp, eff.max_hp)
+            member.current_mp = min(member.current_mp, eff.max_mp)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "active_members": [m.to_dict() for m in self.active_members],
@@ -137,6 +155,9 @@ class Party:
             "quest_flags": dict(self.quest_flags),
             "discovered_weaknesses": {k: list(v) for k, v in self.discovered_weaknesses.items()},
             "discovered_resistances": {k: list(v) for k, v in self.discovered_resistances.items()},
+            "astral_bonds": dict(self.astral_bonds),
+            "equipment_upgrades": {str(k): int(v) for k, v in self.equipment_upgrades.items()},
+            "opened_chests": list(self.opened_chests),
         }
 
     @classmethod
@@ -151,6 +172,11 @@ class Party:
             discovered_resistances={
                 k: list(v) for k, v in data.get("discovered_resistances", {}).items()
             },
+            astral_bonds={str(k): str(v) for k, v in data.get("astral_bonds", {}).items()},
+            equipment_upgrades={
+                str(k): int(v) for k, v in data.get("equipment_upgrades", {}).items()
+            },
+            opened_chests=list(data.get("opened_chests", [])),
         )
         party.active_members = [
             Character.from_dict(m) for m in data.get("active_members", [])
@@ -158,4 +184,5 @@ class Party:
         party.reserve_members = [
             Character.from_dict(m) for m in data.get("reserve_members", [])
         ]
+        party.sync_equipment_upgrades()
         return party

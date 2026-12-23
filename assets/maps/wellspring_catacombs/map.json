@@ -80,6 +80,17 @@
       "target_map_id": "east_wellspring_altar",
       "target_x": 96,
       "target_y": 360
+    },
+    {
+      "id": "wellspring_catacombs_chest_1",
+      "trigger_type": "chest",
+      "x": 96,
+      "y": 480,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "shattered_rune_shard",
+      "chest_qty": 2,
+      "chest_gold": 200
     }
   ]
 }

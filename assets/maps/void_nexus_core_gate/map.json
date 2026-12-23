@@ -177,6 +177,15 @@
       "target_y": 360,
       "required_flag": "sq11_observatory_unlocked",
       "locked_dialogue_id": "sq11_observatory_locked"
+    },
+    {
+      "id": "sanctum_boss_rush_altar_trig",
+      "trigger_type": "dialogue",
+      "x": 436,
+      "y": 100,
+      "width": 36,
+      "height": 36,
+      "dialogue_id": "sanctum_boss_rush_altar"
     }
   ]
 }

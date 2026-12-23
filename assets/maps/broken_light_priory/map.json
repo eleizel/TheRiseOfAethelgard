@@ -193,6 +193,15 @@
       "target_map_id": "shop_interior_priory",
       "target_x": 320,
       "target_y": 295
+    },
+    {
+      "id": "bounty_board_priory_trig",
+      "trigger_type": "dialogue",
+      "x": 580,
+      "y": 100,
+      "width": 36,
+      "height": 36,
+      "dialogue_id": "bounty_board_priory"
     }
   ]
 }

@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any
 
+from src.core.contracts import TrackedQuestSummary
 from src.core.events import AudioCue, EventBus, QuestCompletedEvent, QuestUpdatedEvent
 from src.systems.quests.quest_models import (
     ObjectiveType,
@@ -113,7 +114,7 @@ class QuestManager:
             return True
         return False
 
-    def get_tracked_quest(self) -> tuple[QuestDefinition, QuestProgress, QuestStep] | None:
+    def get_tracked_quest(self) -> TrackedQuestSummary | None:
         if self.tracked_quest_id and self.tracked_quest_id in self.active_quests:
             qid = self.tracked_quest_id
         elif self.active_quests:
@@ -126,7 +127,12 @@ class QuestManager:
         step = self.get_current_step(qid)
         if defn is None or prog is None or step is None:
             return None
-        return defn, prog, step
+        return TrackedQuestSummary(
+            definition=defn,
+            progress=prog,
+            step=step,
+            step_label=self.format_step_label(prog, step),
+        )
 
     def format_step_label(self, prog: QuestProgress, step: QuestStep) -> str:
         if step.required_count > 1:

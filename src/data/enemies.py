@@ -13,7 +13,90 @@ from src.data.story.act5_data import ACT5_ENEMIES
 from src.data.story.sidequests_wave2_data import SIDEQUEST_W2_ENEMIES
 from src.data.story.sidequests_world_data import SIDEQUEST_WORLD_ENEMIES
 from src.entities.actor import Stats
-from src.entities.enemy import Enemy, EnemyTier
+from src.entities.enemy import Enemy, EnemyTier, EnemyTribe
+
+ASTRAL_VOID_MINION_POOL: Final[tuple[str, ...]] = (
+    "stareater_wisp",
+    "comet_stalker",
+    "void_mirror",
+)
+
+ENEMY_TRIBE_MAP: Final[dict[str, EnemyTribe]] = {
+    # ASTRAL_VOID
+    "stareater_wisp": EnemyTribe.ASTRAL_VOID,
+    "comet_stalker": EnemyTribe.ASTRAL_VOID,
+    "void_mirror": EnemyTribe.ASTRAL_VOID,
+    "celestial_hermit": EnemyTribe.ASTRAL_VOID,
+    "rift_warden": EnemyTribe.ASTRAL_VOID,
+    "null_singularity": EnemyTribe.ASTRAL_VOID,
+    "vaelor_astral_regent": EnemyTribe.ASTRAL_VOID,
+    "devouring_constellation": EnemyTribe.ASTRAL_VOID,
+    "echo_of_the_first_star": EnemyTribe.ASTRAL_VOID,
+    "ashen_overseer": EnemyTribe.ASTRAL_VOID,
+    # HUMAN
+    "council_halberdier": EnemyTribe.HUMAN,
+    "council_crossbowman": EnemyTribe.HUMAN,
+    "council_captain_varrick": EnemyTribe.HUMAN,
+    "penitent_zealot": EnemyTribe.HUMAN,
+    "inquisitor_solarius": EnemyTribe.HUMAN,
+    "high_inquisitor_malcor": EnemyTribe.HUMAN,
+    "high_prelate_aldric": EnemyTribe.HUMAN,
+    "retching_alchemist": EnemyTribe.HUMAN,
+    "hemomancer_acolyte": EnemyTribe.HUMAN,
+    "sanguine_thrall": EnemyTribe.HUMAN,
+    "baroness_vespera": EnemyTribe.HUMAN,
+    "flayed_duelist": EnemyTribe.HUMAN,
+    "corrupt_geomancer_elite": EnemyTribe.HUMAN,
+    "tide_gravekeeper": EnemyTribe.HUMAN,
+    # CONSTRUCT
+    "possessed_grimoire": EnemyTribe.CONSTRUCT,
+    "clockwork_flayer": EnemyTribe.CONSTRUCT,
+    "inquisitor_automaton": EnemyTribe.CONSTRUCT,
+    "candelabra_fiend": EnemyTribe.CONSTRUCT,
+    "belltower_gargoyle": EnemyTribe.CONSTRUCT,
+    "crimson_gargoyle": EnemyTribe.CONSTRUCT,
+    "slag_homunculus": EnemyTribe.CONSTRUCT,
+    "furnace_warden": EnemyTribe.CONSTRUCT,
+    "ironforge_tyrant": EnemyTribe.CONSTRUCT,
+    "molten_sovereign": EnemyTribe.CONSTRUCT,
+    "brass_tyrant_mk4": EnemyTribe.CONSTRUCT,
+    "obsidian_reliquary_warden": EnemyTribe.CONSTRUCT,
+    # BEAST
+    "bramble_hound": EnemyTribe.BEAST,
+    "crystal_viper": EnemyTribe.BEAST,
+    "cathedral_imp": EnemyTribe.BEAST,
+    "cinder_sprite": EnemyTribe.BEAST,
+    "blightmane_alpha": EnemyTribe.BEAST,
+    "abyssal_cistern_maw": EnemyTribe.BEAST,
+    # BLIGHT
+    "thornvein_creeper": EnemyTribe.BLIGHT,
+    "spore_pod": EnemyTribe.BLIGHT,
+    "corrupted_treant": EnemyTribe.BLIGHT,
+    "mandragora_matron": EnemyTribe.BLIGHT,
+    "malignant_belladonna": EnemyTribe.BLIGHT,
+    "root_crawler": EnemyTribe.BLIGHT,
+    "root_goliath": EnemyTribe.BLIGHT,
+    "corrupt_bloom": EnemyTribe.BLIGHT,
+    "root_wraith": EnemyTribe.BLIGHT,
+    "shadow_fungus": EnemyTribe.BLIGHT,
+    "root_guardian_elite": EnemyTribe.BLIGHT,
+    "rotting_woodwose": EnemyTribe.BLIGHT,
+    "verdant_abomination": EnemyTribe.BLIGHT,
+    "mire_ghoul": EnemyTribe.BLIGHT,
+    "leech_husk": EnemyTribe.BLIGHT,
+    "chorus_of_damned": EnemyTribe.BLIGHT,
+    "drowned_skulls": EnemyTribe.BLIGHT,
+    "drowned_patriarch": EnemyTribe.BLIGHT,
+    "crypt_lurker": EnemyTribe.BLIGHT,
+    "amalgam_of_veins": EnemyTribe.BLIGHT,
+    "scylla_bone_weaver": EnemyTribe.BLIGHT,
+    "carrion_behemoth": EnemyTribe.BLIGHT,
+    "blood_god_avatar": EnemyTribe.BLIGHT,
+}
+
+
+def get_enemy_tribe(template_id: str) -> EnemyTribe:
+    return ENEMY_TRIBE_MAP.get(template_id, EnemyTribe.BLIGHT)
 
 ENEMY_TEMPLATES: Final[dict[str, dict]] = {
     "thornvein_creeper": {
@@ -420,6 +503,7 @@ def create_enemy(
     template_id: str,
     instance_id: str | None = None,
     level: int | None = None,
+    ng_plus_cycle: int = 0,
 ) -> Enemy:
     """Create an enemy instance from template, optionally scaled to target level."""
     if template_id not in ENEMY_TEMPLATES:
@@ -461,6 +545,19 @@ def create_enemy(
         exp_reward = tmpl["exp_reward"]
         gold_reward = tmpl["gold_reward"]
 
+    if ng_plus_cycle > 0:
+        mult = 1.25 ** min(3, ng_plus_cycle)
+        scaled_stats = Stats(
+            max_hp=int(round(scaled_stats.max_hp * mult)),
+            max_mp=scaled_stats.max_mp,
+            attack=int(round(scaled_stats.attack * mult)),
+            defense=int(round(scaled_stats.defense * mult)),
+            magic_attack=int(round(scaled_stats.magic_attack * mult)),
+            magic_defense=int(round(scaled_stats.magic_defense * mult)),
+            speed=scaled_stats.speed,
+            crit_chance=scaled_stats.crit_chance,
+        )
+
     return Enemy(
         id=uid,
         name=tmpl["name"],
@@ -476,6 +573,7 @@ def create_enemy(
         loot_drops=list(tmpl["loot_drops"]),
         sprite_id=template_id,
         description=tmpl.get("description", ""),
+        tribe=get_enemy_tribe(template_id),
     )
 
 
@@ -485,6 +583,8 @@ def generate_encounter_for_map(
     party_avg_level: float | None = None,
     rng: random.Random | None = None,
     elite_template_id: str | None = None,
+    astral_resonance_active: bool = False,
+    ng_plus_cycle: int = 0,
 ) -> list[Enemy]:
     """Generate enemy troop suitable for the specified map, scaled within zone level bands."""
     gen = rng or random
@@ -573,7 +673,18 @@ def generate_encounter_for_map(
         candidates = ["stareater_wisp", "comet_stalker", "celestial_hermit"]
         weights = [4, 4, 2]
     else:
-        return [create_enemy("thornvein_creeper", "enemy_1")]
+        candidates = ["thornvein_creeper"]
+        weights = [4]
+
+    from src.systems.exploration.encounter_system import EncounterSystem
+
+    original_candidates = set(candidates)
+    injected_active = astral_resonance_active and map_id not in EncounterSystem.SAFE_ZONES
+    if injected_active:
+        for void_id in ASTRAL_VOID_MINION_POOL:
+            if void_id not in original_candidates:
+                candidates.append(void_id)
+                weights.append(3)
 
     count = gen.choice([1, 2, 2, 3])
     enemies: list[Enemy] = []
@@ -591,10 +702,18 @@ def generate_encounter_for_map(
             if ENEMY_TEMPLATES[t_id]["tier"] == EnemyTier.ELITE:
                 has_elite = True
 
-        enemy_lvl = (
-            compute_scaled_level(party_avg_level, min_lvl, max_lvl, rng=gen)
-            if party_avg_level is not None
-            else None
-        )
-        enemies.append(create_enemy(t_id, f"enemy_{i + 1}", level=enemy_lvl))
+        is_injected = injected_active and t_id in ASTRAL_VOID_MINION_POOL and t_id not in original_candidates
+        if is_injected:
+            enemy_lvl = max(1, round(party_avg_level)) if party_avg_level is not None else None
+        else:
+            enemy_lvl = (
+                compute_scaled_level(party_avg_level, min_lvl, max_lvl, rng=gen)
+                if party_avg_level is not None
+                else None
+            )
+        if ng_plus_cycle > 0 and party_avg_level is not None:
+            enemy_lvl = max(enemy_lvl or 1, round(party_avg_level))
+        enemy = create_enemy(t_id, f"enemy_{i + 1}", level=enemy_lvl, ng_plus_cycle=ng_plus_cycle)
+        enemy.is_astral_injection = is_injected
+        enemies.append(enemy)
     return enemies

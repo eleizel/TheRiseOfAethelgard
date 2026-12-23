@@ -279,3 +279,11 @@ All new sprites **MUST** strictly follow these pixel dimensions (enforced across
 - **Wave 2 Companion Chains (`SQ1–SQ4`):** `src/data/story/sidequests_wave2_data.py` (Caelen, Goran, Thaddeus, Zephyr + 5 maps + `GORAN_TREE_NODES`/`ZEPHYR_TREE_NODES`/`THADDEUS_TREE_NODES`).
 - **Living World & Superboss (`SQ5–SQ11`):** `src/data/story/sidequests_world_data.py` (3 elite hunts, 3 hub lore quests, Act V Superboss `echo_of_the_first_star` in `sunken_observatory_entry`/`sunken_observatory_sanctum`, and Epilogue Wave 2 cameos).
 - **Generator:** `.venv\Scripts\python.exe -m src.tools.generate_greybox_assets --sidequest-phase s0|s1|s2`.
+
+## Fase V2-2 Extensions (Reference)
+- **`EnemyTribe` (`src/entities/enemy.py`, `src/data/enemies.py`):** Explicit `ENEMY_TRIBE_MAP` covering all 65 templates (`ASTRAL_VOID`, `BLIGHT`, `HUMAN`, `BEAST`, `CONSTRUCT`) and `ASTRAL_VOID_MINION_POOL`.
+- **Astral Weaving & Resonance (`src/systems/progression/astral_weaving.py`):** Exclusive 1-to-1 bonds in `party.astral_bonds`, `5 SP` Opción A fusion (`synthesize_fused_ability`), combat normal/fused toggle (`[TAB]`/`[X]`), persistent `astral_resonance` (`0–100`, `+8/-4`, threshold `60`, `1.5x` / `2.0x` cap vs `ASTRAL_VOID`), and non-safe zone pool injection with violet tint in `HD2DRenderer`.
+- **Elemental Chemistry (`src/systems/combat/elemental_chemistry.py`):** `Detonation`, `Virulent Blight`, `Shatter`, and `Solar Purge`.
+- **Tag-Swap & Threat/Aggro (`src/systems/combat/round_combat.py`):** `swap_active_member()` (max 1/round, living members only), `threat_table`, and `get_enemy_intents()`.
+- **Danger Indicator, Auto-Victory & Persistent Chests (`src/systems/exploration/encounter_system.py`, `map_data.py`):** `get_danger_ratio()`, `can_auto_win_encounter()` (never auto-wins injected `ASTRAL_VOID`), `resolve_auto_victory()`, and `open_chest_trigger()` for `trigger_type="chest"`.
+- **Forge & Runes (`src/systems/shop/forge_system.py`, `src/data/items_catalog/runes.py`):** `ItemType.RUNE`, `+1..+3` upgrades in `party.equipment_upgrades`, `weapon_rune` / `armor_rune` sockets, and `ForgeView` (`GameMode.FORGE`, `[F]` from Armor shops).

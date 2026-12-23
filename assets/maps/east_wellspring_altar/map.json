@@ -147,6 +147,17 @@
       "target_y": 360,
       "required_flag": "priory_route_open",
       "locked_dialogue_id": "east_altar_exit_locked"
+    },
+    {
+      "id": "east_wellspring_altar_chest_1",
+      "trigger_type": "chest",
+      "x": 96,
+      "y": 192,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "healing_poultice",
+      "chest_qty": 1,
+      "chest_gold": 260
     }
   ]
 }

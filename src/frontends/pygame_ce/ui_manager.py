@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 import pygame
 import pygame_gui
@@ -87,6 +88,69 @@ def set_button_selected(
     if current_ids and current_ids[-1] == target_class:
         return
     button.change_object_id(ObjectID(class_id=target_class))
+
+
+def _measure_text_width(text: str, font: Any) -> int:
+    if not text or font is None:
+        return 0
+    if hasattr(font, "get_rect"):
+        return int(font.get_rect(text).width)
+    return int(font.size(text)[0])
+
+
+def truncate_text_to_width(
+    text: str,
+    max_width: int,
+    font: Any,
+    ellipsis: str = "...",
+) -> str:
+    """Truncate ``text`` with ``ellipsis`` so its rendered width fits within ``max_width``."""
+    if not text or font is None or max_width <= 0:
+        return ""
+    if _measure_text_width(text, font) <= max_width:
+        return text
+    if _measure_text_width(ellipsis, font) > max_width:
+        return ""
+
+    lo, hi = 0, len(text)
+    best = ellipsis
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        candidate = text[:mid].rstrip() + ellipsis
+        if _measure_text_width(candidate, font) <= max_width:
+            best = candidate
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best
+
+
+def set_fitted_text(widget: Any, text: str) -> str:
+    """Fit ``text`` to ``widget``'s inner width and call ``set_text`` only if changed."""
+    font = getattr(widget, "font", None)
+    rect = getattr(widget, "rect", None)
+    if font is None or rect is None:
+        if getattr(widget, "text", None) != text:
+            widget.set_text(text)
+        return text
+
+    if isinstance(widget, pygame_gui.elements.UIButton):
+        th = getattr(getattr(widget, "drawable_shape", None), "theming", {}) or {}
+        bw = th.get("border_width", {"left": 2, "right": 2})
+        if isinstance(bw, dict):
+            bwx = int(bw.get("left", 2)) + int(bw.get("right", 2))
+        else:
+            bwx = int(bw or 2) * 2
+        align = th.get("text_horiz_alignment", "center")
+        hpad = int(th.get("text_horiz_alignment_padding", 0) or 0) if align != "center" else 0
+        avail_w = max(1, int(rect.width) - bwx - hpad - 2)
+    else:
+        avail_w = max(1, int(rect.width))
+
+    fitted = truncate_text_to_width(text, avail_w, font)
+    if getattr(widget, "text", None) != fitted:
+        widget.set_text(fitted)
+    return fitted
 
 
 def ensure_row_visible(

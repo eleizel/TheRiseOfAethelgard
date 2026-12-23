@@ -78,6 +78,51 @@ class CharacterSkillTree:
 
         return True
 
+    def reset_base_tree(
+        self, character: Character, is_astral_bonded: bool = False
+    ) -> tuple[bool, str]:
+        """Refund all SP spent in base tree, reverting stat boosts and unlocked abilities."""
+        if is_astral_bonded:
+            return False, "Cannot respec after sealing an Astral Weaving bond."
+        if not self.unlocked_nodes:
+            return False, "No unlocked nodes to reset."
+
+        from src.data.classes import CLASS_REGISTRY
+
+        class_def = CLASS_REGISTRY.get(character.class_id)
+        starting_abilities = set(class_def.starting_abilities) if class_def else set()
+
+        refunded_sp = 0
+        for node_id in list(self.unlocked_nodes):
+            node = self.nodes.get(node_id)
+            if node is None:
+                continue
+            refunded_sp += node.cost_sp
+            if node.node_type == NodeType.ABILITY and node.unlocked_ability_id:
+                if node.unlocked_ability_id not in starting_abilities:
+                    character.learned_abilities = [
+                        ab for ab in character.learned_abilities if ab != node.unlocked_ability_id
+                    ]
+            elif node.node_type == NodeType.STAT_BOOST and node.stat_boost:
+                sb = node.stat_boost
+                character.base_stats = Stats(
+                    max_hp=max(1, character.base_stats.max_hp - sb.max_hp),
+                    max_mp=max(0, character.base_stats.max_mp - sb.max_mp),
+                    attack=max(0, character.base_stats.attack - sb.attack),
+                    defense=max(0, character.base_stats.defense - sb.defense),
+                    magic_attack=max(0, character.base_stats.magic_attack - sb.magic_attack),
+                    magic_defense=max(0, character.base_stats.magic_defense - sb.magic_defense),
+                    speed=max(0, character.base_stats.speed - sb.speed),
+                    crit_chance=max(0.0, round(character.base_stats.crit_chance - sb.crit_chance, 4)),
+                )
+
+        self.unlocked_nodes.clear()
+        character.skill_points += refunded_sp
+        eff = character.effective_stats
+        character.current_hp = min(character.current_hp, eff.max_hp)
+        character.current_mp = min(character.current_mp, eff.max_mp)
+        return True, f"Refunded {refunded_sp} SP for {character.name}."
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "character_id": self.character_id,

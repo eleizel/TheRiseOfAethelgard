@@ -147,6 +147,17 @@
       "target_y": 540,
       "required_flag": "wellspring_pedestals_unlocked",
       "locked_dialogue_id": "wellspring_catacombs_locked"
+    },
+    {
+      "id": "wellspring_sanctum_entry_chest_1",
+      "trigger_type": "chest",
+      "x": 576,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "rune_sunwarden",
+      "chest_qty": 1,
+      "chest_gold": 220
     }
   ]
 }

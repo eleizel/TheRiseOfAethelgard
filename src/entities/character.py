@@ -8,18 +8,48 @@ from typing import Any
 from src.core.math_utils import calculate_exp_threshold
 from src.entities.actor import ActiveStatus, Stats
 
+UPGRADE_STAT_MULTIPLIERS: dict[int, float] = {
+    0: 1.0,
+    1: 1.15,
+    2: 1.30,
+    3: 1.50,
+}
+
+
+def _scale_stat_bonus(bonus: Stats, mult: float) -> Stats:
+    if mult == 1.0:
+        return bonus
+    return Stats(
+        max_hp=int(round(bonus.max_hp * mult)),
+        max_mp=int(round(bonus.max_mp * mult)),
+        attack=int(round(bonus.attack * mult)),
+        defense=int(round(bonus.defense * mult)),
+        magic_attack=int(round(bonus.magic_attack * mult)),
+        magic_defense=int(round(bonus.magic_defense * mult)),
+        speed=int(round(bonus.speed * mult)),
+        crit_chance=round(bonus.crit_chance * mult, 4),
+    )
+
 
 @dataclass
 class Equipment:
     weapon: str | None = None
     armor: str | None = None
     accessory: str | None = None
+    weapon_rune: str | None = None
+    armor_rune: str | None = None
+    weapon_upgrade_level: int = 0
+    armor_upgrade_level: int = 0
 
-    def to_dict(self) -> dict[str, str | None]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "weapon": self.weapon,
             "armor": self.armor,
             "accessory": self.accessory,
+            "weapon_rune": self.weapon_rune,
+            "armor_rune": self.armor_rune,
+            "weapon_upgrade_level": int(self.weapon_upgrade_level),
+            "armor_upgrade_level": int(self.armor_upgrade_level),
         }
 
     @classmethod
@@ -28,6 +58,10 @@ class Equipment:
             weapon=data.get("weapon"),
             armor=data.get("armor"),
             accessory=data.get("accessory"),
+            weapon_rune=data.get("weapon_rune"),
+            armor_rune=data.get("armor_rune"),
+            weapon_upgrade_level=int(data.get("weapon_upgrade_level", 0)),
+            armor_upgrade_level=int(data.get("armor_upgrade_level", 0)),
         )
 
 
@@ -45,6 +79,8 @@ class Character:
     learned_abilities: list[str] = field(default_factory=list)
     skill_points: int = 0
     statuses: list[ActiveStatus] = field(default_factory=list)
+    astral_resonance: int = 0
+    fused_abilities: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def is_alive(self) -> bool:
@@ -52,15 +88,22 @@ class Character:
 
     @property
     def effective_stats(self) -> Stats:
-        """Combine base stats with all equipped items."""
+        """Combine base stats with all equipped items, upgrade tiers, and socketed runes."""
         from src.data.items import ITEM_REGISTRY
 
         total = self.base_stats
-        for item_id in (self.equipment.weapon, self.equipment.armor, self.equipment.accessory):
+        slots = (
+            (self.equipment.weapon, UPGRADE_STAT_MULTIPLIERS.get(self.equipment.weapon_upgrade_level, 1.0)),
+            (self.equipment.armor, UPGRADE_STAT_MULTIPLIERS.get(self.equipment.armor_upgrade_level, 1.0)),
+            (self.equipment.accessory, 1.0),
+            (self.equipment.weapon_rune, 1.0),
+            (self.equipment.armor_rune, 1.0),
+        )
+        for item_id, mult in slots:
             if item_id and item_id in ITEM_REGISTRY:
                 item_def = ITEM_REGISTRY[item_id]
                 if item_def.stat_bonus:
-                    total = total.add(item_def.stat_bonus)
+                    total = total.add(_scale_stat_bonus(item_def.stat_bonus, mult))
         return total
 
     @property
@@ -130,6 +173,8 @@ class Character:
             "equipment": self.equipment.to_dict(),
             "learned_abilities": list(self.learned_abilities),
             "skill_points": self.skill_points,
+            "astral_resonance": int(self.astral_resonance),
+            "fused_abilities": {k: dict(v) for k, v in self.fused_abilities.items()},
         }
 
     @classmethod
@@ -146,4 +191,6 @@ class Character:
             equipment=Equipment.from_dict(data.get("equipment", {})),
             learned_abilities=list(data.get("learned_abilities", [])),
             skill_points=int(data.get("skill_points", 0)),
+            astral_resonance=max(0, min(100, int(data.get("astral_resonance", 0)))),
+            fused_abilities={k: dict(v) for k, v in data.get("fused_abilities", {}).items()},
         )

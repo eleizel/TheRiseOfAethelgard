@@ -22,64 +22,148 @@
   "collisions": [
     {
       "id": "mire_nw",
-      "x": 0,
+      "x": 1,
       "y": 0,
-      "w": 560,
-      "h": 290
+      "w": 580,
+      "h": 288
     },
     {
       "id": "mire_ne",
-      "x": 720,
-      "y": 0,
+      "x": 705,
+      "y": 2,
       "w": 560,
       "h": 290
     },
     {
       "id": "mire_s",
-      "x": 0,
-      "y": 440,
-      "w": 1280,
-      "h": 280
+      "x": 2,
+      "y": 374,
+      "w": 1278,
+      "h": 348
     }
   ],
   "props": [
     {
-      "id": "snare_prop",
-      "prop_type": "prop",
-      "x": 660,
-      "y": 340,
-      "width": 32,
-      "height": 32,
-      "sprite": "assets/sprites/props/hunter_snare_prop.png",
-      "solid_rect": [
-        4,
-        10,
-        24,
-        10
-      ]
-    },
-    {
-      "id": "mire_shrooms",
-      "prop_type": "prop",
-      "x": 920,
-      "y": 260,
-      "width": 48,
-      "height": 48,
-      "sprite": "assets/sprites/props/bioluminescent_mushroom_cluster.png",
-      "solid_rect": [
-        4,
-        26,
-        40,
-        16
-      ],
+      "id": "light_lamp_1",
+      "prop_type": "light_marker",
+      "x": 956,
+      "y": 434,
+      "width": 43,
+      "height": 45,
       "light": {
-        "x": 944,
-        "y": 284,
         "radius": 95,
         "color": [
-          120,
-          220,
-          190
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_2",
+      "prop_type": "light_marker",
+      "x": 896,
+      "y": 163,
+      "width": 94,
+      "height": 54,
+      "light": {
+        "radius": 177,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_3",
+      "prop_type": "light_marker",
+      "x": 239,
+      "y": 191,
+      "width": 44,
+      "height": 43,
+      "light": {
+        "radius": 104,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_4",
+      "prop_type": "light_marker",
+      "x": 67,
+      "y": 457,
+      "width": 45,
+      "height": 41,
+      "light": {
+        "radius": 103,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_5",
+      "prop_type": "light_marker",
+      "x": 476,
+      "y": 547,
+      "width": 32,
+      "height": 28,
+      "light": {
+        "radius": 72,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_6",
+      "prop_type": "light_marker",
+      "x": 713,
+      "y": 593,
+      "width": 61,
+      "height": 40,
+      "light": {
+        "radius": 121,
+        "color": [
+          255,
+          210,
+          130
+        ],
+        "intensity": 1.0,
+        "flicker": true
+      }
+    },
+    {
+      "id": "light_lamp_7",
+      "prop_type": "light_marker",
+      "x": 832,
+      "y": 244,
+      "width": 49,
+      "height": 46,
+      "light": {
+        "radius": 95,
+        "color": [
+          255,
+          210,
+          130
         ],
         "intensity": 1.0,
         "flicker": true
@@ -90,7 +174,7 @@
     {
       "id": "exit_back_amberfell",
       "trigger_type": "transition",
-      "x": 580,
+      "x": 582,
       "y": 0,
       "width": 120,
       "height": 48,
@@ -101,8 +185,8 @@
     {
       "id": "inspect_snare",
       "trigger_type": "dialogue",
-      "x": 640,
-      "y": 325,
+      "x": 644,
+      "y": 269,
       "width": 72,
       "height": 72,
       "dialogue_id": "greywood_snare_inspect"
@@ -111,12 +195,23 @@
       "id": "exit_to_spore_hollow",
       "trigger_type": "transition",
       "x": 1232,
-      "y": 310,
+      "y": 274,
       "width": 48,
       "height": 110,
       "target_map_id": "greywood_spore_hollow",
       "target_x": 96,
       "target_y": 360
+    },
+    {
+      "id": "greywood_mire_west_chest_1",
+      "trigger_type": "chest",
+      "x": 608,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "mire_amber_resin",
+      "chest_qty": 2,
+      "chest_gold": 110
     }
   ]
 }

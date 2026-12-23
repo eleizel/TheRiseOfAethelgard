@@ -101,6 +101,17 @@
       "target_map_id": "palace_outer_courtyard",
       "target_x": 640,
       "target_y": 630
+    },
+    {
+      "id": "capital_avenue_blighted_chest_1",
+      "trigger_type": "chest",
+      "x": 480,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "astral_void_sliver",
+      "chest_qty": 2,
+      "chest_gold": 420
     }
   ]
 }

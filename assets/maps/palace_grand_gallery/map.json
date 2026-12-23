@@ -89,6 +89,17 @@
       "target_map_id": "palace_sunwarden_sanctum",
       "target_x": 640,
       "target_y": 990
+    },
+    {
+      "id": "palace_grand_gallery_chest_1",
+      "trigger_type": "chest",
+      "x": 512,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "celestial_star_filament",
+      "chest_qty": 1,
+      "chest_gold": 450
     }
   ]
 }

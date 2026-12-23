@@ -15,6 +15,14 @@ class EnemyTier(Enum):
     BOSS = auto()
 
 
+class EnemyTribe(Enum):
+    ASTRAL_VOID = auto()
+    BLIGHT = auto()
+    HUMAN = auto()
+    BEAST = auto()
+    CONSTRUCT = auto()
+
+
 @dataclass
 class Enemy:
     id: str
@@ -32,6 +40,8 @@ class Enemy:
     statuses: list[ActiveStatus] = field(default_factory=list)
     sprite_id: str = ""
     description: str = ""
+    tribe: EnemyTribe = EnemyTribe.BLIGHT
+    is_astral_injection: bool = False
 
     @property
     def is_alive(self) -> bool:
@@ -62,12 +72,16 @@ class Enemy:
             "gold_reward": self.gold_reward,
             "sprite_id": self.sprite_id,
             "description": self.description,
+            "tribe": self.tribe.name,
+            "is_astral_injection": self.is_astral_injection,
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Enemy:
         tier_str = data.get("tier", "MINION")
         tier = EnemyTier[tier_str] if tier_str in EnemyTier.__members__ else EnemyTier.MINION
+        tribe_str = data.get("tribe", "BLIGHT")
+        tribe = EnemyTribe[tribe_str] if tribe_str in EnemyTribe.__members__ else EnemyTribe.BLIGHT
         return cls(
             id=data["id"],
             name=data["name"],
@@ -82,4 +96,6 @@ class Enemy:
             gold_reward=int(data.get("gold_reward", 15)),
             sprite_id=data.get("sprite_id", ""),
             description=data.get("description", ""),
+            tribe=tribe,
+            is_astral_injection=bool(data.get("is_astral_injection", False)),
         )

@@ -626,6 +626,17 @@
       "target_map_id": "rooted_hollows",
       "target_x": 1116,
       "target_y": 178
+    },
+    {
+      "id": "briarwood_chest_1",
+      "trigger_type": "chest",
+      "x": 224,
+      "y": 544,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "healing_poultice",
+      "chest_qty": 2,
+      "chest_gold": 50
     }
   ]
 }

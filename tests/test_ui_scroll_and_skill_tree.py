@@ -82,6 +82,67 @@ def test_skill_tree_redesign_zero_overlap_and_2d_navigation():
     assert mv._skill_header_focused is False
 
 
+def test_skill_tree_mouse_click_selects_and_unlocks_nodes():
+    session = GameSession(seed=42)
+    session.initialize_new_game()
+    rowan = session.party.active_members[0]
+    rowan.skill_points = 2
+
+    ui_mgr = GameUIManager((1280, 720))
+    mv = MenuView(session=session, ui_manager=ui_mgr)
+    mv.on_enter()
+    try:
+        mv.active_tab_idx = mv.tabs.index("Skill Trees")
+        mv._rebuild_ui()
+
+        assert mv._skill_canvas_img is not None
+        tree = session.skill_trees[rowan.id]
+        node_ids = list(tree.nodes.keys())
+        canvas_rect = mv._skill_canvas_img.get_abs_rect()
+
+        def node_center(nid: str) -> tuple[int, int]:
+            r = mv._skill_node_rects[nid]
+            return (canvas_rect.left + r.centerx, canvas_rect.top + r.centery)
+
+        # Case A: clicking already-selected node 0 unlocks it without AttributeError
+        mv.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=node_center(node_ids[0])))
+        assert node_ids[0] in tree.unlocked_nodes
+        assert rowan.skill_points == 1
+
+        # Case B: clicking top-left edge of node 1 selects it (canvas-relative hit-test)
+        r1 = mv._skill_node_rects[node_ids[1]]
+        edge_pos = (canvas_rect.left + r1.left + 2, canvas_rect.top + r1.top + 2)
+        mv.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=edge_pos))
+        assert mv.node_index == 1
+        assert mv._skill_header_focused is False
+        assert node_ids[1] not in tree.unlocked_nodes
+        assert mv._skill_desc_box is not None
+        assert tree.nodes[node_ids[1]].name in mv._skill_desc_box.html_text
+
+        # Case C: clicking a Tier-2 node (index 4) sets flat node_index == 4 (not row index 1)
+        mv.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=node_center(node_ids[4])))
+        assert mv.node_index == 4
+
+        # Case D: clicking node 1 twice selects then unlocks
+        mv.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=node_center(node_ids[1])))
+        assert mv.node_index == 1
+        assert node_ids[1] not in tree.unlocked_nodes
+        mv.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=node_center(node_ids[1])))
+        assert node_ids[1] in tree.unlocked_nodes
+        assert rowan.skill_points == 0
+
+        # Case E: clicking node 2 while header is focused unfocuses header without unlocking
+        mv._skill_header_focused = True
+        mv.node_index = 2
+        rowan.skill_points = 1
+        mv.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=node_center(node_ids[2])))
+        assert mv._skill_header_focused is False
+        assert mv.node_index == 2
+        assert node_ids[2] not in tree.unlocked_nodes
+    finally:
+        mv.on_exit()
+
+
 def test_combat_view_filters_non_consumables_and_paginates():
     session = GameSession(seed=42)
     session.initialize_new_game()

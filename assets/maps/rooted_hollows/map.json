@@ -987,6 +987,17 @@
       "target_map_id": "briarwood_verge",
       "target_x": 220,
       "target_y": 930
+    },
+    {
+      "id": "rooted_hollows_chest_1",
+      "trigger_type": "chest",
+      "x": 1120,
+      "y": 352,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "frontier_scrap_iron",
+      "chest_qty": 2,
+      "chest_gold": 85
     }
   ]
 }

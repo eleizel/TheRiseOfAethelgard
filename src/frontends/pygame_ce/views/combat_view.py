@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import math
 from typing import TYPE_CHECKING, Any
 
@@ -10,6 +11,7 @@ import pygame_gui
 from pygame_gui.core import ObjectID
 
 from src.core.fsm import GameMode
+from src.core.i18n import t
 from src.data.abilities import ABILITY_REGISTRY, TargetScope
 from src.entities.character import Character
 from src.entities.enemy import Enemy, EnemyTier
@@ -29,9 +31,11 @@ from src.frontends.pygame_ce.ui_manager import (
     attach_ornate_corners,
     get_status_icon,
     set_button_selected,
+    set_fitted_text,
+    truncate_text_to_width,
 )
 from src.systems.combat.action import ActionType
-from src.systems.combat.combat_service import CombatCommandService
+from src.systems.combat.combat_service import CombatCommandService, CombatCursorMemory
 from src.systems.combat.round_combat import CombatPhase, RoundCombat
 from src.systems.combat.victory_hooks import apply_combat_victory_hooks
 
@@ -48,6 +52,19 @@ _ELEMENT_BADGES: dict[str, tuple[str, tuple[int, int, int]]] = {
     "DARK": ("DRK", (185, 110, 240)),
 }
 
+BOSS_TITLE_CARDS: dict[str, tuple[str, str]] = {
+    "council_captain_varrick": ("CAPTAIN VARRICK", "Enforcer of the Border Blockade"),
+    "verdant_abomination": ("VERDANT ABOMINATION", "Spore-Forged Horror of Greywood"),
+    "inquisitor_automaton": ("INQUISITOR AUTOMATON", "Sentinel of the Sealed Archive"),
+    "inquisitor_solarius": ("INQUISITOR SOLARIUS", "Zealot of the Sunwarden Purge"),
+    "rift_warden": ("RIFT WARDEN", "Harbinger of the Second Wellspring"),
+    "high_prelate_aldric": ("HIGH PRELATE ALDRIC", "The Blind Shepherd"),
+    "baroness_vespera": ("BARONESS VESPERA", "Mistress of the Crimson Veil"),
+    "vaelor_astral_regent": ("LORD CHANCELLOR VAELOR THORNE", "Usurper of the High Kingdom"),
+    "devouring_constellation": ("DEVOURING CONSTELLATION", "Avatar of the Astral Void"),
+    "echo_of_the_first_star": ("ECHO OF THE FIRST STAR", "Relic of the Sunken Observatory"),
+}
+
 
 class CombatView:
     """SNES-style 4-member party combat presentation screen with HD pygame-gui overlay."""
@@ -59,31 +76,57 @@ class CombatView:
         view_width: int = 640,
         view_height: int = 360,
         ui_manager: GameUIManager | None = None,
+        gamepad: Any = None,
     ) -> None:
         self.session = session
         self.music_engine = music_engine
         self.view_width = view_width
         self.view_height = view_height
         self.ui_manager = ui_manager or GameUIManager()
+        self.gamepad = gamepad
 
         # Kept for world-canvas floating damage popups & enemy nameplates
         self.font = get_font(11)
         self.font_large = get_font(12, bold=True)
 
         # UI Navigation States
-        self.menu_mode = "MAIN"  # "MAIN", "SKILLS", "ITEMS", "TARGET"
-        self.main_options = ["Attack", "Skills", "Item", "Defend", "Flee"]
+        self.menu_mode = "MAIN"  # "MAIN", "SKILLS", "ITEMS", "TARGET", "SWAP"
+        self.main_options = ["Attack", "Skills", "Item", "Defend", "Flee", "Swap"]
         self.main_index = 0
         self.skill_index = 0
         self.item_index = 0
+        self.swap_index = 0
         self.target_index = 0
         self.selected_action_type: ActionType | None = None
         self.selected_ability_id: str | None = None
         self.selected_item_id: str | None = None
 
         self.time_sec = 0.0
+        self.hitstop_timer = 0.0
+        self.shake_timer = 0.0
+        self.shake_intensity = 0.0
         self.execution_timer = 0.0
+        self.defeat_index = 0
+        self.auto_battle_active = False
+        if self.combat and getattr(self.session, "pre_combat_snapshot", None) is None:
+            self.session.capture_combat_snapshot(self.combat.enemies)
+        if getattr(self.session, "settings_manager", None) is not None:
+            self.combat_speed_multiplier = float(self.session.settings_manager.settings.combat_speed)
         self.execution_delay = 0.15  # Brief pause between queued combat actions
+        self.combat_speed_multiplier = float(
+            getattr(getattr(session, "settings_manager", None), "settings", None).combat_speed
+            if getattr(session, "settings_manager", None) is not None
+            else 1.0
+        )
+        self.auto_battle_active = False
+        self.cursor_memory = CombatCursorMemory()
+        self.defeat_index = 0
+        self._defeat_buttons: list[pygame_gui.elements.UIButton] = []
+        self.boss_intro_timer = 0.0
+        self.boss_intro_card: tuple[str, str] | None = None
+        self._turn_strip_rect: pygame.Rect | None = None
+        self._action_banner_rect: pygame.Rect | None = None
+        self._boss_intro_rect: pygame.Rect | None = None
         self.floating_texts: list[dict] = []
         self.active_vfx_instances: list[dict[str, Any]] = []
         self._active_action_anim: dict[str, Any] | None = None
@@ -103,6 +146,7 @@ class CombatView:
         self._main_buttons: list[pygame_gui.elements.UIButton] = []
         self._skill_buttons: list[tuple[pygame_gui.elements.UIButton, int]] = []
         self._item_buttons: list[tuple[pygame_gui.elements.UIButton, int]] = []
+        self._swap_buttons: list[tuple[pygame_gui.elements.UIButton, int]] = []
         self._back_btn: pygame_gui.elements.UIButton | None = None
         self._target_confirm_btn: pygame_gui.elements.UIButton | None = None
         self._party_card_targets: list[tuple[pygame.Rect, str]] = []
@@ -135,15 +179,34 @@ class CombatView:
         self._active_action_anim = None
         self._pending_prev_log = ""
         self.execution_timer = 0.0
+        self.defeat_index = 0
+        self.auto_battle_active = False
+        if self.combat and getattr(self.session, "pre_combat_snapshot", None) is None:
+            self.session.capture_combat_snapshot(self.combat.enemies)
+        if getattr(self.session, "settings_manager", None) is not None:
+            self.combat_speed_multiplier = float(self.session.settings_manager.settings.combat_speed)
 
         # Initialize animation states
         self.enemy_anim_states.clear()
         self.party_anim_states.clear()
         if self.combat:
+            from src.systems.codex.codex_service import CodexService
+
+            CodexService.record_enemies_seen(
+                self.session, [e.sprite_id or e.id for e in self.combat.enemies]
+            )
+            self.boss_intro_timer = 0.0
+            self.boss_intro_card = None
             for idx, enemy in enumerate(self.combat.enemies):
                 self.enemy_anim_states[self._enemy_anim_key(enemy)] = CombatantAnimState(
                     phase_offset=idx * 0.9, is_player=False
                 )
+                if enemy.tier == EnemyTier.BOSS and self.boss_intro_card is None:
+                    key = enemy.sprite_id or enemy.id
+                    self.boss_intro_card = BOSS_TITLE_CARDS.get(
+                        key, (enemy.name.upper(), "Guardian of the Realm")
+                    )
+                    self.boss_intro_timer = 2.6
         for idx, char in enumerate(self.session.party.active_members):
             self.party_anim_states[char.id] = CombatantAnimState(
                 phase_offset=idx * 0.7, is_player=True
@@ -233,16 +296,60 @@ class CombatView:
                 if ui_phase == CombatPhase.VICTORY:
                     enemy_ids = {e.sprite_id for e in self.combat.enemies}
                     apply_combat_victory_hooks(self.session, enemy_ids)
+                    rush_state = getattr(self.session, "boss_rush_state", None)
+                    if isinstance(rush_state, dict) and rush_state.get("active"):
+                        from src.systems.combat.boss_rush import BossRushManager
+
+                        advanced, next_enemies, rush_msg = BossRushManager.advance_stage(self.session)
+                        if advanced and next_enemies:
+                            self.session.combat = RoundCombat(
+                                party=self.session.party,
+                                enemies=next_enemies,
+                                event_bus=self.session.event_bus,
+                                seed=self.session.rng.randint(1, 100000),
+                                difficulty=self.session.difficulty,
+                            )
+                            self.session.capture_combat_snapshot(next_enemies)
+                            self.on_enter()
+                            self.session.combat.combat_log.append(rush_msg)
+                            return
                 self.session.transition_to(GameMode.EXPLORATION)
             return
 
         if ui_phase == CombatPhase.DEFEAT:
-            if (
-                (event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_SPACE))
-                or (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1)
-            ):
-                self.session.transition_to(GameMode.TITLE)
+            if is_ui_button_hovered(event):
+                for idx, btn in enumerate(self._defeat_buttons):
+                    if event.ui_element == btn:
+                        self.defeat_index = idx
+                        for b_idx, b in enumerate(self._defeat_buttons):
+                            set_button_selected(b, b_idx == idx)
+                        return
+            if is_ui_button_pressed(event):
+                for idx, btn in enumerate(self._defeat_buttons):
+                    if event.ui_element == btn:
+                        self.defeat_index = idx
+                        self._execute_defeat_choice()
+                        return
+            if event.type == pygame.KEYDOWN:
+                if event.key in (pygame.K_UP, pygame.K_w):
+                    self.defeat_index = (self.defeat_index - 1) % 3
+                    for b_idx, b in enumerate(self._defeat_buttons):
+                        set_button_selected(b, b_idx == self.defeat_index)
+                elif event.key in (pygame.K_DOWN, pygame.K_s):
+                    self.defeat_index = (self.defeat_index + 1) % 3
+                    for b_idx, b in enumerate(self._defeat_buttons):
+                        set_button_selected(b, b_idx == self.defeat_index)
+                elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                    self._execute_defeat_choice()
             return
+
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_r:
+                self.toggle_combat_speed()
+                return
+            if event.key == pygame.K_f and self.combat.phase == CombatPhase.COMMAND_INPUT:
+                self.trigger_auto_battle()
+                return
 
         if self.combat.phase != CombatPhase.COMMAND_INPUT:
             return
@@ -278,6 +385,9 @@ class CombatView:
             if self._back_btn is not None and event.ui_element == self._back_btn:
                 self._dispatch_combat_key(pygame.K_ESCAPE)
                 return
+            if getattr(self, "_toggle_fused_btn", None) is not None and event.ui_element == self._toggle_fused_btn:
+                self._dispatch_combat_key(pygame.K_TAB)
+                return
             if self._target_confirm_btn is not None and event.ui_element == self._target_confirm_btn:
                 self._dispatch_combat_key(pygame.K_RETURN)
                 return
@@ -297,6 +407,12 @@ class CombatView:
                 for btn, item_idx in self._item_buttons:
                     if event.ui_element == btn:
                         self.item_index = item_idx
+                        self._dispatch_combat_key(pygame.K_RETURN)
+                        return
+            elif self.menu_mode == "SWAP":
+                for btn, res_idx in self._swap_buttons:
+                    if event.ui_element == btn:
+                        self.swap_index = res_idx
                         self._dispatch_combat_key(pygame.K_RETURN)
                         return
             return
@@ -328,6 +444,8 @@ class CombatView:
             self._handle_skills_menu_input(ev)
         elif self.menu_mode == "ITEMS":
             self._handle_items_menu_input(ev)
+        elif self.menu_mode == "SWAP":
+            self._handle_swap_menu_input(ev)
         elif self.menu_mode == "TARGET":
             self._handle_target_input(ev)
 
@@ -413,6 +531,22 @@ class CombatView:
                     CombatCommandService.build_player_action(char.id, ActionType.FLEE)
                 )
                 self.main_index = 0
+            elif choice == "Swap":
+                from src.core.events import AudioCue
+
+                active_idx = self.combat.current_party_idx
+                living_res = [i for i, r in enumerate(self.session.party.reserve_members) if r.is_alive]
+                if not living_res:
+                    self.combat.combat_log.append("No living reserve members to Tag-Swap.")
+                    self.session.event_bus.emit_audio(AudioCue.CANCEL)
+                else:
+                    ok, msg = self.combat.can_swap_member(active_idx, living_res[0])
+                    if ok:
+                        self.menu_mode = "SWAP"
+                        self.swap_index = living_res[0]
+                    else:
+                        self.combat.combat_log.append(msg)
+                        self.session.event_bus.emit_audio(AudioCue.CANCEL)
 
         elif event.key == pygame.K_BACKSPACE or event.key == pygame.K_ESCAPE:
             # Step back to previous party member
@@ -436,6 +570,38 @@ class CombatView:
                 self.selected_ability_id = ab_id
                 self.menu_mode = "TARGET"
                 self.target_index = 0
+        elif event.key == pygame.K_TAB and abilities:
+            from src.systems.progression.astral_weaving import AstralWeavingService
+
+            ab_id = abilities[self.skill_index % len(abilities)]
+            if ab_id in char.fused_abilities:
+                from src.core.events import AudioCue
+
+                AstralWeavingService.toggle_fused_ability(char, ab_id)
+                self.session.event_bus.emit_audio(AudioCue.CLICK)
+        elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
+            self.menu_mode = "MAIN"
+
+    def _handle_swap_menu_input(self, event: pygame.event.Event) -> None:
+        reserve = self.session.party.reserve_members
+        if not reserve:
+            self.menu_mode = "MAIN"
+            return
+        if event.key in (pygame.K_UP, pygame.K_w):
+            self.swap_index = (self.swap_index - 1) % len(reserve)
+        elif event.key in (pygame.K_DOWN, pygame.K_s):
+            self.swap_index = (self.swap_index + 1) % len(reserve)
+        elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+            active_idx = self.combat.current_party_idx
+            ok, _msg = self.combat.swap_active_member(active_idx, self.swap_index)
+            if ok:
+                incoming = self.session.party.active_members[active_idx]
+                if incoming.id not in self.party_anim_states:
+                    self.party_anim_states[incoming.id] = CombatantAnimState(
+                        phase_offset=active_idx * 0.7, is_player=True
+                    )
+            self.menu_mode = "MAIN"
+            self.main_index = 0
         elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
             self.menu_mode = "MAIN"
 
@@ -461,6 +627,29 @@ class CombatView:
             self.selected_item_id = usable[self.item_index]
             self.menu_mode = "TARGET"
             self.target_index = 0
+        elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
+            self.menu_mode = "MAIN"
+
+    def _handle_swap_menu_input(self, event: pygame.event.Event) -> None:
+        reserve = self.session.party.reserve_members
+        if not reserve:
+            self.menu_mode = "MAIN"
+            return
+        if event.key in (pygame.K_UP, pygame.K_w):
+            self.swap_index = (self.swap_index - 1) % len(reserve)
+        elif event.key in (pygame.K_DOWN, pygame.K_s):
+            self.swap_index = (self.swap_index + 1) % len(reserve)
+        elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+            active_idx = self.combat.current_party_idx
+            ok, _msg = self.combat.swap_active_member(active_idx, self.swap_index)
+            if ok:
+                incoming = self.session.party.active_members[active_idx]
+                if incoming.id not in self.party_anim_states:
+                    self.party_anim_states[incoming.id] = CombatantAnimState(
+                        phase_offset=active_idx * 0.7, is_player=True
+                    )
+            self.menu_mode = "MAIN"
+            self.main_index = 0
         elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
             self.menu_mode = "MAIN"
 
@@ -500,7 +689,101 @@ class CombatView:
         elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
             self.menu_mode = "MAIN"
 
+    def _handle_swap_menu_input(self, event: pygame.event.Event) -> None:
+        reserve = self.session.party.reserve_members
+        if not reserve:
+            self.menu_mode = "MAIN"
+            return
+        if event.key in (pygame.K_UP, pygame.K_w):
+            self.swap_index = (self.swap_index - 1) % len(reserve)
+        elif event.key in (pygame.K_DOWN, pygame.K_s):
+            self.swap_index = (self.swap_index + 1) % len(reserve)
+        elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+            active_idx = self.combat.current_party_idx
+            ok, _msg = self.combat.swap_active_member(active_idx, self.swap_index)
+            if ok:
+                incoming = self.session.party.active_members[active_idx]
+                if incoming.id not in self.party_anim_states:
+                    self.party_anim_states[incoming.id] = CombatantAnimState(
+                        phase_offset=active_idx * 0.7, is_player=True
+                    )
+            self.menu_mode = "MAIN"
+            self.main_index = 0
+        elif event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE):
+            self.menu_mode = "MAIN"
+
+    def toggle_combat_speed(self) -> float:
+        self.combat_speed_multiplier = 2.0 if self.combat_speed_multiplier < 2.0 else 1.0
+        if getattr(self.session, "settings_manager", None) is not None:
+            self.session.settings_manager.settings.combat_speed = self.combat_speed_multiplier
+            self.session.settings_manager.save()
+        return self.combat_speed_multiplier
+
+    def trigger_auto_battle(self) -> None:
+        if not self.combat or self.combat.phase != CombatPhase.COMMAND_INPUT:
+            return
+        actions = CombatCommandService.build_auto_actions(
+            self.combat, mode="smart", last_actions=self.cursor_memory.last_actions
+        )
+        for act in actions:
+            self.cursor_memory.record_action(act.actor_id, act)
+            self.combat.queue_player_action(act)
+        self.menu_mode = "MAIN"
+        self.main_index = 0
+
+    def _return_to_title_from_defeat(self) -> None:
+        self.session.transition_to(GameMode.GAME_OVER)
+        self.session.transition_to(GameMode.TITLE)
+
+    def _execute_defeat_choice(self) -> None:
+        if self.defeat_index == 0:
+            if not self.session.retry_combat(keep_current_equipment=False):
+                self._return_to_title_from_defeat()
+        elif self.defeat_index == 1:
+            if getattr(self.session, "pre_combat_snapshot", None) is not None:
+                from src.systems.combat.combat_service import CombatRetryService
+
+                CombatRetryService.restore_and_build_combat(
+                    self.session, self.session.pre_combat_snapshot, keep_current_equipment=True
+                )
+                self.session.pending_combat_retry_return = True
+                self.session.transition_to(GameMode.MENU)
+            else:
+                self._return_to_title_from_defeat()
+        else:
+            loaded = False
+            for slot in (0, 1, 2, 3):
+                if self.session.load_game(slot_id=slot):
+                    loaded = True
+                    break
+            if not loaded:
+                self._return_to_title_from_defeat()
+
+    def trigger_hit_juice(
+        self, is_crit: bool = False, is_weakness: bool = False, is_ko: bool = False
+    ) -> None:
+        """Trigger hitstop and optional screen shake on impactful combat hits."""
+        if is_ko:
+            self.hitstop_timer = max(self.hitstop_timer, 0.070)
+        elif is_crit or is_weakness:
+            self.hitstop_timer = max(self.hitstop_timer, 0.055)
+
+        shake_ok = True
+        if getattr(self.session, "settings_manager", None) is not None:
+            shake_ok = self.session.settings_manager.settings.screen_shake_enabled
+        if shake_ok and (is_crit or is_weakness or is_ko):
+            self.shake_timer = 0.16
+            self.shake_intensity = 5.0 if (is_crit or is_ko) else 3.0
+
     def update(self, dt: float) -> None:
+        if self.boss_intro_timer > 0.0:
+            self.boss_intro_timer = max(0.0, self.boss_intro_timer - dt)
+        if self.shake_timer > 0.0:
+            self.shake_timer = max(0.0, self.shake_timer - dt)
+        if self.hitstop_timer > 0.0:
+            self.hitstop_timer = max(0.0, self.hitstop_timer - dt)
+            return
+        dt = dt * self.combat_speed_multiplier
         self.time_sec += dt
         if not self.combat:
             return
@@ -544,6 +827,8 @@ class CombatView:
                 if res:
                     self._pending_prev_log = prev_log
                     self._start_action_presentation(res, pre_enemy_hp=pre_enemy_hp)
+                    if any(d > 0 for d in res.damage_dealt):
+                        self.trigger_hit_juice(is_crit=res.is_crit, is_weakness=res.weakness_hit)
 
         # Update floating texts
         for ft in list(self.floating_texts):
@@ -554,6 +839,38 @@ class CombatView:
 
         self._sync_ui()
 
+    def get_shake_offset(self) -> tuple[int, int]:
+        """Return current screen-shake pixel offset (0, 0) when inactive."""
+        if self.shake_timer <= 0.0 or self.shake_intensity <= 0.0:
+            return (0, 0)
+        ox = int(round(math.sin((self.time_sec + self.shake_timer) * 95.0) * self.shake_intensity)) or 1
+        oy = int(round(math.cos((self.time_sec + self.shake_timer) * 110.0) * self.shake_intensity))
+        return (ox, oy)
+
+    def _draw_boss_intro_card(self, surface: pygame.Surface) -> None:
+        if self.boss_intro_timer <= 0.0 or self.boss_intro_card is None:
+            self._boss_intro_rect = None
+            return
+        sw_s, sh_s = surface.get_size()
+        sx = sw_s / 1280.0
+        sy = sh_s / 720.0
+        title_font = get_font(max(16, int(24 * min(sx, sy))), bold=True)
+        sub_font = get_font(max(12, int(15 * min(sx, sy))), bold=False)
+        title_txt, sub_txt = self.boss_intro_card
+        t_surf = title_font.render(title_txt, True, (255, 224, 128))
+        s_surf = sub_font.render(sub_txt, True, (210, 218, 238))
+        box_w = max(int(520 * sx), max(t_surf.get_width(), s_surf.get_width()) + int(48 * sx))
+        box_h = int(76 * sy)
+        box_x = (sw_s - box_w) // 2
+        box_y = int(146 * sy)
+        self._boss_intro_rect = pygame.Rect(box_x, box_y, box_w, box_h)
+        panel = pygame.Surface((box_w, box_h), pygame.SRCALPHA)
+        pygame.draw.rect(panel, (14, 16, 28, 232), (0, 0, box_w, box_h), border_radius=8)
+        pygame.draw.rect(panel, (224, 184, 84, 250), (0, 0, box_w, box_h), width=2, border_radius=8)
+        panel.blit(t_surf, ((box_w - t_surf.get_width()) // 2, int(12 * sy)))
+        panel.blit(s_surf, ((box_w - s_surf.get_width()) // 2, int(44 * sy)))
+        surface.blit(panel, (box_x, box_y))
+
     def draw(self, surface: pygame.Surface) -> None:
         if not self.combat:
             return
@@ -562,17 +879,32 @@ class CombatView:
         surface.fill((14, 16, 26))
 
         # 1. Background Battle Arena (Twilight Forest Arena)
-        self._draw_battle_arena(surface)
+        ox, oy = self.get_shake_offset()
+        if (ox, oy) != (0, 0):
+            arena_surf = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+            self._draw_battle_arena(arena_surf)
+            surface.blit(arena_surf, (ox, oy))
+        else:
+            self._draw_battle_arena(surface)
 
     def draw_screen_overlay(self, surface: pygame.Surface) -> None:
         """Render crisp HD combat sprites, reticles, and floating popups onto screen."""
         if not self.combat:
             return
 
-        self._draw_enemies(surface)
-        self._draw_party(surface)
-        self._draw_active_vfx(surface)
+        ox, oy = self.get_shake_offset()
+        if (ox, oy) != (0, 0):
+            layer = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+            self._draw_enemies(layer)
+            self._draw_party(layer)
+            self._draw_active_vfx(layer)
+            surface.blit(layer, (ox, oy))
+        else:
+            self._draw_enemies(surface)
+            self._draw_party(surface)
+            self._draw_active_vfx(surface)
         self._draw_action_banner(surface)
+        self._draw_boss_intro_card(surface)
 
         sw_s, sh_s = surface.get_size()
         sx = sw_s / 1280.0
@@ -795,6 +1127,7 @@ class CombatView:
         """Render the centered skill/action box 20px below the top announcement banner."""
         alpha = self._get_action_banner_alpha()
         if alpha <= 0 or not self._active_action_anim:
+            self._action_banner_rect = None
             return
 
         sw_s, sh_s = surface.get_size()
@@ -809,8 +1142,9 @@ class CombatView:
         box_w = min(box_w, int(640 * sx))
         box_h = max(28, int(38 * sy))
         box_x = (sw_s - box_w) // 2
-        # Top banner is y=14, h=48 (bottom y=62); 20px below => y=82
-        box_y = int(82 * sy)
+        # Top banner (14..62) + Turn Order Strip (66..96); place cleanly below at y=102
+        box_y = int(102 * sy)
+        self._action_banner_rect = pygame.Rect(box_x, box_y, box_w, box_h)
 
         panel = pygame.Surface((box_w, box_h), pygame.SRCALPHA)
         pygame.draw.rect(panel, (18, 22, 34, 228), (0, 0, box_w, box_h), border_radius=max(4, int(6 * min(sx, sy))))
@@ -1088,12 +1422,32 @@ class CombatView:
                 bar_w = max(int(96 * sx), min(int(180 * sx), sw))
                 bar_h = max(4, int(8 * sy))
                 bar_x = rx + (sw - bar_w) // 2
-                bar_y = max(int(108 * sy), ry - int(12 * sy))
+                bar_y = max(int(154 * sy), ry - int(10 * sy))
+                cursor_y = bar_y - int(4 * sy)
                 name_col = (255, 235, 90) if is_targeted else (240, 230, 210)
                 name_txt = ui_font.render(f"({enemy.level}) {enemy.name}", True, name_col)
                 name_x = rx + (sw - name_txt.get_width()) // 2
-                name_y = bar_y - int(22 * sy)
+                name_y = cursor_y - name_txt.get_height()
                 surface.blit(name_txt, (name_x, name_y))
+                cursor_y = name_y - int(2 * sy)
+
+                # Tribe & Intent readout (V2-2.1 & V2-2.4)
+                from src.entities.enemy import EnemyTribe
+
+                intent_info = self.combat.get_enemy_intents().get(enemy.id, {})
+                tribe_tag = "ASTRAL" if enemy.tribe == EnemyTribe.ASTRAL_VOID else enemy.tribe.name
+                tribe_col = (195, 130, 255) if enemy.tribe == EnemyTribe.ASTRAL_VOID else (180, 190, 210)
+                intent_str = intent_info.get("intent", "")
+                target_str = intent_info.get("target_name", "")
+                meta_text = f"[{tribe_tag}]"
+                if intent_str:
+                    arrow = f"->{target_str[:8]}" if target_str and intent_str != "CHARGE" else ""
+                    meta_text += f" {intent_str}{arrow}"
+                meta_font = get_font(max(9, int(11 * min(sx, sy))), bold=True)
+                meta_surf = meta_font.render(meta_text, True, tribe_col)
+                meta_y = cursor_y - meta_surf.get_height()
+                surface.blit(meta_surf, (rx + (sw - meta_surf.get_width()) // 2, meta_y))
+                cursor_y = meta_y - int(2 * sy)
 
                 # Telegraphed charge warning above enemy name
                 if enemy.id in self.combat.telegraphed_actions:
@@ -1105,7 +1459,7 @@ class CombatView:
                     warn_font = get_font(max(11, int(14 * min(sx, sy))), bold=True)
                     warn_txt = warn_font.render(f"! CHARGING: {tele_name}", True, warn_col)
                     wx = rx + (sw - warn_txt.get_width()) // 2
-                    wy = name_y - warn_txt.get_height() - int(3 * sy)
+                    wy = cursor_y - warn_txt.get_height() - int(4 * sy)
                     pygame.draw.rect(
                         surface,
                         (45, 16, 16),
@@ -1113,6 +1467,7 @@ class CombatView:
                         border_radius=4,
                     )
                     surface.blit(warn_txt, (wx, wy))
+                    cursor_y = wy - int(4 * sy)
 
                 hp_ratio = visual_hp / max(1, enemy.stats.max_hp)
                 pygame.draw.rect(surface, (50, 15, 15), (bar_x, bar_y, bar_w, bar_h))
@@ -1160,10 +1515,10 @@ class CombatView:
 
                 # Target Selection Pointer & Targeting Reticle
                 if is_targeted:
-                    # 1. Bouncing golden arrowhead hovering above enemy name
+                    # 1. Bouncing golden arrowhead hovering above enemy name/meta/warning
                     bounce = int(math.sin(self.time_sec * 9.0) * 6 * sy)
                     cx = rx + sw // 2
-                    tip_y = name_y - int(8 * sy) + bounce
+                    tip_y = max(int(124 * sy), cursor_y - int(4 * sy)) + bounce
                     pts = [
                         (cx, tip_y),
                         (cx - 10, tip_y - 14),
@@ -1299,21 +1654,30 @@ class CombatView:
                 c.effective_stats.max_mp,
                 c.level,
                 c.is_alive,
+                c.astral_resonance,
                 tuple((s.status.name, s.duration) for s in c.statuses),
             )
             for c in self.session.party.active_members
         )
         inv_sig = tuple(sorted((k, v) for k, v in self.session.party.inventory.items() if v > 0))
+        fused_sig = (
+            tuple((k, bool(v.get("use_fused", True))) for k, v in sorted(active_char.fused_abilities.items()))
+            if active_char
+            else ()
+        )
         return (
             self._effective_ui_phase,
             self.menu_mode,
             self.main_index,
             self.skill_index,
             self.item_index,
+            self.swap_index,
             self.target_index,
+            self.combat.swaps_used_this_round,
             last_log,
             active_char.id if active_char else None,
             party_sig,
+            fused_sig,
             inv_sig,
             tuple(sorted(self.combat.telegraphed_actions.items())),
             len(self.combat.action_queue),
@@ -1335,7 +1699,9 @@ class CombatView:
         self._main_buttons.clear()
         self._skill_buttons.clear()
         self._item_buttons.clear()
+        self._swap_buttons.clear()
         self._back_btn = None
+        self._toggle_fused_btn = None
         self._target_confirm_btn = None
         self._party_card_targets.clear()
 
@@ -1355,17 +1721,19 @@ class CombatView:
             manager=mgr,
             object_id=ObjectID(class_id="@rpg_panel_gold"),
         )
-        pygame_gui.elements.UILabel(
+        banner_lbl = pygame_gui.elements.UILabel(
             relative_rect=r(18, 6, 1164, 34),
-            text=last_log,
+            text="",
             manager=mgr,
             container=banner,
             object_id=ObjectID(class_id="@sub_header_label"),
         )
+        set_fitted_text(banner_lbl, last_log)
         self._ui_widgets.append(banner)
 
         # 1b. Turn Order Strip
         turn_rect = r(40, 66, 1200, 30)
+        self._turn_strip_rect = turn_rect
         turn_surf = self._render_turn_order_strip(turn_rect.width, turn_rect.height)
         turn_img = pygame_gui.elements.UIImage(
             relative_rect=turn_rect,
@@ -1376,7 +1744,7 @@ class CombatView:
 
         # 2. Bottom-Left Action Panel (compact 2 columns x 3 rows)
         action_panel = pygame_gui.elements.UIPanel(
-            relative_rect=r(30, 486, 420, 166),
+            relative_rect=r(30, 486, 456, 166),
             manager=mgr,
             object_id=ObjectID(class_id="@rpg_panel_gold"),
         )
@@ -1386,19 +1754,22 @@ class CombatView:
         active_char = self.combat.active_input_character
         if self.menu_mode == "MAIN":
             header = f"{active_char.name}'s Turn" if active_char else "Actions"
-            pygame_gui.elements.UILabel(
-                relative_rect=r(48, 8, 324, 26),
-                text=header,
+            hdr_lbl = pygame_gui.elements.UILabel(
+                relative_rect=r(44, 8, 364, 28),
+                text="",
                 manager=mgr,
                 container=action_panel,
                 object_id=ObjectID(class_id="@sub_header_label"),
             )
+            set_fitted_text(hdr_lbl, header)
+            from src.core.i18n import t_or
+
             for idx, opt in enumerate(self.main_options):
                 col = idx // 3
                 row = idx % 3
                 btn = pygame_gui.elements.UIButton(
-                    relative_rect=r(40 + col * 172, 40 + row * 38, 164, 34),
-                    text=opt,
+                    relative_rect=r(24 + col * 204, 40 + row * 38, 196, 34),
+                    text=t_or(f"combat.cmd.{opt}", opt),
                     manager=mgr,
                     container=action_panel,
                     object_id=ObjectID(class_id="@rpg_button"),
@@ -1408,35 +1779,57 @@ class CombatView:
 
         elif self.menu_mode == "SKILLS":
             pygame_gui.elements.UILabel(
-                relative_rect=r(48, 8, 250, 26),
+                relative_rect=r(44, 8, 148, 28),
                 text="Select Ability",
                 manager=mgr,
                 container=action_panel,
                 object_id=ObjectID(class_id="@sub_header_label"),
             )
             self._back_btn = pygame_gui.elements.UIButton(
-                relative_rect=r(306, 6, 78, 26),
+                relative_rect=r(328, 6, 80, 30),
                 text="Back",
                 manager=mgr,
                 container=action_panel,
-                object_id=ObjectID(class_id="@rpg_button"),
+                object_id=ObjectID(class_id="@hud_btn"),
             )
             if active_char:
-                for idx, ab_id in enumerate(active_char.learned_abilities[:6]):
-                    ab = ABILITY_REGISTRY.get(ab_id)
+                from src.systems.progression.astral_weaving import resolve_ability_for_character
+
+                abilities = active_char.learned_abilities[:6]
+                for idx, ab_id in enumerate(abilities):
+                    ab, is_fused, _has_f = resolve_ability_for_character(active_char, ab_id)
                     if not ab:
                         continue
                     col = idx // 3
                     row = idx % 3
+                    tag = "*" if is_fused else ""
+                    suffix = f"{tag} ({ab.mp_cost})"
                     btn = pygame_gui.elements.UIButton(
-                        relative_rect=r(40 + col * 172, 40 + row * 38, 164, 34),
-                        text=f"{ab.name} ({ab.mp_cost})",
+                        relative_rect=r(24 + col * 204, 40 + row * 38, 196, 34),
+                        text=f"{ab.name}{suffix}",
                         manager=mgr,
                         container=action_panel,
                         object_id=ObjectID(class_id="@rpg_button"),
                     )
                     set_button_selected(btn, idx == self.skill_index)
+                    if btn.font is not None:
+                        avail_w = max(40, btn.rect.width - 22)
+                        if btn.font.get_rect(f"{ab.name}{suffix}").width > avail_w:
+                            sfx_w = btn.font.get_rect(suffix).width
+                            short_name = truncate_text_to_width(ab.name, max(24, avail_w - sfx_w), btn.font)
+                            btn.set_text(f"{short_name}{suffix}")
                     self._skill_buttons.append((btn, idx))
+                if abilities:
+                    sel_id = abilities[self.skill_index % len(abilities)]
+                    _ab, sel_fused, sel_has = resolve_ability_for_character(active_char, sel_id)
+                    if sel_has:
+                        self._toggle_fused_btn = pygame_gui.elements.UIButton(
+                            relative_rect=r(196, 6, 126, 30),
+                            text="[TAB] Fused" if sel_fused else "[TAB] Norm",
+                            manager=mgr,
+                            container=action_panel,
+                            object_id=ObjectID(class_id="@hud_btn"),
+                        )
 
         elif self.menu_mode == "ITEMS":
             items = [(iid, self.session.party.inventory.get(iid, 0)) for iid in self._get_combat_consumables()]
@@ -1444,18 +1837,18 @@ class CombatView:
             cur_page = (self.item_index // 6) if items else 0
             page_tag = f" ({cur_page + 1}/{total_pages})" if total_pages > 1 else ""
             pygame_gui.elements.UILabel(
-                relative_rect=r(48, 8, 250, 26),
+                relative_rect=r(44, 8, 250, 28),
                 text=f"Select Item{page_tag}",
                 manager=mgr,
                 container=action_panel,
                 object_id=ObjectID(class_id="@sub_header_label"),
             )
             self._back_btn = pygame_gui.elements.UIButton(
-                relative_rect=r(306, 6, 78, 26),
+                relative_rect=r(328, 6, 80, 30),
                 text="Back",
                 manager=mgr,
                 container=action_panel,
-                object_id=ObjectID(class_id="@rpg_button"),
+                object_id=ObjectID(class_id="@hud_btn"),
             )
             if not items:
                 pygame_gui.elements.UILabel(
@@ -1466,26 +1859,74 @@ class CombatView:
                     object_id=ObjectID(class_id="@muted_label"),
                 )
             else:
+                from src.data.items import ITEM_REGISTRY
+
                 start_idx = cur_page * 6
                 page_items = items[start_idx : start_idx + 6]
                 for idx, (it_id, qty) in enumerate(page_items):
                     abs_idx = start_idx + idx
                     col = idx // 3
                     row = idx % 3
+                    it_def = ITEM_REGISTRY.get(it_id)
+                    it_name = it_def.name if it_def else it_id.replace("_", " ").title()
+                    suffix = f" x{qty}"
                     btn = pygame_gui.elements.UIButton(
-                        relative_rect=r(40 + col * 172, 40 + row * 38, 164, 34),
-                        text=f"{it_id.replace('_', ' ').title()} x{qty}",
+                        relative_rect=r(24 + col * 204, 40 + row * 38, 196, 34),
+                        text=f"{it_name}{suffix}",
                         manager=mgr,
                         container=action_panel,
                         object_id=ObjectID(class_id="@rpg_button"),
                     )
                     set_button_selected(btn, abs_idx == self.item_index)
+                    if btn.font is not None:
+                        avail_w = max(40, btn.rect.width - 22)
+                        if btn.font.get_rect(f"{it_name}{suffix}").width > avail_w:
+                            sfx_w = btn.font.get_rect(suffix).width
+                            short_name = truncate_text_to_width(it_name, max(24, avail_w - sfx_w), btn.font)
+                            btn.set_text(f"{short_name}{suffix}")
                     self._item_buttons.append((btn, abs_idx))
+
+        elif self.menu_mode == "SWAP":
+            pygame_gui.elements.UILabel(
+                relative_rect=r(44, 8, 250, 28),
+                text="Tag-Swap",
+                manager=mgr,
+                container=action_panel,
+                object_id=ObjectID(class_id="@sub_header_label"),
+            )
+            self._back_btn = pygame_gui.elements.UIButton(
+                relative_rect=r(328, 6, 80, 30),
+                text="Back",
+                manager=mgr,
+                container=action_panel,
+                object_id=ObjectID(class_id="@hud_btn"),
+            )
+            reserve = self.session.party.reserve_members
+            for idx, r_char in enumerate(reserve[:6]):
+                col = idx // 3
+                row = idx % 3
+                status_tag = "" if r_char.is_alive else " [KO]"
+                btn = pygame_gui.elements.UIButton(
+                    relative_rect=r(24 + col * 204, 40 + row * 38, 196, 34),
+                    text="",
+                    manager=mgr,
+                    container=action_panel,
+                    object_id=ObjectID(class_id="@rpg_button"),
+                )
+                set_button_selected(btn, idx == self.swap_index)
+                set_fitted_text(btn, f"{r_char.name} Lv.{r_char.level}{status_tag}")
+                self._swap_buttons.append((btn, idx))
 
         elif self.menu_mode == "TARGET":
             from src.data.items import ITEM_REGISTRY as _IR
+            from src.systems.progression.astral_weaving import resolve_ability_for_character
 
-            ab = ABILITY_REGISTRY.get(self.selected_ability_id or "basic_attack")
+            if active_char:
+                ab, _is_f, _has_f = resolve_ability_for_character(
+                    active_char, self.selected_ability_id or "basic_attack"
+                )
+            else:
+                ab = ABILITY_REGISTRY.get(self.selected_ability_id or "basic_attack")
             sel_it = _IR.get(self.selected_item_id or "") if self.selected_action_type == ActionType.ITEM else None
             if sel_it is not None and sel_it.target_all_allies:
                 hint = "Target: All Allies  [ENTER Confirm]"
@@ -1498,28 +1939,29 @@ class CombatView:
             else:
                 hint = "Use Arrow Keys to select target"
             pygame_gui.elements.UILabel(
-                relative_rect=r(48, 8, 250, 26),
+                relative_rect=r(44, 8, 250, 28),
                 text="Choose Target",
                 manager=mgr,
                 container=action_panel,
                 object_id=ObjectID(class_id="@sub_header_label"),
             )
             self._back_btn = pygame_gui.elements.UIButton(
-                relative_rect=r(306, 6, 78, 26),
+                relative_rect=r(328, 6, 80, 30),
                 text="Back",
                 manager=mgr,
                 container=action_panel,
-                object_id=ObjectID(class_id="@rpg_button"),
+                object_id=ObjectID(class_id="@hud_btn"),
             )
-            pygame_gui.elements.UILabel(
-                relative_rect=r(40, 50, 340, 30),
-                text=hint,
+            hint_lbl = pygame_gui.elements.UILabel(
+                relative_rect=r(24, 52, 408, 28),
+                text="",
                 manager=mgr,
                 container=action_panel,
                 object_id=ObjectID(class_id="@muted_label"),
             )
+            set_fitted_text(hint_lbl, hint)
             self._target_confirm_btn = pygame_gui.elements.UIButton(
-                relative_rect=r(120, 92, 180, 36),
+                relative_rect=r(138, 92, 180, 36),
                 text="Confirm Target",
                 manager=mgr,
                 container=action_panel,
@@ -1528,7 +1970,7 @@ class CombatView:
 
         # 3. Bottom-Right Party Status Table (compact 2x2 grid)
         status_panel = pygame_gui.elements.UIPanel(
-            relative_rect=r(464, 486, 786, 166),
+            relative_rect=r(498, 486, 752, 166),
             manager=mgr,
             object_id=ObjectID(class_id="@rpg_panel_gold"),
         )
@@ -1541,34 +1983,40 @@ class CombatView:
         for idx, char in enumerate(self.session.party.active_members):
             row = idx // 2
             col = idx % 2
-            cell_x = 32 + col * 366
+            cell_x = 18 + col * 360
             cell_y = 14 + row * 70
             is_active = active_char is not None and active_char.id == char.id
             is_card_highlighted = self._is_party_member_targeted(char) if any_ally_targeted else is_active
 
             card = pygame_gui.elements.UIPanel(
-                relative_rect=r(cell_x, cell_y, 354, 64),
+                relative_rect=r(cell_x, cell_y, 352, 64),
                 manager=mgr,
                 container=status_panel,
                 object_id=ObjectID(class_id="@rpg_card_selected" if is_card_highlighted else "@rpg_card"),
             )
             self._party_card_targets.append((card.get_abs_rect(), char.id))
 
-            name_suffix = "" if char.is_alive else " [Fallen]"
-            pygame_gui.elements.UILabel(
-                relative_rect=r(12, 6, 184, 26),
-                text=f"{char.name} (Lv.{char.level}){name_suffix}",
+            name_suffix = "" if char.is_alive else " [KO]"
+            res_tag = f" R:{char.astral_resonance}!" if char.astral_resonance >= 60 else (
+                f" R:{char.astral_resonance}" if char.astral_resonance > 0 else ""
+            )
+            icon_count = min(len(char.statuses), 5)
+            hdr_w = 326 if icon_count == 0 else max(184, 320 - icon_count * 24 - 14)
+            card_lbl = pygame_gui.elements.UILabel(
+                relative_rect=r(12, 6, hdr_w, 26),
+                text="",
                 manager=mgr,
                 container=card,
                 object_id=ObjectID(class_id="@sub_header_label" if char.is_alive else "@muted_label"),
             )
+            set_fitted_text(card_lbl, f"{char.name} Lv.{char.level}{res_tag}{name_suffix}")
             if char.statuses:
                 icon_rect_sz = r(0, 0, 20, 20).width
-                for st_idx, st in enumerate(char.statuses[:6]):
+                for st_idx, st in enumerate(char.statuses[:5]):
                     icon_surf = get_status_icon(st.status, size=icon_rect_sz)
                     if icon_surf is not None:
                         pygame_gui.elements.UIImage(
-                            relative_rect=r(322 - st_idx * 24, 9, 20, 20),
+                            relative_rect=r(320 - st_idx * 24, 9, 20, 20),
                             image_surface=icon_surf,
                             manager=mgr,
                             container=card,
@@ -1584,7 +2032,7 @@ class CombatView:
                 object_id=ObjectID(object_id="#hp_bar"),
             )
             StatBar(
-                relative_rect=r(182, 35, 160, 22),
+                relative_rect=r(180, 35, 160, 22),
                 manager=mgr,
                 prefix="MP",
                 current_value=char.current_mp,
@@ -1599,13 +2047,14 @@ class CombatView:
             manager=mgr,
             object_id=ObjectID(class_id="@rpg_panel"),
         )
-        pygame_gui.elements.UILabel(
+        foot_lbl = pygame_gui.elements.UILabel(
             relative_rect=r(18, 6, 1184, 30),
-            text=self._format_bottom_tooltip(),
+            text="",
             manager=mgr,
             container=bottom_bar,
             object_id=ObjectID(class_id="@footer_label"),
         )
+        set_fitted_text(foot_lbl, self._format_bottom_tooltip())
         self._ui_widgets.append(bottom_bar)
 
         # 5. Victory / Defeat Modal Overlays
@@ -1628,12 +2077,21 @@ class CombatView:
             )
             rewards = self.combat.victory_rewards
             if rewards:
-                pygame_gui.elements.UILabel(
+                exp_lbl = pygame_gui.elements.UILabel(
                     relative_rect=r(40, 84, 520, 32),
-                    text=f"Experience: +{rewards.get('total_exp', 0)} EXP ({rewards.get('exp_per_member', 0)} each)",
+                    text="",
                     manager=mgr,
                     container=modal,
                     object_id=ObjectID(class_id="@centered_label"),
+                )
+                set_fitted_text(
+                    exp_lbl,
+                    f"Experience: +{rewards.get('total_exp', 0)} EXP ({rewards.get('exp_per_member', 0)} each)"
+                    + (
+                        f" | Reserve: +{rewards['reserve_exp']} EXP"
+                        if rewards.get("reserve_exp", 0) > 0
+                        else ""
+                    ),
                 )
                 pygame_gui.elements.UILabel(
                     relative_rect=r(40, 124, 520, 32),
@@ -1644,12 +2102,12 @@ class CombatView:
                 )
                 drops = rewards.get("dropped_items", [])
                 drop_str = ", ".join(d.replace("_", " ").title() for d in drops) if drops else "None"
-                pygame_gui.elements.UILabel(
-                    relative_rect=r(40, 164, 520, 32),
-                    text=f"Loot: {drop_str}",
+                pygame_gui.elements.UITextBox(
+                    html_text=f"<p align='center'><font color='#A6B0C8'>Loot: {html.escape(drop_str)}</font></p>",
+                    relative_rect=r(40, 158, 520, 86),
                     manager=mgr,
                     container=modal,
-                    object_id=ObjectID(class_id="@centered_muted_label"),
+                    object_id=ObjectID(class_id="@rpg_textbox_clean"),
                 )
             pygame_gui.elements.UILabel(
                 relative_rect=r(56, 252, 488, 36),
@@ -1662,33 +2120,43 @@ class CombatView:
 
         elif ui_phase == CombatPhase.DEFEAT:
             modal = pygame_gui.elements.UIPanel(
-                relative_rect=r(340, 210, 600, 240),
+                relative_rect=r(340, 170, 600, 320),
                 starting_height=100,
                 manager=mgr,
                 object_id=ObjectID(class_id="@rpg_panel_gold"),
             )
             attach_ornate_corners(modal, self.ui_manager, starting_height=5)
             pygame_gui.elements.UILabel(
-                relative_rect=r(56, 24, 488, 48),
-                text="DEFEAT",
+                relative_rect=r(56, 20, 488, 44),
+                text=t("combat.defeat.title"),
                 manager=mgr,
                 container=modal,
                 object_id=ObjectID(class_id="@victory_header"),
             )
             pygame_gui.elements.UILabel(
-                relative_rect=r(40, 92, 520, 36),
-                text="The party has succumbed to the corruption...",
+                relative_rect=r(40, 72, 520, 32),
+                text=t("combat.defeat.subtitle"),
                 manager=mgr,
                 container=modal,
                 object_id=ObjectID(class_id="@centered_muted_label"),
             )
-            pygame_gui.elements.UILabel(
-                relative_rect=r(56, 174, 488, 36),
-                text="Press [ENTER] to return to Title",
-                manager=mgr,
-                container=modal,
-                object_id=ObjectID(class_id="@centered_sub_header_label"),
+            self._defeat_buttons = []
+            defeat_labels = (
+                t("combat.defeat.retry"),
+                t("combat.defeat.reequip_retry"),
+                t("combat.defeat.load_save"),
             )
+            for idx, lbl in enumerate(defeat_labels):
+                btn = pygame_gui.elements.UIButton(
+                    relative_rect=r(120, 122 + idx * 54, 360, 44),
+                    text=lbl,
+                    manager=mgr,
+                    container=modal,
+                    object_id=ObjectID(
+                        class_id="@title_button_selected" if idx == self.defeat_index else "@title_button"
+                    ),
+                )
+                self._defeat_buttons.append(btn)
             self._ui_widgets.append(modal)
 
     def _render_turn_order_strip(self, width: int, height: int) -> pygame.Surface:
@@ -1725,20 +2193,32 @@ class CombatView:
         return surf
 
     def _format_bottom_tooltip(self) -> str:
+        gp = self.gamepad
+        p_ok = gp.get_prompt("confirm") if gp is not None else "[ENTER / Space]"
+        p_esc = gp.get_prompt("cancel") if gp is not None else "[ESC]"
+        p_spd = gp.get_prompt("speed") if gp is not None else "[R]"
+        p_auto = gp.get_prompt("auto") if gp is not None else "[F]"
         if not self.combat:
-            return "[WASD / Arrows] Move / Select    [ENTER / Space] Confirm    [ESC] Back / Cancel"
+            return (
+                f"[WASD / Arrows] Move / Select    {p_ok} Confirm    {p_esc} Back / Cancel"
+                f"    {p_spd} {int(self.combat_speed_multiplier)}x    {p_auto} Auto"
+            )
 
         active_char = self.combat.active_input_character
         if self.menu_mode == "SKILLS" and active_char:
             abilities = active_char.learned_abilities[:6]
             if abilities:
+                from src.systems.progression.astral_weaving import resolve_ability_for_character
+
                 ab_id = abilities[self.skill_index % len(abilities)]
-                ab = ABILITY_REGISTRY.get(ab_id)
+                ab, is_fused, has_fusion = resolve_ability_for_character(active_char, ab_id)
                 if ab:
                     mp_warn = " [LOW MP]" if active_char.current_mp < ab.mp_cost else ""
+                    fuse_tag = " [FUSED]" if is_fused else (" [NORM]" if has_fusion else "")
+                    toggle_hint = " | [TAB] Toggle" if has_fusion else ""
                     return (
-                        f"[{ab.element.name.title()}] MP: {ab.mp_cost}{mp_warn} | "
-                        f"Pwr: {ab.power} | {ab.scope.name.replace('_', ' ').title()} — {ab.description}"
+                        f"{ab.name}{fuse_tag} [{ab.element.name.title()}] MP: {ab.mp_cost}{mp_warn} | "
+                        f"Pwr: {ab.power} | {ab.scope.name.replace('_', ' ').title()}{toggle_hint}"
                     )
         elif self.menu_mode == "ITEMS":
             items = self._get_combat_consumables()
@@ -1752,4 +2232,12 @@ class CombatView:
                     return f"{it_def.name} (x{qty}) — {it_def.description}"
                 return f"{it_id.replace('_', ' ').title()} (x{qty})"
 
-        return "[WASD / Arrows] Move / Select    [ENTER / Space] Confirm    [ESC] Back / Cancel"
+        gp = self.gamepad
+        p_ok = gp.get_prompt("confirm") if gp is not None else "[ENTER / Space]"
+        p_esc = gp.get_prompt("cancel") if gp is not None else "[ESC]"
+        p_spd = gp.get_prompt("speed") if gp is not None else "[R]"
+        p_auto = gp.get_prompt("auto") if gp is not None else "[F]"
+        return (
+            f"[WASD / Arrows] Move / Select    {p_ok} Confirm    {p_esc} Back / Cancel"
+            f"    {p_spd} {int(self.combat_speed_multiplier)}x    {p_auto} Auto"
+        )

@@ -135,6 +135,17 @@
       "target_y": 360,
       "required_flag": "mq12_complete",
       "locked_dialogue_id": "priory_east_locked"
+    },
+    {
+      "id": "broken_light_priory_siege_chest_1",
+      "trigger_type": "chest",
+      "x": 576,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "healing_poultice",
+      "chest_qty": 3,
+      "chest_gold": 250
     }
   ]
 }

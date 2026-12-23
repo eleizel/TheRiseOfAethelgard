@@ -122,6 +122,17 @@
       "width": 95,
       "height": 95,
       "dialogue_id": "sq7_maw_encounter"
+    },
+    {
+      "id": "capital_aqueducts_cistern_chest_1",
+      "trigger_type": "chest",
+      "x": 576,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "sanguine_crystal_dust",
+      "chest_qty": 2,
+      "chest_gold": 340
     }
   ]
 }

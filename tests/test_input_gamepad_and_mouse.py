@@ -269,7 +269,7 @@ def test_party_and_menu_view_mouse_and_wheel():
         mv.on_exit()
 
 
-def test_real_pygame_app_mouse_hover_and_left_click():
+def test_real_pygame_app_mouse_hover_and_left_click(monkeypatch):
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     from src.frontends.pygame_ce.app import PygameApp
 
@@ -279,7 +279,7 @@ def test_real_pygame_app_mouse_hover_and_left_click():
     pos = cont_btn.get_abs_rect().center
 
     # Real mouse hover -> selects button 1
-    pygame.mouse.set_pos(pos)
+    monkeypatch.setattr(pygame.mouse, "get_pos", lambda: pos)
     pygame.event.post(pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0), buttons=(0, 0, 0)))
     app.handle_events()
     app.update(0.016)

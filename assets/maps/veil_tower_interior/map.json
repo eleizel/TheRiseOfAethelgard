@@ -74,6 +74,17 @@
       "target_map_id": "veil_tower_chamber",
       "target_x": 640,
       "target_y": 630
+    },
+    {
+      "id": "veil_tower_interior_chest_1",
+      "trigger_type": "chest",
+      "x": 224,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "sanguine_crystal_dust",
+      "chest_qty": 2,
+      "chest_gold": 350
     }
   ]
 }

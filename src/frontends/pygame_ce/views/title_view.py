@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pygame
 from pygame_gui.core import ObjectID
@@ -36,14 +36,16 @@ class TitleView:
         view_width: int = 640,
         view_height: int = 360,
         ui_manager: GameUIManager | None = None,
+        gamepad: Any = None,
     ) -> None:
         self.session = session
         self.music_engine = music_engine
         self.view_width = view_width
         self.view_height = view_height
         self.ui_manager = ui_manager or GameUIManager()
+        self.gamepad = gamepad
 
-        self.options = ["New Game", "Continue", "Toggle Mute", "Quit"]
+        self.options = ["New Game", "Continue", "Settings", "Toggle Mute", "Quit"]
         self.selected_index = 0
         self.time_sec = 0.0
         self.load_slot_open = False
@@ -142,8 +144,10 @@ class TitleView:
             object_id=ObjectID(class_id="@title_subtitle"),
         )
 
+        panel_h = max(280, len(self.options) * 46 + 44)
+        panel_y = min(350, 660 - panel_h)
         self._menu_panel = UIPanel(
-            relative_rect=r(420, 350, 465, 280),
+            relative_rect=r(420, panel_y, 465, panel_h),
             starting_height=1,
             manager=mgr,
             object_id=ObjectID(class_id="@rpg_panel_gold"),
@@ -153,13 +157,23 @@ class TitleView:
         self._buttons = []
         btn_w, btn_h = 280, 44
         btn_x = 88
-        start_y = 32
-        step_y = 56
+        start_y = 22
+        step_y = 46
+        from src.core.i18n import t_or
+
+        _opt_keys = {
+            "New Game": "title.new_game",
+            "Continue": "title.continue",
+            "New Game+": "title.new_game_plus",
+            "Settings": "title.settings",
+            "Toggle Mute": "title.toggle_mute",
+            "Quit": "title.quit",
+        }
         for idx, opt in enumerate(self.options):
             is_sel = idx == self.selected_index
             btn = UIButton(
                 relative_rect=r(btn_x, start_y + idx * step_y, btn_w, btn_h),
-                text=opt,
+                text=t_or(_opt_keys.get(opt, opt), opt),
                 manager=mgr,
                 container=self._menu_panel,
                 object_id=ObjectID(
@@ -181,9 +195,12 @@ class TitleView:
         else:
             self._cursor_img = None
 
+        from src.core.config import is_demo_build
+
+        version_text = "v2.0.0 [DEMO]" if is_demo_build() else "v2.0.0"
         self._version_label = UILabel(
             relative_rect=r(24, 674, 300, 32),
-            text="v0.1.0 Pre-Alpha",
+            text=version_text,
             manager=mgr,
             object_id=ObjectID(class_id="@muted_label"),
         )
@@ -197,8 +214,8 @@ class TitleView:
 
     def _refresh_button_selection(self) -> None:
         r = self.ui_manager.rect
-        start_y = 32
-        step_y = 56
+        start_y = 22
+        step_y = 46
         for idx, btn in enumerate(self._buttons):
             is_sel = idx == self.selected_index
             set_button_selected(
@@ -212,6 +229,13 @@ class TitleView:
             self._cursor_img.set_relative_position(cur_rect.topleft)
 
     def on_enter(self) -> None:
+        from src.core.new_game_plus import find_completed_save_slot
+
+        if find_completed_save_slot(self.session.save_manager) is not None:
+            self.options = ["New Game", "Continue", "New Game+", "Settings", "Toggle Mute", "Quit"]
+        else:
+            self.options = ["New Game", "Continue", "Settings", "Toggle Mute", "Quit"]
+        self.selected_index = min(self.selected_index, len(self.options) - 1)
         if self.music_engine:
             self.music_engine.set_context(MusicContext.WELCOME)
         self._build_ui()
@@ -402,6 +426,17 @@ class TitleView:
             self.session.transition_to(GameMode.DIALOGUE)
         elif choice == "Continue":
             self._open_load_modal()
+        elif choice == "New Game+":
+            from src.core.new_game_plus import find_completed_save_slot, initialize_new_game_plus
+
+            slot = find_completed_save_slot(self.session.save_manager)
+            if slot is not None:
+                memento = self.session.save_manager.load_game(slot)
+                if memento is not None:
+                    initialize_new_game_plus(self.session, memento)
+        elif choice == "Settings":
+            self.session.settings_return_mode = GameMode.TITLE
+            self.session.transition_to(GameMode.SETTINGS)
         elif choice == "Toggle Mute":
             if self.music_engine:
                 self.music_engine.toggle_mute()

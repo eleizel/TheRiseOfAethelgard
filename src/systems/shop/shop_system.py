@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Final
 
+from src.core.contracts import SellJunkResult, ShopTransactionResult
 from src.data.items import ITEM_REGISTRY, ItemDefinition, ItemType
 from src.entities.party import Party
 
@@ -205,42 +206,48 @@ def calculate_junk_summary(party: Party) -> tuple[int, int]:
     return units, gold
 
 
-def buy_item(party: Party, item_id: str, qty: int = 1) -> tuple[bool, str]:
+def buy_item(party: Party, item_id: str, qty: int = 1) -> ShopTransactionResult:
     """Purchase qty of item_id for party, deducting gold and adding to inventory."""
     if qty <= 0:
-        return False, "Quantity must be at least 1."
+        return ShopTransactionResult(False, "Quantity must be at least 1.", item_id, qty, 0)
     it_def = ITEM_REGISTRY.get(item_id)
     if it_def is None:
-        return False, "Item not found."
+        return ShopTransactionResult(False, "Item not found.", item_id, qty, 0)
     total_cost = it_def.value * qty
     if party.gold < total_cost:
-        return False, f"Not enough gold (need {total_cost} G, have {party.gold} G)."
+        return ShopTransactionResult(
+            False, f"Not enough gold (need {total_cost} G, have {party.gold} G).", item_id, qty, 0
+        )
     party.gold -= total_cost
     party.add_item(item_id, qty)
-    return True, f"Bought {qty}x {it_def.name} for {total_cost} G."
+    return ShopTransactionResult(
+        True, f"Bought {qty}x {it_def.name} for {total_cost} G.", item_id, qty, -total_cost
+    )
 
 
-def sell_item(party: Party, item_id: str, qty: int = 1) -> tuple[bool, str]:
+def sell_item(party: Party, item_id: str, qty: int = 1) -> ShopTransactionResult:
     """Sell qty of item_id from party inventory, granting sell value in gold."""
     if qty <= 0:
-        return False, "Quantity must be at least 1."
+        return ShopTransactionResult(False, "Quantity must be at least 1.", item_id, qty, 0)
     it_def = ITEM_REGISTRY.get(item_id)
     if it_def is None:
-        return False, "Item not found."
+        return ShopTransactionResult(False, "Item not found.", item_id, qty, 0)
     if not it_def.sellable:
-        return False, f"{it_def.name} is a key item and cannot be sold."
+        return ShopTransactionResult(False, f"{it_def.name} is a key item and cannot be sold.", item_id, qty, 0)
     owned = party.inventory.get(item_id, 0)
     if owned < qty:
-        return False, f"Not enough {it_def.name} to sell."
+        return ShopTransactionResult(False, f"Not enough {it_def.name} to sell.", item_id, qty, 0)
     unit_price = get_sell_price(it_def)
     total_gold = unit_price * qty
     party.remove_item(item_id, qty)
     party.gold += total_gold
-    return True, f"Sold {qty}x {it_def.name} for {total_gold} G."
+    return ShopTransactionResult(
+        True, f"Sold {qty}x {it_def.name} for {total_gold} G.", item_id, qty, total_gold
+    )
 
 
-def sell_all_junk(party: Party) -> tuple[int, int]:
-    """Sell all sellable MATERIAL items in party.inventory. Returns (units_sold, gold_earned)."""
+def sell_all_junk(party: Party) -> SellJunkResult:
+    """Sell all sellable MATERIAL items in party.inventory."""
     junk_items = [
         (item_id, qty, unit_price)
         for item_id, qty, it_def, unit_price in get_sellable_inventory(party)
@@ -253,4 +260,4 @@ def sell_all_junk(party: Party) -> tuple[int, int]:
             total_units += qty
             total_gold += qty * unit_price
     party.gold += total_gold
-    return total_units, total_gold
+    return SellJunkResult(total_units, total_gold)

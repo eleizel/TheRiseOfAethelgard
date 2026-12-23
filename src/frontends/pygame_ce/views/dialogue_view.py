@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pygame
 import pygame_gui
@@ -23,6 +23,7 @@ from src.frontends.pygame_ce.ui_manager import (
     GameUIManager,
     attach_ornate_corners,
     set_button_selected,
+    set_fitted_text,
 )
 from src.systems.dialogue.dialogue_controller import (
     DEFEATED_ENCOUNTER_DIALOGUES,
@@ -49,12 +50,14 @@ class DialogueView:
         view_width: int = 640,
         view_height: int = 360,
         ui_manager: GameUIManager | None = None,
+        gamepad: Any = None,
     ) -> None:
         self.session = session
         self.music_engine = music_engine
         self.view_width = view_width
         self.view_height = view_height
         self.ui_manager = ui_manager or GameUIManager()
+        self.gamepad = gamepad
         self.controller = DialogueController(session)
 
         self.sprite_manager = EnemySpriteManager()
@@ -91,7 +94,18 @@ class DialogueView:
         return self.controller.resolve_tree_id(tree_id)
 
     def start_dialogue(self, tree_id: str) -> None:
-        """Begin a dialogue sequence from tree_id."""
+        """Begin a dialogue sequence from tree_id (or pending_banter_tree)."""
+        pending_tree = getattr(self.session, "pending_banter_tree", None)
+        if pending_tree is not None:
+            self.session.pending_banter_tree = None
+            self.current_tree = pending_tree
+            self.current_node = self.current_tree.get_node(self.current_tree.start_node_id)
+            self.choice_index = 0
+            self.displayed_chars = 0
+            self.time_sec = 0.0
+            self._choices_shown = False
+            self._rebuild_node_ui()
+            return
         outcome = self.controller.prepare_dialogue(tree_id)
         self.current_tree = outcome.tree
         self.current_node = self.current_tree.get_node(self.current_tree.start_node_id)
@@ -143,7 +157,8 @@ class DialogueView:
         attach_ornate_corners(self._box_panel, self.ui_manager)
 
         # Portrait on left
-        p_surf = self._build_portrait_surface(self.current_node.speaker_id, size=144)
+        mood = getattr(self.current_node, "portrait_mood", "neutral") or "neutral"
+        p_surf = self._build_portrait_surface(self.current_node.speaker_id, size=144, mood=mood)
         self._portrait_img = UIImage(
             relative_rect=r(24, 28, 144, 144),
             image_surface=p_surf,
@@ -161,8 +176,12 @@ class DialogueView:
         )
 
         # Rich text box with native typewriter effect
+        from src.core.i18n import t_dialogue_text
+
+        tree_id = self.current_tree.id if self.current_tree else ""
+        loc_text = t_dialogue_text(tree_id, self.current_node.id, self.current_node.text)
         self._text_box = UITextBox(
-            html_text=self.current_node.text,
+            html_text=loc_text,
             relative_rect=r(186, 56, 980, 108),
             manager=mgr,
             container=self._box_panel,
@@ -172,10 +191,12 @@ class DialogueView:
             pygame_gui.TEXT_EFFECT_TYPING_APPEAR,
             params={"time_per_letter": 1.0 / self.typewriter_speed},
         )
+        self._apply_text_speed_and_seen()
 
-        hint = "[SPACE / ENTER] Continue" if not self.current_node.choices else "[ARROWS] Choose   [ENTER] Confirm"
+        p_ok = self.gamepad.get_prompt("confirm") if self.gamepad is not None else "[SPACE / ENTER]"
+        hint = f"{p_ok} Continue" if not self.current_node.choices else f"[ARROWS] Choose   {p_ok} Confirm"
         self._hint_label = UILabel(
-            relative_rect=r(750, 162, 390, 28),
+            relative_rect=r(700, 162, 466, 28),
             text=hint,
             manager=mgr,
             container=self._box_panel,
@@ -193,12 +214,16 @@ class DialogueView:
 
         mgr = self.ui_manager.manager
         r = self.ui_manager.rect
+        from src.frontends.pygame_ce.font_utils import get_font
+
         choices = self.current_node.choices
         row_h = 46
         panel_h = len(choices) * row_h + 24
-        panel_w = 560
-        panel_x = 230
-        panel_y = 482 - panel_h
+        measure_font = get_font(18, bold=True)
+        max_choice_w = max((measure_font.size(f"> {c.text}")[0] for c in choices), default=300)
+        panel_w = min(1040, max(560, max_choice_w + 128))
+        panel_x = (1280 - panel_w) // 2
+        panel_y = max(16, 482 - panel_h)
 
         self._choices_panel = UIPanel(
             relative_rect=r(panel_x, panel_y, panel_w, panel_h),
@@ -212,13 +237,14 @@ class DialogueView:
             is_sel = idx == self.choice_index
             btn = UIButton(
                 relative_rect=r(38, 12 + idx * row_h, panel_w - 76, 40),
-                text=f"> {choice.text}" if is_sel else f"  {choice.text}",
+                text="",
                 manager=mgr,
                 container=self._choices_panel,
                 object_id=ObjectID(
                     class_id="@rpg_button_selected" if is_sel else "@rpg_button"
                 ),
             )
+            set_fitted_text(btn, f"> {choice.text}" if is_sel else f"  {choice.text}")
             self._choice_buttons.append(btn)
         self._choices_shown = True
 
@@ -354,6 +380,11 @@ class DialogueView:
         self.current_node = None
         self.on_exit()
         self.controller.notify_dialogue_finished(finished_tree_id)
+        if getattr(self.session, "pending_banter_tree", None) is not None:
+            next_id = getattr(self.session, "pending_dialogue_id", None) or "dynamic_epilogue"
+            self.session.pending_dialogue_id = None
+            self.start_dialogue(next_id)
+            return
         if self.session.current_mode == GameMode.DIALOGUE:
             self.session.transition_to(GameMode.EXPLORATION)
 
@@ -381,9 +412,38 @@ class DialogueView:
                 fade.fill((10, 8, 18, alpha))
                 surface.blit(fade, (0, 0))
 
-    def _build_portrait_surface(self, speaker_id: str, size: int = 144) -> pygame.Surface:
+    def _apply_text_speed_and_seen(self) -> None:
+        if not self.current_node:
+            return
+        settings = getattr(getattr(self.session, "settings_manager", None), "settings", None)
+        speed_mode = getattr(settings, "text_speed", "normal")
+        self.typewriter_speed = 95.0 if speed_mode == "fast" else 45.0
+        skip_seen = bool(getattr(settings, "skip_seen_dialogue", False))
+
+        tree_id = self.current_tree.id if self.current_tree else "unknown"
+        seen_key = f"{tree_id}:{self.current_node.id}"
+        seen_list = self.session.codex_data.setdefault("seen_dialogues", [])
+        already_seen = seen_key in seen_list
+        if not already_seen:
+            seen_list.append(seen_key)
+
+        if speed_mode == "instant" or (skip_seen and already_seen):
+            self.displayed_chars = len(self.current_node.text)
+            if self._text_box is not None:
+                self._text_box.set_active_effect(None)
+            if self.current_node.choices and not self._choices_shown:
+                self._build_choices_ui()
+        elif self._text_box is not None:
+            self._text_box.set_active_effect(
+                pygame_gui.TEXT_EFFECT_TYPING_APPEAR,
+                params={"time_per_letter": 1.0 / self.typewriter_speed},
+            )
+
+    def _build_portrait_surface(
+        self, speaker_id: str, size: int = 144, mood: str = "neutral"
+    ) -> pygame.Surface:
         surf = pygame.Surface((size, size), pygame.SRCALPHA)
-        prt = self.sprite_manager.get_portrait(speaker_id, size=size)
+        prt = self.sprite_manager.get_portrait(speaker_id, size=size, mood=mood)
         if prt is not None:
             surf.blit(prt, (0, 0))
             return surf

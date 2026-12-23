@@ -183,6 +183,17 @@
       "target_y": 630,
       "required_flag": "sanctum_braziers_unlocked",
       "locked_dialogue_id": "sanctum_threshold_locked"
+    },
+    {
+      "id": "palace_sunwarden_sanctum_chest_1",
+      "trigger_type": "chest",
+      "x": 576,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "healing_poultice",
+      "chest_qty": 3,
+      "chest_gold": 480
     }
   ]
 }

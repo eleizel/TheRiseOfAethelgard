@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 SAVE_STORAGE_KEY = "the_rise_of_aethelgard_save"
-CURRENT_SAVE_VERSION = 1
+CURRENT_SAVE_VERSION = 2
 
 
 class SaveValidationError(ValueError):
@@ -33,6 +33,13 @@ class SaveMemento:
     player_pixel_y: float | None = None
     party: dict[str, Any] = field(default_factory=dict)
     run_seed: int | None = None
+    difficulty: str = "classic"
+    ng_plus_cycle: int = 0
+    opened_chests: list[str] = field(default_factory=list)
+    codex: dict[str, Any] = field(default_factory=dict)
+    astral_bonds: list[list[str]] = field(default_factory=list)
+    equipment_upgrades: dict[str, int] = field(default_factory=dict)
+    achievements: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -48,6 +55,13 @@ class SaveMemento:
             "player_pixel_y": self.player_pixel_y,
             "party": dict(self.party),
             "run_seed": self.run_seed,
+            "difficulty": self.difficulty,
+            "ng_plus_cycle": int(self.ng_plus_cycle),
+            "opened_chests": list(self.opened_chests),
+            "codex": dict(self.codex),
+            "astral_bonds": [list(pair) for pair in self.astral_bonds],
+            "equipment_upgrades": dict(self.equipment_upgrades),
+            "achievements": list(self.achievements),
         }
 
     @classmethod
@@ -68,6 +82,13 @@ class SaveMemento:
             player_pixel_y=float(raw_py) if raw_py is not None else None,
             party=dict(validated.get("party", {})),
             run_seed=validated.get("run_seed"),
+            difficulty=str(validated.get("difficulty", "classic")),
+            ng_plus_cycle=int(validated.get("ng_plus_cycle", 0)),
+            opened_chests=list(validated.get("opened_chests", [])),
+            codex=dict(validated.get("codex", {})),
+            astral_bonds=[list(p) for p in validated.get("astral_bonds", [])],
+            equipment_upgrades={str(k): int(v) for k, v in validated.get("equipment_upgrades", {}).items()},
+            achievements=list(validated.get("achievements", [])),
         )
 
 
@@ -97,6 +118,18 @@ def validate_and_migrate_save_payload(data: dict[str, Any]) -> dict[str, Any]:
 
     if not isinstance(party.get("active_members"), list):
         raise SaveValidationError("Party requires an active_members list")
+
+    # Migrate v1 -> v2 with safe defaults
+    if version == 1:
+        version = CURRENT_SAVE_VERSION
+
+    migrated.setdefault("difficulty", "classic")
+    migrated.setdefault("ng_plus_cycle", 0)
+    migrated.setdefault("opened_chests", [])
+    migrated.setdefault("codex", {})
+    migrated.setdefault("astral_bonds", [])
+    migrated.setdefault("equipment_upgrades", {})
+    migrated.setdefault("achievements", [])
 
     migrated["save_version"] = version
     migrated["slot_id"] = int(migrated.get("slot_id", 1))

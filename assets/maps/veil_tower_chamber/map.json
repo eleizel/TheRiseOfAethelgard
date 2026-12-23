@@ -100,6 +100,17 @@
       "width": 100,
       "height": 135,
       "dialogue_id": "shatter_veil_prism_dialogue"
+    },
+    {
+      "id": "veil_tower_chamber_chest_1",
+      "trigger_type": "chest",
+      "x": 448,
+      "y": 128,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "rune_astral_edge",
+      "chest_qty": 1,
+      "chest_gold": 420
     }
   ]
 }

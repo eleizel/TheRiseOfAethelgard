@@ -172,6 +172,7 @@ ARMORY_ITEMS: Final[dict[str, ItemDefinition]] = {
         stat_bonus=Stats(attack=11, magic_attack=17, magic_defense=4, max_mp=18),
         tier=2,
         shop_category="armory",
+        on_hit_status=(("BURN", 0.25),),
     ),
     "armory_t2_heavy_armor": ItemDefinition(
         id="armory_t2_heavy_armor",
@@ -182,6 +183,7 @@ ARMORY_ITEMS: Final[dict[str, ItemDefinition]] = {
         stat_bonus=Stats(defense=14, magic_defense=4, max_hp=40),
         tier=2,
         shop_category="armory",
+        passive_statuses=("DEFENSE_UP",),
     ),
     "armory_t2_light_armor": ItemDefinition(
         id="armory_t2_light_armor",
@@ -212,6 +214,7 @@ ARMORY_ITEMS: Final[dict[str, ItemDefinition]] = {
         stat_bonus=Stats(max_hp=40, defense=5),
         tier=2,
         shop_category="armory",
+        status_immunities=("POISON", "BLEED"),
     ),
     "armory_t2_swift_charm": ItemDefinition(
         id="armory_t2_swift_charm",
@@ -243,6 +246,7 @@ ARMORY_ITEMS: Final[dict[str, ItemDefinition]] = {
         stat_bonus=Stats(attack=22, defense=5, max_hp=30),
         tier=3,
         shop_category="armory",
+        on_hit_status=(("VULNERABLE", 0.25),),
     ),
     "armory_t3_heavy_axe": ItemDefinition(
         id="armory_t3_heavy_axe",
@@ -263,6 +267,7 @@ ARMORY_ITEMS: Final[dict[str, ItemDefinition]] = {
         stat_bonus=Stats(attack=22, speed=7, crit_chance=0.09),
         tier=3,
         shop_category="armory",
+        on_hit_status=(("BLEED", 0.35),),
     ),
     "armory_t3_arcane_rod": ItemDefinition(
         id="armory_t3_arcane_rod",

@@ -7,7 +7,7 @@ import math
 import random
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pygame
 
@@ -41,9 +41,11 @@ class ActIntroOverlay:
         self,
         music_engine: DynamicMusicEngine | None = None,
         restore_context_resolver: Callable[[], MusicContext] | None = None,
+        user_settings_manager: Any = None,
     ) -> None:
         self.music_engine = music_engine
         self._restore_context_resolver = restore_context_resolver
+        self.user_settings_manager = user_settings_manager
         self.active: bool = False
         self.intro: ActIntro | None = None
         self._full_text: str = ""
@@ -240,7 +242,11 @@ class ActIntroOverlay:
 
     def _start_voiceover(self, intro: ActIntro) -> float | None:
         self._stop_voiceover(fade_ms=120)
-        if self.music_engine is not None:
+        if self.user_settings_manager is not None:
+            vo_vol = float(self.user_settings_manager.effective_voice_volume())
+            if vo_vol <= 0.0:
+                return None
+        elif self.music_engine is not None:
             settings = self.music_engine.settings_manager.settings
             if settings.sfx_muted or settings.sfx_volume <= 0.0:
                 return None

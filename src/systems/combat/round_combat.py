@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Any
 
+from src.core.contracts import CombatantProtocol, VictoryRewards
 from src.core.events import AudioCue, EventBus, StatusAppliedEvent
 from src.core.math_utils import calculate_damage
 from src.data.abilities import ABILITY_REGISTRY, AbilityElement, TargetScope
@@ -18,9 +19,24 @@ from src.entities.actor import (
     resolve_status_type,
 )
 from src.entities.character import Character
-from src.entities.enemy import Enemy, EnemyTier
+from src.entities.enemy import Enemy, EnemyTier, EnemyTribe
 from src.entities.party import Party
 from src.systems.combat.action import ActionType, CombatAction
+from src.systems.combat.difficulty import (
+    DifficultyLevel,
+    get_difficulty_modifiers,
+    resolve_difficulty,
+)
+from src.systems.combat.elemental_chemistry import evaluate_chemistry
+from src.systems.progression.astral_weaving import (
+    ASTRAL_RESONANCE_DRAIN,
+    ASTRAL_RESONANCE_GAIN,
+    ASTRAL_RESONANCE_MAX,
+    ASTRAL_VOID_MAX_STACKED_MULT,
+    ASTRAL_VOID_RESONANT_MULT,
+    is_astrally_resonant,
+    resolve_ability_for_character,
+)
 
 
 class CombatPhase(Enum):
@@ -60,17 +76,31 @@ class ActionResult:
 class RoundCombat:
     """Manages full lifecycle of a 4-member party turn-based combat encounter."""
 
+    RESERVE_EXP_SHARE_RATIO: float = 0.60
+    MAX_SWAPS_PER_ROUND: int = 1
+    _TAUNT_ABILITIES: frozenset[str] = frozenset(
+        {"shield_slam", "rally_guard", "aegis_bash", "sunwarden_bastion", "blood_rage"}
+    )
+
     def __init__(
         self,
         party: Party,
         enemies: list[Enemy],
         event_bus: EventBus | None = None,
         seed: int | None = None,
+        difficulty: str | DifficultyLevel = DifficultyLevel.CLASSIC,
     ) -> None:
         self.party = party
         self.enemies = enemies
         self.event_bus = event_bus or EventBus()
         self.rng = random.Random(seed)
+        self.difficulty = resolve_difficulty(difficulty)
+        self.difficulty_modifiers = get_difficulty_modifiers(self.difficulty)
+        if self.difficulty_modifiers.enemy_hp_mult != 1.0:
+            for enemy in self.enemies:
+                scaled_hp = max(1, int(round(enemy.stats.max_hp * self.difficulty_modifiers.enemy_hp_mult)))
+                enemy.stats.max_hp = scaled_hp
+                enemy.current_hp = scaled_hp
 
         self.phase = CombatPhase.COMMAND_INPUT
         self.round_number = 1
@@ -80,10 +110,14 @@ class RoundCombat:
         self.defending_actors: set[str] = set()
         self.telegraphed_actions: dict[str, str] = {}
         self.boss_phase2_triggered: set[str] = set()
+        self.swaps_used_this_round: int = 0
+        self.threat_table: dict[str, float] = {}
+        self._init_threat_table()
 
-        self.victory_rewards: dict[str, Any] = {}
+        self.victory_rewards: VictoryRewards = VictoryRewards()
         self.last_action_result: ActionResult | None = None
         self.combat_log: list[str] = [f"Battle began against {', '.join(e.name for e in self.enemies)}!"]
+        self._apply_equipment_passives()
 
     @property
     def living_party(self) -> list[Character]:
@@ -215,10 +249,12 @@ class RoundCombat:
                 self.telegraphed_actions[enemy.id] = heavy_candidates[0]
                 return "__telegraph__", living_party[0], False
 
-        # 3. Target selection: Elites/Bosses finish low-HP allies; others pick weighted
+        # 3. Target selection: Elites/Bosses finish low-HP allies; others bias toward highest threat
         low_hp = [c for c in living_party if c.current_hp < max(1, c.effective_stats.max_hp * 0.30)]
         if enemy.tier in (EnemyTier.ELITE, EnemyTier.BOSS) and low_hp and self.rng.random() < 0.70:
             target = min(low_hp, key=lambda c: c.current_hp)
+        elif self.threat_table and self.rng.random() < 0.70:
+            target = max(living_party, key=lambda c: self.threat_table.get(c.id, 0.0))
         else:
             target = self.rng.choice(living_party)
 
@@ -459,14 +495,21 @@ class RoundCombat:
                 message=f"{source_name} used {item_name} on {target_desc} ({effect_str})!",
             )
 
-        # 4. Attack or Ability
+        # 4. Attack or Ability (supports Astral Weaving fused toggle)
         ability_id = action.ability_id or "basic_attack"
-        ability = ABILITY_REGISTRY.get(ability_id, ABILITY_REGISTRY["basic_attack"])
+        is_fused_cast = False
+        has_fusion_on_slot = False
+        if action.is_player and isinstance(actor, Character):
+            resolved_ab, is_fused_cast, has_fusion_on_slot = resolve_ability_for_character(actor, ability_id)
+            ability = resolved_ab or ABILITY_REGISTRY["basic_attack"]
+        else:
+            ability = ABILITY_REGISTRY.get(ability_id, ABILITY_REGISTRY["basic_attack"])
 
         # Check MP for player
         if action.is_player and isinstance(actor, Character):
             if actor.current_mp < ability.mp_cost:
                 ability = ABILITY_REGISTRY["basic_attack"]
+                is_fused_cast = False
             else:
                 actor.current_mp -= ability.mp_cost
 
@@ -555,6 +598,28 @@ class RoundCombat:
                     target_def *= 0.65
 
                 elem_mult = self._get_element_multiplier(ability.element.name, target)
+                # Astral Resonance: 1.5x dealt & received vs ASTRAL_VOID (cap 2.0x stacked with weakness)
+                if (
+                    isinstance(actor, Character)
+                    and is_astrally_resonant(actor)
+                    and isinstance(target, Enemy)
+                    and target.tribe == EnemyTribe.ASTRAL_VOID
+                ):
+                    if elem_mult <= 1.0:
+                        elem_mult = ASTRAL_VOID_RESONANT_MULT
+                    else:
+                        elem_mult = min(ASTRAL_VOID_MAX_STACKED_MULT, elem_mult * ASTRAL_VOID_RESONANT_MULT)
+                    weakness_hit = True
+                elif (
+                    isinstance(actor, Enemy)
+                    and actor.tribe == EnemyTribe.ASTRAL_VOID
+                    and isinstance(target, Character)
+                    and is_astrally_resonant(target)
+                ):
+                    elem_mult = min(
+                        ASTRAL_VOID_MAX_STACKED_MULT,
+                        max(ASTRAL_VOID_RESONANT_MULT, elem_mult * ASTRAL_VOID_RESONANT_MULT),
+                    )
                 if isinstance(target, Enemy):
                     enemy_key = target.sprite_id or target.id
                     if elem_mult > 1.0:
@@ -581,6 +646,14 @@ class RoundCombat:
                     is_crit=is_crit,
                     rng=self.rng,
                 )
+                if dmg > 0:
+                    dmg_mult = (
+                        self.difficulty_modifiers.player_damage_mult
+                        if action.is_player
+                        else self.difficulty_modifiers.enemy_damage_mult
+                    )
+                    if dmg_mult != 1.0:
+                        dmg = max(1, int(round(dmg * dmg_mult)))
                 if action.is_telegraphed and target.id in self.defending_actors:
                     dmg = max(1, int(dmg * 0.65))
 
@@ -601,12 +674,89 @@ class RoundCombat:
                     thorns_dmg = max(1, int(actual_dmg * 0.25))
                     actor.take_damage(thorns_dmg)
 
+                # Equipment on-hit status procs (attacker -> target)
+                if actual_dmg > 0 and target.is_alive and isinstance(actor, Character):
+                    for eq_item in self._get_equipped_items(actor):
+                        for st_name, st_chance in eq_item.on_hit_status:
+                            st_type = resolve_status_type(st_name)
+                            if st_type is not None and self.rng.random() < st_chance:
+                                dur = 2 if st_type == StatusType.STUN else 3
+                                self._apply_status(target, st_type, duration=dur, magnitude=max(4, actual_dmg // 3))
+                                applied_status = st_type.name
+
+                # Equipment on-hit-received status procs (target -> attacker)
+                if actual_dmg > 0 and actor.is_alive and isinstance(target, Character):
+                    for eq_item in self._get_equipped_items(target):
+                        for st_name, st_chance in eq_item.on_hit_received_status:
+                            st_type = resolve_status_type(st_name)
+                            if st_type is not None and self.rng.random() < st_chance:
+                                dur = 2 if st_type == StatusType.STUN else 3
+                                self._apply_status(actor, st_type, duration=dur, magnitude=max(4, actual_dmg // 3))
+
                 # Check status application(s)
+                last_applied_st_type: StatusType | None = None
                 for st_type, st_chance in status_specs:
                     if self.rng.random() < st_chance:
                         dur = 2 if st_type == StatusType.STUN else 3
                         self._apply_status(target, st_type, duration=dur, magnitude=max(4, dmg // 3))
                         applied_status = st_type.name
+                        last_applied_st_type = st_type
+
+                # Elemental Chemistry reactions (V2-05)
+                if actual_dmg > 0 and target.is_alive:
+                    reaction = evaluate_chemistry(
+                        ability.element,
+                        target.statuses,
+                        actual_dmg,
+                        applied_status=last_applied_st_type,
+                    )
+                    if reaction is not None:
+                        if reaction.consume_status is not None:
+                            target.statuses = [
+                                s for s in target.statuses if s.status != reaction.consume_status
+                            ]
+                        if reaction.extend_statuses:
+                            for st_obj in target.statuses:
+                                if st_obj.status in reaction.extend_statuses:
+                                    st_obj.duration += 2
+                        if reaction.bonus_damage > 0:
+                            extra = target.take_damage(reaction.bonus_damage)
+                            damages[-1] += extra
+                        if reaction.inflict_status is not None:
+                            self._apply_status(
+                                target,
+                                reaction.inflict_status,
+                                duration=reaction.inflict_duration,
+                                magnitude=max(3, actual_dmg // 4),
+                            )
+                            applied_status = reaction.inflict_status.name
+                        self.combat_log.append(reaction.message)
+
+        # Cross-role fused self-effects (Attack + Support)
+        if not is_support and action.is_player and isinstance(actor, Character) and actor.is_alive:
+            if ability.self_heal_power > 0:
+                healed = actor.heal(int(ability.self_heal_power + raw_mag * 0.4))
+                if healed > 0:
+                    heals.append(healed)
+            if ability.self_status_inflict:
+                self_st = resolve_status_type(ability.self_status_inflict)
+                if self_st is not None and self.rng.random() < max(0.0, ability.self_status_chance):
+                    self._apply_status(actor, self_st, duration=3, magnitude=max(6, int(raw_mag * 0.3)))
+
+        # Update persistent Astral Resonance (+8 on fused cast, -4 on normal cast of fused slot)
+        if action.is_player and isinstance(actor, Character):
+            if is_fused_cast:
+                actor.astral_resonance = min(ASTRAL_RESONANCE_MAX, actor.astral_resonance + ASTRAL_RESONANCE_GAIN)
+            elif has_fusion_on_slot and ability.id != "basic_attack":
+                actor.astral_resonance = max(0, actor.astral_resonance - ASTRAL_RESONANCE_DRAIN)
+
+            # Threat/Aggro tracking (V2-07)
+            if ability.id in self._TAUNT_ABILITIES or (ability.base_ability_id in self._TAUNT_ABILITIES):
+                self.threat_table[actor.id] = self.threat_table.get(actor.id, 0.0) + 35.0
+            if damages:
+                self.threat_table[actor.id] = self.threat_table.get(actor.id, 0.0) + sum(damages) * 0.5
+            if heals:
+                self.threat_table[actor.id] = self.threat_table.get(actor.id, 0.0) + sum(heals) * 0.35
 
         if not is_support and damages and all(d == 0 for d in damages) and is_blinded:
             missed_all = True
@@ -765,13 +915,127 @@ class RoundCombat:
         sortable.sort(key=lambda item: (item[0], item[1]), reverse=True)
         return [item[2] for item in sortable]
 
+    def _init_threat_table(self) -> None:
+        self.threat_table.clear()
+        for member in self.party.active_members:
+            bonus = 15.0 if member.class_id in ("vanguard", "berserker") else 0.0
+            self.threat_table[member.id] = bonus
+
+    def can_swap_member(self, active_idx: int, reserve_idx: int) -> tuple[bool, str]:
+        """Validate Tag-Swap during COMMAND_INPUT (max 1/round, living members only, slot 0 locked)."""
+        if self.phase != CombatPhase.COMMAND_INPUT:
+            return False, "Can only swap during command input."
+        if self.swaps_used_this_round >= self.MAX_SWAPS_PER_ROUND:
+            return False, "Already swapped this round."
+        if not (1 <= active_idx < len(self.party.active_members)):
+            return False, "Invalid active slot (Slot 1 is locked)."
+        if not (0 <= reserve_idx < len(self.party.reserve_members)):
+            return False, "Invalid reserve slot."
+        outgoing = self.party.active_members[active_idx]
+        incoming = self.party.reserve_members[reserve_idx]
+        if not outgoing.is_alive or not incoming.is_alive:
+            return False, "Only living party members can Tag-Swap."
+        return True, "Ready to swap."
+
+    def swap_active_member(self, active_idx: int, reserve_idx: int) -> tuple[bool, str]:
+        """Swap active party member with reserve so incoming member acts this round."""
+        ok, msg = self.can_swap_member(active_idx, reserve_idx)
+        if not ok:
+            return False, msg
+        outgoing = self.party.active_members[active_idx]
+        incoming = self.party.reserve_members[reserve_idx]
+        if not self.party.swap_active_with_reserve(active_idx, reserve_idx):
+            return False, "Swap failed."
+        self.swaps_used_this_round += 1
+        # Drop any queued action by outgoing member so incoming member takes their turn
+        self.pending_player_actions = [
+            a for a in self.pending_player_actions if a.actor_id != outgoing.id
+        ]
+        self.current_party_idx = min(self.current_party_idx, len(self.pending_player_actions))
+        self.threat_table.setdefault(
+            incoming.id, 15.0 if incoming.class_id in ("vanguard", "berserker") else 0.0
+        )
+        # Apply equipment passives to newly deployed companion
+        for eq_item in self._get_equipped_items(incoming):
+            for st_name in eq_item.passive_statuses:
+                st_type = resolve_status_type(st_name)
+                if st_type is not None:
+                    self._apply_status(incoming, st_type, duration=99, magnitude=max(5, incoming.effective_stats.max_hp // 12))
+        log_msg = f"Tag-Swap: {outgoing.name} out, {incoming.name} joins the fray!"
+        self.combat_log.append(log_msg)
+        return True, log_msg
+
+    def get_enemy_intents(self) -> dict[str, dict[str, str]]:
+        """Return lightweight intent and likely target summary for each living enemy."""
+        living_party = self.living_party
+        top_target = (
+            max(living_party, key=lambda c: self.threat_table.get(c.id, 0.0)).name
+            if living_party
+            else ""
+        )
+        intents: dict[str, dict[str, str]] = {}
+        for enemy in self.living_enemies:
+            if enemy.id in self.telegraphed_actions:
+                intent = "CHARGE"
+            elif enemy.tier == EnemyTier.ELITE and enemy.current_hp <= enemy.stats.max_hp * 0.5:
+                intent = "SUPPORT"
+            elif any(
+                ab_id != "basic_attack"
+                and ab_id in ABILITY_REGISTRY
+                and ABILITY_REGISTRY[ab_id].element != AbilityElement.PHYSICAL
+                for ab_id in enemy.abilities
+            ):
+                intent = "MAGIC"
+            else:
+                intent = "ATTACK"
+            intents[enemy.id] = {"intent": intent, "target_name": top_target}
+        return intents
+
+    def _get_equipped_items(self, actor: CombatantProtocol) -> list[Any]:
+        if not isinstance(actor, Character):
+            return []
+        items: list[Any] = []
+        for item_id in (
+            actor.equipment.weapon,
+            actor.equipment.armor,
+            actor.equipment.accessory,
+            actor.equipment.weapon_rune,
+            actor.equipment.armor_rune,
+        ):
+            if item_id and item_id in ITEM_REGISTRY:
+                items.append(ITEM_REGISTRY[item_id])
+        return items
+
+    def _is_immune_to_status(self, target: CombatantProtocol, status_type: StatusType) -> bool:
+        for eq_item in self._get_equipped_items(target):
+            if status_type.name in eq_item.status_immunities:
+                return True
+        return False
+
+    def _apply_equipment_passives(self) -> None:
+        for member in self.party.active_members:
+            if not member.is_alive:
+                continue
+            for eq_item in self._get_equipped_items(member):
+                for st_name in eq_item.passive_statuses:
+                    st_type = resolve_status_type(st_name)
+                    if st_type is not None:
+                        mag = (
+                            max(5, member.effective_stats.max_hp // 12)
+                            if st_type in (StatusType.REGEN, StatusType.SHIELD)
+                            else 0
+                        )
+                        self._apply_status(member, st_type, duration=99, magnitude=mag)
+
     def _apply_status(
         self,
-        target: Character | Enemy,
+        target: CombatantProtocol,
         status_type: StatusType,
         duration: int,
         magnitude: int = 0,
     ) -> None:
+        if self._is_immune_to_status(target, status_type):
+            return
         for existing in target.statuses:
             if existing.status == status_type:
                 existing.duration = max(existing.duration, duration)
@@ -835,6 +1099,7 @@ class RoundCombat:
         # If battle is still ongoing, prepare next round
         if self.phase == CombatPhase.ACTION_EXECUTION:
             self.round_number += 1
+            self.swaps_used_this_round = 0
             self.current_party_idx = 0
             self.pending_player_actions.clear()
             self.phase = CombatPhase.COMMAND_INPUT
@@ -850,8 +1115,8 @@ class RoundCombat:
             self.event_bus.emit_audio(AudioCue.DEFEAT)
 
     def _award_victory_rewards(self) -> None:
-        total_exp = sum(e.exp_reward for e in self.enemies)
-        total_gold = sum(e.gold_reward for e in self.enemies)
+        total_exp = int(round(sum(e.exp_reward for e in self.enemies) * self.difficulty_modifiers.exp_mult))
+        total_gold = int(round(sum(e.gold_reward for e in self.enemies) * self.difficulty_modifiers.gold_mult))
         self.party.gold += total_gold
 
         survivors = self.living_party
@@ -863,6 +1128,18 @@ class RoundCombat:
             if leveled:
                 level_ups[member.name] = leveled
 
+        reserve_exp = (
+            int(round(exp_per_member * self.RESERVE_EXP_SHARE_RATIO))
+            if self.party.reserve_members
+            else 0
+        )
+        reserve_level_ups: dict[str, list[int]] = {}
+        if reserve_exp > 0:
+            for r_member in self.party.reserve_members:
+                r_leveled = r_member.gain_exp(reserve_exp)
+                if r_leveled:
+                    reserve_level_ups[r_member.name] = r_leveled
+
         # Loot drops
         dropped_items: list[str] = []
         for enemy in self.enemies:
@@ -871,10 +1148,12 @@ class RoundCombat:
                     self.party.add_item(item_id, 1)
                     dropped_items.append(item_id)
 
-        self.victory_rewards = {
-            "total_exp": total_exp,
-            "exp_per_member": exp_per_member,
-            "total_gold": total_gold,
-            "level_ups": level_ups,
-            "dropped_items": dropped_items,
-        }
+        self.victory_rewards = VictoryRewards(
+            total_exp=total_exp,
+            exp_per_member=exp_per_member,
+            reserve_exp=reserve_exp,
+            reserve_level_ups=reserve_level_ups,
+            total_gold=total_gold,
+            level_ups=level_ups,
+            dropped_items=dropped_items,
+        )

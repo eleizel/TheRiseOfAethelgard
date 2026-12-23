@@ -123,6 +123,17 @@
       "target_y": 360,
       "required_flag": "aqueduct_valves_unlocked",
       "locked_dialogue_id": "aqueduct_cistern_locked"
+    },
+    {
+      "id": "capital_aqueducts_west_chest_1",
+      "trigger_type": "chest",
+      "x": 576,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "cistern_pearl_shard",
+      "chest_qty": 2,
+      "chest_gold": 300
     }
   ]
 }

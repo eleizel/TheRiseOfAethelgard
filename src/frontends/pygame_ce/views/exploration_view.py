@@ -20,7 +20,11 @@ from src.frontends.pygame_ce.input_handler import (
     is_ui_button_pressed,
 )
 from src.frontends.pygame_ce.music_engine import DynamicMusicEngine, resolve_music_context
-from src.frontends.pygame_ce.ui_manager import GameUIManager
+from src.frontends.pygame_ce.ui_manager import (
+    GameUIManager,
+    set_fitted_text,
+    truncate_text_to_width,
+)
 from src.frontends.pygame_ce.views.act_intro_overlay import ActIntroOverlay
 from src.systems.combat.round_combat import RoundCombat
 from src.systems.exploration.encounter_system import EncounterSystem
@@ -87,6 +91,8 @@ class ExplorationView:
         self._toast_label: UILabel | None = None
         self._toast_timer: float = 0.0
         self._toast_text: str = ""
+        self._recap_overlay: tuple[str, str] | None = None
+        self._recap_timer: float = 0.0
 
         # Minimap & Fast Travel state
         self.show_minimap: bool = True
@@ -101,6 +107,8 @@ class ExplorationView:
         self._mouse_interact_trigger_id: str | None = None
         self._mouse_ring_timer: float = 0.0
         self._minimap_rect: pygame.Rect | None = None
+        self._danger_pill_rect: pygame.Rect | None = None
+        self._recap_rect: pygame.Rect | None = None
         self._btn_travel: UIButton | None = None
         self._btn_map: UIButton | None = None
         self._btn_menu: UIButton | None = None
@@ -137,14 +145,14 @@ class ExplorationView:
 
         # 1. Top-Left Area Banner
         self._area_panel = UIPanel(
-            relative_rect=r(20, 18, 280, 52),
+            relative_rect=r(20, 18, 320, 52),
             starting_height=1,
             manager=mgr,
             object_id=ObjectID(class_id="@rpg_panel_gold"),
         )
         self._area_label = UILabel(
-            relative_rect=r(12, 8, 256, 36),
-            text=self.current_map.name,
+            relative_rect=r(12, 8, 296, 36),
+            text="",
             manager=mgr,
             container=self._area_panel,
             object_id=ObjectID(class_id="@area_banner"),
@@ -152,13 +160,13 @@ class ExplorationView:
 
         # 2. Active Quest Tracker (below Area Banner)
         self._quest_panel = UIPanel(
-            relative_rect=r(20, 74, 360, 72),
+            relative_rect=r(20, 76, 400, 84),
             starting_height=1,
             manager=mgr,
             object_id=ObjectID(class_id="@rpg_panel"),
         )
         self._quest_title_label = UILabel(
-            relative_rect=r(12, 6, 336, 22),
+            relative_rect=r(12, 6, 376, 28),
             text="",
             manager=mgr,
             container=self._quest_panel,
@@ -166,7 +174,7 @@ class ExplorationView:
         )
         self._quest_step_label = UITextBox(
             html_text="",
-            relative_rect=r(12, 28, 336, 38),
+            relative_rect=r(12, 34, 376, 44),
             manager=mgr,
             container=self._quest_panel,
             object_id=ObjectID(class_id="@rpg_textbox_clean"),
@@ -174,13 +182,13 @@ class ExplorationView:
 
         # 4. Top-Center Quest Notification Toast
         self._toast_panel = UIPanel(
-            relative_rect=r(396, 18, 488, 48),
+            relative_rect=r(356, 18, 696, 48),
             starting_height=3,
             manager=mgr,
             object_id=ObjectID(class_id="@rpg_panel_gold"),
         )
         self._toast_label = UILabel(
-            relative_rect=r(12, 8, 464, 32),
+            relative_rect=r(12, 8, 672, 32),
             text="",
             manager=mgr,
             container=self._toast_panel,
@@ -197,45 +205,47 @@ class ExplorationView:
             object_id=ObjectID(class_id="@rpg_panel"),
         )
         self._gold_label = UILabel(
-            relative_rect=r(18, 7, 180, 28),
+            relative_rect=r(14, 7, 168, 28),
             text="",
             manager=mgr,
             container=self._bottom_panel,
             object_id=ObjectID(class_id="@sub_header_label"),
         )
         self._controls_label = UILabel(
-            relative_rect=r(205, 7, 680, 28),
+            relative_rect=r(186, 7, 676, 28),
             text="[WASD / Click / Stick] Move   [Space / A] Interact   [Shift] Dash",
             manager=mgr,
             container=self._bottom_panel,
             object_id=ObjectID(class_id="@footer_label"),
         )
+        from src.core.i18n import t_or
+
         self._btn_travel = UIButton(
-            relative_rect=r(900, 6, 110, 32),
-            text="Travel [T]",
+            relative_rect=r(872, 6, 112, 32),
+            text=t_or("exploration.travel", "Travel [T]"),
             manager=mgr,
             container=self._bottom_panel,
-            object_id=ObjectID(class_id="@menu_btn"),
+            object_id=ObjectID(class_id="@hud_btn"),
         )
         self._btn_map = UIButton(
-            relative_rect=r(1018, 6, 98, 32),
-            text="Map [Tab]",
+            relative_rect=r(992, 6, 112, 32),
+            text=t_or("exploration.map", "Map [Tab]"),
             manager=mgr,
             container=self._bottom_panel,
-            object_id=ObjectID(class_id="@menu_btn"),
+            object_id=ObjectID(class_id="@hud_btn"),
         )
         self._btn_menu = UIButton(
-            relative_rect=r(1124, 6, 102, 32),
-            text="Menu [ESC]",
+            relative_rect=r(1112, 6, 114, 32),
+            text=t_or("exploration.menu", "Menu [ESC]"),
             manager=mgr,
             container=self._bottom_panel,
-            object_id=ObjectID(class_id="@menu_btn"),
+            object_id=ObjectID(class_id="@hud_btn"),
         )
         self._sync_hud()
 
     def _sync_hud(self) -> None:
-        if self._area_label is not None and self._area_label.text != self.current_map.name:
-            self._area_label.set_text(self.current_map.name)
+        if self._area_label is not None:
+            set_fitted_text(self._area_label, self.current_map.name)
 
         if self._gold_label is not None:
             self._gold_label.set_text(f"Gold: {self.session.party.gold} G")
@@ -247,16 +257,33 @@ class ExplorationView:
             else:
                 defn, prog, step = tracked
                 tag = "MAIN" if defn.category.name == "MAIN" else "SIDE"
-                self._quest_title_label.set_text(f"[{tag}] {defn.title}")
+                set_fitted_text(self._quest_title_label, f"[{tag}] {defn.title}")
                 step_txt = self.session.quest_manager.format_step_label(prog, step)
                 if getattr(self, "_last_quest_step_txt", None) != step_txt:
                     self._last_quest_step_txt = step_txt
                     self._quest_step_label.set_text(f"<font color='#C8CEDE'>{step_txt}</font>")
                 self._quest_panel.show()
 
+        if self._controls_label is not None:
+            from src.frontends.pygame_ce.input_handler import InputDeviceType
+            from src.systems.dialogue.banter_manager import BanterManager
+
+            if self.gamepad is not None and self.gamepad.active_device != InputDeviceType.KEYBOARD:
+                p_int = self.gamepad.get_prompt("interact")
+                p_trv = self.gamepad.get_prompt("fast_travel")
+                p_mnu = self.gamepad.get_prompt("menu")
+                base_ctrl = f"[Stick] Move   {p_int} Interact   {p_trv} Travel   {p_mnu} Menu"
+            else:
+                base_ctrl = "[WASD / Click / Stick] Move   [Space / A] Interact   [Shift] Dash"
+            banter = BanterManager.get_next_banter(self.session)
+            ctrl_txt = f"{base_ctrl}   [B] Banter" if banter is not None else base_ctrl
+            if getattr(self, "_last_controls_txt", None) != ctrl_txt:
+                self._last_controls_txt = ctrl_txt
+                self._controls_label.set_text(ctrl_txt)
+
         if self._toast_panel is not None and self._toast_label is not None:
             if self._toast_timer > 0.0 and self._toast_text:
-                self._toast_label.set_text(self._toast_text)
+                set_fitted_text(self._toast_label, self._toast_text)
                 self._toast_panel.show()
             else:
                 self._toast_panel.hide()
@@ -318,6 +345,12 @@ class ExplorationView:
             self.transition_cooldown = 0.8
         self._sync_map_music()
         self._consume_pending_act_intro()
+        if not self.act_intro_overlay.active:
+            pending_recap = getattr(self.session, "pending_load_recap", None)
+            if isinstance(pending_recap, tuple) and len(pending_recap) == 2:
+                self._recap_overlay = (str(pending_recap[0]), str(pending_recap[1]))
+                self._recap_timer = 6.0
+                self.session.pending_load_recap = None
         self._build_hud()
         if getattr(self.session, "pending_dialogue_id", None) and not self.act_intro_overlay.active:
             self.session.transition_to(GameMode.DIALOGUE)
@@ -373,6 +406,14 @@ class ExplorationView:
             self.music_engine.set_context(ctx)
 
     def handle_event(self, event: pygame.event.Event) -> None:
+        if self._recap_overlay is not None:
+            if (
+                (event.type == pygame.KEYDOWN and event.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_ESCAPE))
+                or (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1)
+            ):
+                self._recap_overlay = None
+                self._recap_timer = 0.0
+                return
         if self.act_intro_overlay.active:
             self.act_intro_overlay.handle_event(event)
             return
@@ -421,6 +462,20 @@ class ExplorationView:
             if event.key == pygame.K_TAB:
                 self.show_minimap = not self.show_minimap
                 return
+            elif event.key == pygame.K_b:
+                from src.systems.dialogue.banter_manager import BanterManager
+
+                banter = BanterManager.get_next_banter(self.session)
+                if banter is not None and banter.dialogue_tree is not None:
+                    BanterManager.mark_seen(self.session, banter.id)
+                    self.session.pending_banter_tree = banter.dialogue_tree
+                    self.session.transition_to(GameMode.DIALOGUE)
+                    return
+            elif event.key == pygame.K_h:
+                from src.systems.menu.menu_controller import CampMenuController
+
+                res = CampMenuController(self.session).heal_all_party()
+                self._show_toast(res.message, duration=2.5)
             elif event.key == pygame.K_t:
                 self._open_fast_travel()
                 return
@@ -429,6 +484,21 @@ class ExplorationView:
                 reach = 24.0
                 facing_x = self.player_x + (reach if self.facing == "right" else (-reach if self.facing == "left" else 0.0))
                 facing_y = self.player_y + (reach if self.facing == "down" else (-reach if self.facing == "up" else 0.0))
+
+                # Check persistent chests first
+                for trigger in self.current_map.triggers:
+                    if trigger.trigger_type != "chest":
+                        continue
+                    if (
+                        trigger.contains_point(facing_x, facing_y)
+                        or trigger.contains_point(self.player_x, self.player_y)
+                        or trigger.distance_to(self.player_x, self.player_y) <= 44.0
+                    ):
+                        from src.systems.exploration.encounter_system import open_chest_trigger
+
+                        _opened, chest_msg = open_chest_trigger(self.session, trigger)
+                        self._show_toast(chest_msg, duration=2.5)
+                        return
 
                 best_trigger = None
                 best_score: tuple[int, float] | None = None
@@ -603,6 +673,10 @@ class ExplorationView:
             return
         if self._toast_timer > 0.0:
             self._toast_timer = max(0.0, self._toast_timer - dt)
+        if self._recap_timer > 0.0:
+            self._recap_timer = max(0.0, self._recap_timer - dt)
+            if self._recap_timer == 0.0:
+                self._recap_overlay = None
 
         # Check map transitions (AABB overlap or point containment)
         if self.transition_cooldown > 0.0:
@@ -622,6 +696,20 @@ class ExplorationView:
                                 self.transition_cooldown = 1.0
                                 self.session.transition_to(GameMode.DIALOGUE)
                             break
+                        from src.core.config import (
+                            build_demo_cliffhanger_dialogue,
+                            check_demo_map_gate,
+                        )
+
+                        allowed_demo, _demo_msg = check_demo_map_gate(trigger.target_map_id)
+                        if not allowed_demo:
+                            self.session.save_game(slot_id=0)
+                            self.session.pending_banter_tree = build_demo_cliffhanger_dialogue(
+                                trigger.target_map_id
+                            )
+                            self.transition_cooldown = 1.5
+                            self.session.transition_to(GameMode.DIALOGUE)
+                            break
                         self.switch_map(
                             trigger.target_map_id,
                             trigger.target_x or 64.0,
@@ -634,17 +722,40 @@ class ExplorationView:
         if self.is_moving:
             dist = math.sqrt(delta_x ** 2 + delta_y ** 2)
             if self.encounter_system.record_movement(dist, self.current_map.id):
+                from src.systems.exploration.encounter_system import (
+                    can_auto_win_encounter,
+                    resolve_auto_victory,
+                )
+                from src.systems.progression.astral_weaving import party_has_astral_resonance
+
+                astral_active = party_has_astral_resonance(self.session.party)
                 enemies = generate_encounter_for_map(
                     self.current_map.id,
                     party_avg_level=self.session.party.average_active_level,
+                    astral_resonance_active=astral_active,
+                    ng_plus_cycle=getattr(self.session, "ng_plus_cycle", 0),
                 )
-                self.session.combat = RoundCombat(
-                    party=self.session.party,
-                    enemies=enemies,
-                    event_bus=self.session.event_bus,
-                    seed=self.session.rng.randint(1, 100000),
+                auto_enabled = (
+                    self.session.settings_manager.settings.auto_victory_enabled
+                    if getattr(self.session, "settings_manager", None) is not None
+                    else True
                 )
-                self.session.transition_to(GameMode.COMBAT)
+                if can_auto_win_encounter(self.session.party, enemies, auto_victory_enabled=auto_enabled):
+                    rewards = resolve_auto_victory(self.session, enemies)
+                    self._show_toast(
+                        f"Auto-Victory! +{rewards.total_exp} EXP, +{rewards.total_gold} G",
+                        duration=2.5,
+                    )
+                else:
+                    self.session.capture_combat_snapshot(enemies)
+                    self.session.combat = RoundCombat(
+                        party=self.session.party,
+                        enemies=enemies,
+                        event_bus=self.session.event_bus,
+                        seed=self.session.rng.randint(1, 100000),
+                        difficulty=self.session.difficulty,
+                    )
+                    self.session.transition_to(GameMode.COMBAT)
 
         # Update camera
         self.camera.update(
@@ -657,6 +768,12 @@ class ExplorationView:
         self._sync_hud()
 
     def draw(self, surface: pygame.Surface) -> None:
+        from src.systems.progression.astral_weaving import party_has_astral_resonance
+
+        self.renderer.astral_resonance_active = (
+            self.current_map.id not in self.encounter_system.SAFE_ZONES
+            and party_has_astral_resonance(self.session.party)
+        )
         # Render HD-2D world onto the 640x360 canvas (HUD renders in HD pygame-gui overlay)
         self.renderer.render_map(
             dest_surf=surface,
@@ -669,6 +786,7 @@ class ExplorationView:
             player_facing=self.facing,
             time_sec=self.time_sec,
             player_animation_time=self.walk_animation_time,
+            opened_chests=set(self.session.opened_chests) | set(self.session.party.opened_chests),
         )
         if self._mouse_target is not None:
             tx = int(self._mouse_target[0] - self.camera.x)
@@ -680,6 +798,97 @@ class ExplorationView:
             self._draw_minimap(screen)
         else:
             self._minimap_rect = None
+        if not self.act_intro_overlay.active and self.current_map is not None:
+            if self.current_map.id not in self.encounter_system.SAFE_ZONES:
+                from src.systems.progression.astral_weaving import party_has_astral_resonance
+
+                ratio = self.encounter_system.get_danger_ratio(self.current_map.id)
+                astral_active = party_has_astral_resonance(self.session.party)
+                if astral_active:
+                    fill_col = (175, 95, 255)
+                    lbl_txt = "ASTRAL VEIL"
+                elif ratio < 0.40:
+                    fill_col = (75, 200, 110)
+                    lbl_txt = "DANGER"
+                elif ratio < 0.75:
+                    fill_col = (235, 180, 60)
+                    lbl_txt = "DANGER"
+                else:
+                    fill_col = (225, 75, 75)
+                    lbl_txt = "DANGER"
+                sw, sh = screen.get_size()
+                sx = sw / 1280.0
+                sy = sh / 720.0
+                quest_vis = self._quest_panel is not None and self._quest_panel.visible
+                pill_x = int(round(20 * sx))
+                pill_y = int(round((166 if quest_vis else 76) * sy))
+                pill_w = max(120, int(round(180 * sx)))
+                pill_h = max(22, int(round(26 * sy)))
+                pill_rect = pygame.Rect(pill_x, pill_y, pill_w, pill_h)
+                self._danger_pill_rect = pill_rect
+                pygame.draw.rect(screen, (14, 18, 30), pill_rect, border_radius=5)
+                pygame.draw.rect(screen, fill_col, pill_rect, 1, border_radius=5)
+                bar_w = int((pill_rect.width - 8) * max(0.08, ratio))
+                pygame.draw.rect(screen, fill_col, (pill_rect.x + 4, pill_rect.bottom - 6, bar_w, 3))
+                from src.frontends.pygame_ce.font_utils import get_font
+
+                d_font = get_font(max(10, int(round(12 * sy))), bold=True)
+                t_surf = d_font.render(lbl_txt, True, fill_col)
+                screen.blit(t_surf, (pill_rect.x + 8, pill_rect.y + 3))
+            else:
+                self._danger_pill_rect = None
+        else:
+            self._danger_pill_rect = None
+        if self._recap_overlay is not None:
+            sw, sh = screen.get_size()
+            sx = sw / 1280.0
+            sy = sh / 720.0
+            box_w = min(int(round(760 * sx)), sw - int(round(40 * sx)))
+            box_h = max(92, int(round(104 * sy)))
+            box_x = (sw - box_w) // 2
+            box_y = int(round(536 * sy))
+            box = pygame.Rect(box_x, box_y, box_w, box_h)
+            self._recap_rect = box
+            pygame.draw.rect(screen, (16, 20, 34), box, border_radius=8)
+            pygame.draw.rect(screen, (224, 184, 84), box, width=2, border_radius=8)
+            f_hdr = pygame.font.SysFont("arial", max(11, int(round(13 * sy))), bold=True)
+            f_sub = pygame.font.SysFont("arial", max(13, int(round(15 * sy))), bold=True)
+            f_body = pygame.font.SysFont("arial", max(11, int(round(13 * sy))))
+            heading, body = self._recap_overlay
+            max_tw = box.width - 28
+            screen.blit(
+                f_hdr.render(
+                    truncate_text_to_width("PREVIOUSLY ON AETHELGARD...   [SPACE] Dismiss", max_tw, f_hdr),
+                    True,
+                    (224, 184, 84),
+                ),
+                (box.x + 14, box.y + 8),
+            )
+            screen.blit(
+                f_sub.render(truncate_text_to_width(heading, max_tw, f_sub), True, (242, 244, 250)),
+                (box.x + 14, box.y + 28),
+            )
+            words = body.split()
+            lines: list[str] = []
+            cur = ""
+            for w_tok in words:
+                cand = f"{cur} {w_tok}".strip()
+                if f_body.size(cand)[0] <= max_tw or not cur:
+                    cur = cand
+                else:
+                    lines.append(cur)
+                    cur = w_tok
+                    if len(lines) >= 2:
+                        break
+            if cur and len(lines) < 2:
+                lines.append(cur)
+            for l_idx, ln in enumerate(lines[:2]):
+                screen.blit(
+                    f_body.render(truncate_text_to_width(ln, max_tw, f_body), True, (200, 210, 230)),
+                    (box.x + 14, box.y + 52 + l_idx * 18),
+                )
+        else:
+            self._recap_rect = None
         if self.act_intro_overlay.active:
             self.act_intro_overlay.draw(screen)
 
@@ -731,17 +940,18 @@ class ExplorationView:
         panel_y = (720 - panel_h) // 2
         self._fast_travel_panel = UIPanel(
             relative_rect=r(390, panel_y, 500, panel_h),
+            starting_height=15,
             manager=mgr,
-            object_id=ObjectID(class_id="@hud_panel"),
+            object_id=ObjectID(class_id="@rpg_panel_gold"),
         )
-        attach_ornate_corners(self._fast_travel_panel, self.ui_manager)
+        attach_ornate_corners(self._fast_travel_panel, self.ui_manager, starting_height=16)
 
         UILabel(
             relative_rect=r(20, 14, 460, 32),
             text="FAST TRAVEL",
             manager=mgr,
             container=self._fast_travel_panel,
-            object_id=ObjectID(class_id="@header_title"),
+            object_id=ObjectID(class_id="@header_label"),
         )
 
         for idx, hub in enumerate(self._fast_travel_hubs):
@@ -754,7 +964,7 @@ class ExplorationView:
                 text=f"{prefix}[{hub.act_label}] {hub.name}{suffix}",
                 manager=mgr,
                 container=self._fast_travel_panel,
-                object_id=ObjectID(class_id="@menu_btn_selected" if is_sel else "@menu_btn"),
+                object_id=ObjectID(class_id="@rpg_button_selected" if is_sel else "@rpg_button"),
             )
             self._fast_travel_buttons.append(btn)
 
@@ -904,6 +1114,10 @@ class ExplorationView:
         for panel in (self._area_panel, self._quest_panel, self._bottom_panel, self._toast_panel):
             if panel is not None and panel.visible and panel.get_abs_rect().collidepoint(pos):
                 return True
+        if self._danger_pill_rect is not None and self._danger_pill_rect.collidepoint(pos):
+            return True
+        if self._recap_rect is not None and self._recap_rect.collidepoint(pos):
+            return True
         return False
 
     def _screen_to_world(self, screen_pos: tuple[int, int]) -> tuple[float, float] | None:

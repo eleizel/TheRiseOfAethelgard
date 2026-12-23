@@ -183,6 +183,17 @@
       "target_y": 630,
       "required_flag": "lyceum_lecterns_unlocked",
       "locked_dialogue_id": "lyceum_vault_locked"
+    },
+    {
+      "id": "lyceum_sealed_wing_chest_1",
+      "trigger_type": "chest",
+      "x": 576,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "shattered_rune_shard",
+      "chest_qty": 2,
+      "chest_gold": 160
     }
   ]
 }

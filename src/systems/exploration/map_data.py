@@ -64,6 +64,9 @@ class TriggerZone:
     dialogue_id: str | None = None
     required_flag: str | None = None
     locked_dialogue_id: str | None = None
+    chest_item_id: str | None = None
+    chest_qty: int = 1
+    chest_gold: int = 0
 
     def contains_point(self, px: float, py: float) -> bool:
         return self.x <= px <= self.x + self.width and self.y <= py <= self.y + self.height
@@ -538,6 +541,9 @@ def load_zone_map_from_json(file_path: Path | str) -> Tilemap:
                 dialogue_id=t.get("dialogue_id"),
                 required_flag=t.get("required_flag"),
                 locked_dialogue_id=t.get("locked_dialogue_id"),
+                chest_item_id=t.get("chest_item_id"),
+                chest_qty=int(t.get("chest_qty", 1)),
+                chest_gold=int(t.get("chest_gold", 0)),
             )
         )
 

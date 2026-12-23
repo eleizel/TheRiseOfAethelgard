@@ -20,6 +20,8 @@ class GameMode(Enum):
     SHOP = auto()
     GAME_OVER = auto()
     VICTORY = auto()
+    SETTINGS = auto()
+    FORGE = auto()
 
 
 class ModeState:
@@ -54,14 +56,22 @@ class ExplorationState(ModeState):
     def can_open_menu(self, session: GameSession) -> bool:
         return True
 
+    def can_transition_to(self, target_mode: GameMode) -> bool:
+        return True
+
 
 class CombatState(ModeState):
     def can_open_menu(self, session: GameSession) -> bool:
         return False
 
     def can_transition_to(self, target_mode: GameMode) -> bool:
-        # Can transition back to exploration, or to game over, or to victory
-        return target_mode in {GameMode.EXPLORATION, GameMode.GAME_OVER, GameMode.VICTORY}
+        # Can transition back to exploration, menu (re-equip retry), game over, or victory
+        return target_mode in {
+            GameMode.EXPLORATION,
+            GameMode.MENU,
+            GameMode.GAME_OVER,
+            GameMode.VICTORY,
+        }
 
 
 class DialogueState(ModeState):
@@ -77,7 +87,21 @@ class MenuState(ModeState):
         return True
 
     def can_transition_to(self, target_mode: GameMode) -> bool:
-        return target_mode in {GameMode.EXPLORATION, GameMode.TITLE}
+        return target_mode in {
+            GameMode.EXPLORATION,
+            GameMode.TITLE,
+            GameMode.COMBAT,
+            GameMode.SETTINGS,
+            GameMode.DIALOGUE,
+        }
+
+
+class SettingsState(ModeState):
+    def can_open_menu(self, session: GameSession) -> bool:
+        return False
+
+    def can_transition_to(self, target_mode: GameMode) -> bool:
+        return target_mode in {GameMode.TITLE, GameMode.MENU, GameMode.EXPLORATION}
 
 
 class PartyState(ModeState):
@@ -93,7 +117,15 @@ class ShopState(ModeState):
         return False
 
     def can_transition_to(self, target_mode: GameMode) -> bool:
-        return target_mode in {GameMode.EXPLORATION}
+        return target_mode in {GameMode.EXPLORATION, GameMode.FORGE}
+
+
+class ForgeState(ModeState):
+    def can_open_menu(self, session: GameSession) -> bool:
+        return False
+
+    def can_transition_to(self, target_mode: GameMode) -> bool:
+        return target_mode in {GameMode.SHOP, GameMode.EXPLORATION}
 
 
 class GameOverState(ModeState):
@@ -126,6 +158,8 @@ class StateMachine:
             GameMode.SHOP: ShopState(GameMode.SHOP),
             GameMode.GAME_OVER: GameOverState(GameMode.GAME_OVER),
             GameMode.VICTORY: VictoryState(GameMode.VICTORY),
+            GameMode.SETTINGS: SettingsState(GameMode.SETTINGS),
+            GameMode.FORGE: ForgeState(GameMode.FORGE),
         }
         self._current_mode = initial_mode
         self._previous_mode = initial_mode

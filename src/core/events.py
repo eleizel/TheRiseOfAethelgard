@@ -105,6 +105,14 @@ class QuestCompletedEvent(DomainEvent):
     reward_summary: str = ""
 
 
+@dataclass(frozen=True)
+class AchievementUnlockedEvent(DomainEvent):
+    """Event emitted when a player unlocks an achievement."""
+    achievement_id: str
+    title: str
+    description: str
+
+
 class EventBus:
     """Drainable domain event queue with immediate subscriptions."""
 

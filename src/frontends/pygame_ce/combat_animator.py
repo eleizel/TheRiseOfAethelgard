@@ -581,14 +581,18 @@ class EnemySpriteManager:
 
         return (rx, ry, sw, sh)
 
-    def get_portrait(self, speaker_id: str, size: int = 72) -> pygame.Surface | None:
-        """Loads and caches character portrait facing right."""
-        cache_key = (f"prt:{speaker_id}", size, size)
+    def get_portrait(
+        self, speaker_id: str, size: int = 72, mood: str = "neutral"
+    ) -> pygame.Surface | None:
+        """Loads and caches character portrait facing right, with mood fallback."""
+        norm_mood = (mood or "neutral").strip().lower()
+        cache_key = (f"prt:{speaker_id}:{norm_mood}", size, size)
         if cache_key in self._portrait_cache:
             return self._portrait_cache[cache_key]
 
-        fn = f"{speaker_id.lower()}.png"
-        path = self.portraits_dir / fn
+        path = self.portraits_dir / f"{speaker_id.lower()}_{norm_mood}.png"
+        if norm_mood == "neutral" or not path.exists():
+            path = self.portraits_dir / f"{speaker_id.lower()}.png"
         if not path.exists():
             mapping = {
                 "vanguard": "rowan.png",

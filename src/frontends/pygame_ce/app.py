@@ -7,16 +7,21 @@ from typing import Any
 
 import pygame
 
+from src.core.events import AchievementUnlockedEvent
 from src.core.fsm import GameMode
+from src.core.i18n import t, t_achievement_title
 from src.core.session import GameSession
 from src.frontends.pygame_ce.input_handler import GamepadManager
 from src.frontends.pygame_ce.music_engine import DynamicMusicEngine
+from src.frontends.pygame_ce.sfx_engine import SfxEngine
 from src.frontends.pygame_ce.ui_manager import GameUIManager
 from src.frontends.pygame_ce.views.combat_view import CombatView
 from src.frontends.pygame_ce.views.dialogue_view import DialogueView
 from src.frontends.pygame_ce.views.exploration_view import ExplorationView
+from src.frontends.pygame_ce.views.forge_view import ForgeView
 from src.frontends.pygame_ce.views.menu_view import MenuView
 from src.frontends.pygame_ce.views.party_view import PartyView
+from src.frontends.pygame_ce.views.settings_view import SettingsView
 from src.frontends.pygame_ce.views.shop_view import ShopView
 from src.frontends.pygame_ce.views.title_view import TitleView
 
@@ -50,7 +55,10 @@ class PygameApp:
         self.is_fullscreen = False
 
         if not self.headless:
-            pygame.display.set_caption("The Rise of Aethelgard")
+            from src.core.config import is_demo_build
+
+            caption = "The Rise of Aethelgard (Demo)" if is_demo_build() else "The Rise of Aethelgard"
+            pygame.display.set_caption(caption)
             self.screen = pygame.display.set_mode(
                 (self.window_width, self.window_height),
                 pygame.RESIZABLE,
@@ -62,10 +70,16 @@ class PygameApp:
         self.is_running = True
         self.ui_manager = GameUIManager((self.window_width, self.window_height))
         self.gamepad = GamepadManager(enabled=not self.headless)
+        self.gamepad.apply_custom_bindings(self.session.settings_manager.settings.input_bindings)
+        self.sfx_engine = SfxEngine(
+            self.session.event_bus,
+            self.session.settings_manager,
+            enabled=not self.headless,
+        )
 
         # Views
         self.views: dict[GameMode, Any] = {
-            GameMode.TITLE: TitleView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
+            GameMode.TITLE: TitleView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager, gamepad=self.gamepad),
             GameMode.EXPLORATION: ExplorationView(
                 self.session,
                 self.music_engine,
@@ -74,14 +88,25 @@ class PygameApp:
                 ui_manager=self.ui_manager,
                 gamepad=self.gamepad,
             ),
-            GameMode.COMBAT: CombatView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
-            GameMode.MENU: MenuView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
+            GameMode.COMBAT: CombatView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager, gamepad=self.gamepad),
+            GameMode.MENU: MenuView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager, gamepad=self.gamepad),
             GameMode.PARTY: PartyView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
-            GameMode.SHOP: ShopView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
-            GameMode.DIALOGUE: DialogueView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager),
+            GameMode.SHOP: ShopView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager, gamepad=self.gamepad),
+            GameMode.DIALOGUE: DialogueView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager, gamepad=self.gamepad),
+            GameMode.SETTINGS: SettingsView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager, gamepad=self.gamepad),
+            GameMode.FORGE: ForgeView(self.session, self.music_engine, CANVAS_WIDTH, CANVAS_HEIGHT, ui_manager=self.ui_manager, gamepad=self.gamepad),
         }
         self.active_mode = self.session.current_mode
+        self._achievement_toasts: list[tuple[str, str]] = []
+        self._active_achievement_toast: tuple[str, str] | None = None
+        self._achievement_toast_timer: float = 0.0
+        self._achievement_toast_rect: pygame.Rect | None = None
+        self.session.event_bus.subscribe(AchievementUnlockedEvent, self._on_achievement_unlocked)
         self._get_active_view().on_enter()
+
+    def _on_achievement_unlocked(self, event: AchievementUnlockedEvent) -> None:
+        title = t_achievement_title(event.achievement_id, event.title)
+        self._achievement_toasts.append((t("achievement.unlocked_banner"), title))
 
     def _get_active_view(self) -> Any:
         return self.views.get(self.session.current_mode, self.views[GameMode.TITLE])
@@ -143,8 +168,19 @@ class PygameApp:
             elif self.active_mode in self.views:
                 self.views[self.active_mode].on_enter()
 
+        for se in self.gamepad.update_repeat(dt):
+            self.ui_manager.process_event(se)
+            self._get_active_view().handle_event(se)
+
         self._get_active_view().update(dt)
         self.ui_manager.update(dt)
+        if self._achievement_toast_timer > 0.0:
+            self._achievement_toast_timer = max(0.0, self._achievement_toast_timer - dt)
+            if self._achievement_toast_timer == 0.0:
+                self._active_achievement_toast = None
+        if self._active_achievement_toast is None and self._achievement_toasts:
+            self._active_achievement_toast = self._achievement_toasts.pop(0)
+            self._achievement_toast_timer = 3.5
 
     def draw(self) -> None:
         self.canvas.fill((12, 14, 24))
@@ -173,9 +209,38 @@ class PygameApp:
             active_view.draw_screen_overlay(self.screen)
 
         self.ui_manager.draw(self.screen)
+        self._draw_achievement_toast()
 
         if not self.headless:
             pygame.display.flip()
+
+    def _draw_achievement_toast(self) -> None:
+        if self._active_achievement_toast is None:
+            self._achievement_toast_rect = None
+            return
+        header, title = self._active_achievement_toast
+        sw, sh = self.screen.get_size()
+        sx = sw / 1280.0
+        sy = sh / 720.0
+        font_hdr = pygame.font.SysFont("arial", max(10, int(round(12 * sy))), bold=True)
+        font_ttl = pygame.font.SysFont("arial", max(13, int(round(15 * sy))), bold=True)
+        hdr_surf = font_hdr.render(header, True, (224, 184, 84))
+        ttl_surf = font_ttl.render(title, True, (240, 242, 248))
+        box_w = max(int(round(300 * sx)), max(hdr_surf.get_width(), ttl_surf.get_width()) + int(round(28 * sx)))
+        box_h = max(48, int(round(54 * sy)))
+        box_x = sw - box_w - int(round(16 * sx))
+        if self.session.current_mode == GameMode.EXPLORATION:
+            box_y = int(round(172 * sy))
+        elif self.session.current_mode == GameMode.COMBAT:
+            box_y = int(round(104 * sy))
+        else:
+            box_y = sh - box_h - int(round(62 * sy))
+        box = pygame.Rect(box_x, box_y, box_w, box_h)
+        self._achievement_toast_rect = box
+        pygame.draw.rect(self.screen, (18, 22, 36), box, border_radius=6)
+        pygame.draw.rect(self.screen, (224, 184, 84), box, width=2, border_radius=6)
+        self.screen.blit(hdr_surf, (box.x + 12, box.y + 8))
+        self.screen.blit(ttl_surf, (box.x + 12, box.y + 26))
 
     def run(self) -> None:
         """Run application game loop at 60 FPS."""

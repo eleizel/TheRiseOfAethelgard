@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from src.core.contracts import EquipmentStatDeltas
 from src.data.items import ITEM_REGISTRY, ItemType
 
 if TYPE_CHECKING:
@@ -48,6 +49,10 @@ class CampMenuController:
 
     def get_tab_labels(self) -> list[str]:
         return [tab.label for tab in MENU_TABS]
+
+    def get_manageable_members(self) -> list[Character]:
+        """Return active + reserve members for equipment and skill-tree management."""
+        return list(self.session.party.active_members) + list(self.session.party.reserve_members)
 
     # ------------------------------------------------------------------
     # Roster
@@ -199,11 +204,12 @@ class CampMenuController:
         eff = char.effective_stats
         char.current_hp = min(char.current_hp, eff.max_hp)
         char.current_mp = min(char.current_mp, eff.max_mp)
+        self.session.party.sync_equipment_upgrades()
         return MenuActionResult(True, msg, close_picker=True)
 
     def compute_equipment_stat_deltas(
         self, char: Character, slot_idx: int, candidate_id: str | None
-    ) -> dict[str, int | float]:
+    ) -> EquipmentStatDeltas:
         """Compute stat deltas (after - before) if char equips candidate_id in slot_idx."""
         before = char.effective_stats
         slots = [char.equipment.weapon, char.equipment.armor, char.equipment.accessory]
@@ -214,16 +220,16 @@ class CampMenuController:
                 item_def = ITEM_REGISTRY[item_id]
                 if item_def.stat_bonus:
                     after = after.add(item_def.stat_bonus)
-        return {
-            "max_hp": after.max_hp - before.max_hp,
-            "max_mp": after.max_mp - before.max_mp,
-            "attack": after.attack - before.attack,
-            "defense": after.defense - before.defense,
-            "magic_attack": after.magic_attack - before.magic_attack,
-            "magic_defense": after.magic_defense - before.magic_defense,
-            "speed": after.speed - before.speed,
-            "crit_chance": round(after.crit_chance - before.crit_chance, 4),
-        }
+        return EquipmentStatDeltas(
+            max_hp=after.max_hp - before.max_hp,
+            max_mp=after.max_mp - before.max_mp,
+            attack=after.attack - before.attack,
+            defense=after.defense - before.defense,
+            magic_attack=after.magic_attack - before.magic_attack,
+            magic_defense=after.magic_defense - before.magic_defense,
+            speed=after.speed - before.speed,
+            crit_chance=round(after.crit_chance - before.crit_chance, 4),
+        )
 
     def has_unlockable_skill_nodes(self, char: Character) -> bool:
         """Return True if char has at least one skill tree node currently unlockable."""
@@ -275,3 +281,86 @@ class CampMenuController:
         if self.session.save_game(slot_id=slot):
             return MenuActionResult(True, f"Game successfully saved to Slot {slot}!")
         return MenuActionResult(False, "Failed to save game!")
+
+    def heal_all_party(self) -> MenuActionResult:
+        """Heal injured living active party members using healing skills first, then poultices."""
+        from src.data.abilities import ABILITY_REGISTRY, AbilityElement, TargetScope
+
+        living = [m for m in self.session.party.active_members if m.is_alive]
+        injured = [m for m in living if m.current_hp < m.effective_stats.max_hp]
+        if not injured:
+            return MenuActionResult(False, "Party is already at full health.")
+
+        total_healed = 0
+        # 1. Try healing spells from living party members
+        for caster in living:
+            if not injured:
+                break
+            for ab_id in caster.learned_abilities:
+                ab = ABILITY_REGISTRY.get(ab_id)
+                if not ab or ab.element != AbilityElement.HEAL or ab.power <= 0:
+                    continue
+                if caster.current_mp < ab.mp_cost:
+                    continue
+                if ab.scope == TargetScope.ALL_ALLIES and len(injured) >= 2:
+                    caster.current_mp -= ab.mp_cost
+                    for target in injured:
+                        total_healed += target.heal(ab.power)
+                    injured = [m for m in living if m.current_hp < m.effective_stats.max_hp]
+                elif ab.scope == TargetScope.SINGLE_ALLY and injured:
+                    while injured and caster.current_mp >= ab.mp_cost:
+                        target = min(injured, key=lambda m: m.current_hp)
+                        caster.current_mp -= ab.mp_cost
+                        total_healed += target.heal(ab.power)
+                        injured = [m for m in living if m.current_hp < m.effective_stats.max_hp]
+
+        # 2. Fallback to basic HP consumables
+        if injured:
+            consumables = sorted(
+                (
+                    (it_id, ITEM_REGISTRY[it_id])
+                    for it_id, qty in self.session.party.inventory.items()
+                    if qty > 0
+                    and it_id in ITEM_REGISTRY
+                    and ITEM_REGISTRY[it_id].item_type == ItemType.CONSUMABLE
+                    and ITEM_REGISTRY[it_id].heal_hp > 0
+                    and not ITEM_REGISTRY[it_id].revive
+                ),
+                key=lambda pair: pair[1].value,
+            )
+            for it_id, it_def in consumables:
+                while injured and self.session.party.inventory.get(it_id, 0) > 0:
+                    if it_def.target_all_allies:
+                        self.session.party.remove_item(it_id, 1)
+                        for target in injured:
+                            total_healed += target.heal(it_def.heal_hp)
+                    else:
+                        target = min(injured, key=lambda m: m.current_hp)
+                        self.session.party.remove_item(it_id, 1)
+                        total_healed += target.heal(it_def.heal_hp)
+                    injured = [m for m in living if m.current_hp < m.effective_stats.max_hp]
+
+        if total_healed > 0:
+            return MenuActionResult(True, f"Healed party for +{total_healed} HP.")
+        return MenuActionResult(False, "No healing MP or consumables available.")
+
+    def respec_character_tree(
+        self, char: Character, allow_anywhere: bool = False
+    ) -> MenuActionResult:
+        """Reset char's base skill tree in Safe Zones if not yet Astral-bonded."""
+        from src.systems.exploration.encounter_system import EncounterSystem
+
+        if not allow_anywhere and self.session.map_id not in EncounterSystem.SAFE_ZONES:
+            return MenuActionResult(False, "Respec is only available in towns and inns.")
+
+        tree = self.session.skill_trees.get(char.id)
+        if tree is None:
+            return MenuActionResult(False, "Skill tree unavailable.")
+
+        bonds = getattr(self.session, "astral_bonds", [])
+        is_bonded = (
+            char.id in self.session.party.astral_bonds
+            or any(char.id in pair for pair in bonds)
+        )
+        ok, msg = tree.reset_base_tree(char, is_astral_bonded=is_bonded)
+        return MenuActionResult(ok, msg)

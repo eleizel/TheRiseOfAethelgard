@@ -237,6 +237,15 @@
       "width": 54,
       "height": 44,
       "dialogue_id": "oakhaven_inn_hostess"
+    },
+    {
+      "id": "bounty_board_oakhaven_trig",
+      "trigger_type": "dialogue",
+      "x": 220,
+      "y": 220,
+      "width": 36,
+      "height": 36,
+      "dialogue_id": "bounty_board_oakhaven"
     }
   ]
 }

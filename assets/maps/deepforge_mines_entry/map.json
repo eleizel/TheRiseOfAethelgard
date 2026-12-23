@@ -127,6 +127,17 @@
       "target_map_id": "deepforge_molten_heart",
       "target_x": 1160,
       "target_y": 360
+    },
+    {
+      "id": "deepforge_mines_entry_chest_1",
+      "trigger_type": "chest",
+      "x": 480,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "rune_ember",
+      "chest_qty": 1,
+      "chest_gold": 180
     }
   ]
 }

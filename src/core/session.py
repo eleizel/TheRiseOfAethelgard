@@ -10,6 +10,7 @@ from src.core.fsm import GameMode, StateMachine
 from src.core.persistence import SaveMemento
 from src.core.save_manager import SaveManager
 from src.core.session_persistence import SessionPersistenceService
+from src.core.settings import UserSettingsManager
 from src.entities.party import Party
 from src.systems.exploration.navigation_state import WorldNavigationState
 from src.systems.progression.progression_service import ProgressionService
@@ -25,11 +26,13 @@ class GameSession:
         event_bus: EventBus | None = None,
         save_manager: SaveManager | None = None,
         seed: int | None = None,
+        settings_manager: UserSettingsManager | None = None,
     ) -> None:
         self.seed = seed if seed is not None else random.randint(1, 1_000_000)
         self.rng = random.Random(self.seed)
         self.event_bus = event_bus or EventBus()
         self.save_manager = save_manager or SaveManager()
+        self.settings_manager = settings_manager or UserSettingsManager()
         self.fsm = StateMachine(initial_mode=GameMode.TITLE)
 
         self.navigation = WorldNavigationState()
@@ -41,6 +44,16 @@ class GameSession:
         self.quest_manager = QuestManager(event_bus=self.event_bus, party=self.party)
         self.play_time_seconds = 0.0
         self.combat: Any = None  # Populated when entering COMBAT mode
+        self.difficulty: str = self.settings_manager.settings.difficulty
+        self.settings_return_mode: GameMode = GameMode.TITLE
+        self.pre_combat_snapshot: Any = None
+        self.pending_combat_retry_return: bool = False
+        self.ng_plus_cycle: int = 0
+        self.opened_chests: list[str] = []
+        self.codex_data: dict[str, Any] = {}
+        self.astral_bonds: list[list[str]] = []
+        self.equipment_upgrades: dict[str, int] = {}
+        self.achievements: list[str] = []
 
     # ------------------------------------------------------------------
     # Navigation state delegation (preserves frozen public attributes)
@@ -155,7 +168,24 @@ class GameSession:
         return self.progression.has_character(self.party, char_id)
 
     def unlock_character(self, char_id: str, skill_points_bonus: int = 0) -> Any | None:
-        """Unlock a new companion at Rowan's current level with class stat growth applied."""
+        """Unlock a new companion at Rowan's current level (or restore NG+ inherited companion)."""
+        inherited = self.codex_data.get("ng_plus_inherited_companions", {})
+        if isinstance(inherited, dict) and char_id in inherited and not self.has_character(char_id):
+            from src.data.skill_trees import CHARACTER_TREES
+            from src.entities.character import Character
+            from src.systems.progression.skill_tree import CharacterSkillTree
+
+            payload = inherited.pop(char_id)
+            char = Character.from_dict(payload["character"])
+            self.party.add_character(char)
+            if payload.get("skill_tree"):
+                self.skill_trees[char_id] = CharacterSkillTree.from_dict(
+                    payload["skill_tree"], CHARACTER_TREES.get(char_id, {})
+                )
+            else:
+                self.progression.ensure_party_skill_trees(self.party, self.skill_trees)
+            self.party.sync_equipment_upgrades()
+            return char
         return self.progression.unlock_character(
             self.party, self.skill_trees, char_id, skill_points_bonus=skill_points_bonus
         )
@@ -184,3 +214,28 @@ class GameSession:
     def load_game(self, slot_id: int = 1) -> bool:
         """Load session from designated slot."""
         return self.persistence.load_slot(self, slot_id=slot_id)
+
+    def capture_combat_snapshot(self, enemies: list[Any] | None = None) -> None:
+        """Capture a pre-combat snapshot for instant Retry / Re-equip & Retry."""
+        from src.systems.combat.combat_service import CombatRetryService
+
+        target_enemies = enemies if enemies is not None else (
+            getattr(self.combat, "enemies", []) if self.combat is not None else []
+        )
+        self.pre_combat_snapshot = CombatRetryService.capture_snapshot(
+            self, target_enemies, difficulty=self.difficulty
+        )
+
+    def retry_combat(self, keep_current_equipment: bool = False) -> bool:
+        """Restore pre-combat snapshot and restart combat."""
+        if self.pre_combat_snapshot is None:
+            return False
+        from src.systems.combat.combat_service import CombatRetryService
+
+        CombatRetryService.restore_and_build_combat(
+            self,
+            self.pre_combat_snapshot,
+            keep_current_equipment=keep_current_equipment,
+        )
+        self.pending_combat_retry_return = False
+        return self.transition_to(GameMode.COMBAT)

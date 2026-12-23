@@ -136,6 +136,17 @@
       "target_y": 360,
       "required_flag": "whitebridge_east_unlocked",
       "locked_dialogue_id": "whitebridge_east_locked"
+    },
+    {
+      "id": "whitebridge_hamlet_chest_1",
+      "trigger_type": "chest",
+      "x": 96,
+      "y": 224,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "tarnished_censer_fragment",
+      "chest_qty": 2,
+      "chest_gold": 180
     }
   ]
 }

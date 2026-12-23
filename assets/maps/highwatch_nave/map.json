@@ -147,6 +147,17 @@
       "target_y": 630,
       "required_flag": "highwatch_prisms_unlocked",
       "locked_dialogue_id": "highwatch_summit_locked"
+    },
+    {
+      "id": "highwatch_nave_chest_1",
+      "trigger_type": "chest",
+      "x": 576,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "healing_poultice",
+      "chest_qty": 2,
+      "chest_gold": 320
     }
   ]
 }

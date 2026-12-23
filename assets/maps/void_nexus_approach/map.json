@@ -183,6 +183,17 @@
       "target_y": 630,
       "required_flag": "void_pillars_destroyed",
       "locked_dialogue_id": "void_core_locked"
+    },
+    {
+      "id": "void_nexus_approach_chest_1",
+      "trigger_type": "chest",
+      "x": 576,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "astral_void_sliver",
+      "chest_qty": 3,
+      "chest_gold": 520
     }
   ]
 }

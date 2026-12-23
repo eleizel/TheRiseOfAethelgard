@@ -18,6 +18,7 @@ from pygame_gui.elements import (
 from src.core.events import AudioCue
 from src.core.fsm import GameMode
 from src.data.items import ITEM_REGISTRY, ItemDefinition, ItemType
+from src.entities.item_models import format_item_special_effects
 from src.frontends.pygame_ce.input_handler import (
     get_mouse_wheel_delta,
     is_ui_button_hovered,
@@ -28,6 +29,7 @@ from src.frontends.pygame_ce.ui_manager import (
     attach_ornate_corners,
     ensure_row_visible,
     set_button_selected,
+    set_fitted_text,
 )
 from src.systems.shop.shop_system import (
     SHOP_REGISTRY,
@@ -55,12 +57,14 @@ class ShopView:
         view_width: int = 640,
         view_height: int = 360,
         ui_manager: GameUIManager | None = None,
+        gamepad: Any = None,
     ) -> None:
         self.session = session
         self.music_engine = music_engine
         self.view_width = view_width
         self.view_height = view_height
         self.ui_manager = ui_manager or GameUIManager()
+        self.gamepad = gamepad
 
         self.shop_id: str = "oakhaven_shop"
         self.mode: str = "BUY"  # "BUY" | "SELL"
@@ -75,6 +79,7 @@ class ShopView:
         self._status_label: UILabel | None = None
         self._buy_tab_btn: UIButton | None = None
         self._sell_tab_btn: UIButton | None = None
+        self._forge_btn: UIButton | None = None
         self._junk_btn: UIButton | None = None
         self._scroll: UIScrollingContainer | None = None
         self._scroll_y: float = 0.0
@@ -110,6 +115,7 @@ class ShopView:
         self._status_label = None
         self._buy_tab_btn = None
         self._sell_tab_btn = None
+        self._forge_btn = None
         self._junk_btn = None
         self._scroll = None
         self._row_buttons.clear()
@@ -163,6 +169,9 @@ class ShopView:
                     self.session.event_bus.emit_audio(AudioCue.CLICK)
                     self._rebuild_ui()
                 return
+            if self._forge_btn is not None and event.ui_element == self._forge_btn:
+                self._dispatch_shop_key(pygame.K_f)
+                return
             if event.ui_element == self._junk_btn:
                 self._dispatch_shop_key(pygame.K_j)
                 return
@@ -214,6 +223,12 @@ class ShopView:
         if event.key == pygame.K_ESCAPE:
             self.session.event_bus.emit_audio(AudioCue.CANCEL)
             self.session.transition_to(GameMode.EXPLORATION)
+            return
+
+        shop = SHOP_REGISTRY.get(self.shop_id)
+        if event.key == pygame.K_f and shop is not None and shop.shop_type == ShopType.ARMORY:
+            self.session.event_bus.emit_audio(AudioCue.SELECT)
+            self.session.transition_to(GameMode.FORGE)
             return
 
         if event.key in (pygame.K_q, pygame.K_e):
@@ -324,13 +339,14 @@ class ShopView:
             cur_tier = party_armory_tier(self.session.party.average_active_level)
             tier_txt = f"  •  Party Lv.{avg_lvl} (Tier {cur_tier})"
 
-        UILabel(
+        hdr_lbl = UILabel(
             relative_rect=r(48, 16, 760, 40),
-            text=f"{shop.name} — {shop.city_name}{tier_txt}",
+            text="",
             manager=mgr,
             container=self._root_panel,
             object_id=ObjectID(class_id="@header_label"),
         )
+        set_fitted_text(hdr_lbl, f"{shop.name} — {shop.city_name}{tier_txt}")
         self._gold_label = UILabel(
             relative_rect=r(1000, 18, 240, 36),
             text=f"Gold: {self.session.party.gold} G",
@@ -340,20 +356,32 @@ class ShopView:
         )
 
         # Tabs + Sell All Junk button
+        from src.core.i18n import t_or
+
         self._buy_tab_btn = UIButton(
             relative_rect=r(48, 66, 170, 40),
-            text="Buy",
+            text=t_or("shop.buy", "Buy"),
             manager=mgr,
             container=self._root_panel,
             object_id=ObjectID(class_id="@rpg_tab_active" if self.mode == "BUY" else "@rpg_tab"),
         )
         self._sell_tab_btn = UIButton(
             relative_rect=r(228, 66, 170, 40),
-            text="Sell",
+            text=t_or("shop.sell", "Sell"),
             manager=mgr,
             container=self._root_panel,
             object_id=ObjectID(class_id="@rpg_tab_active" if self.mode == "SELL" else "@rpg_tab"),
         )
+        if shop.shop_type == ShopType.ARMORY:
+            self._forge_btn = UIButton(
+                relative_rect=r(690, 66, 220, 40),
+                text="[F] Blacksmith Forge",
+                manager=mgr,
+                container=self._root_panel,
+                object_id=ObjectID(class_id="@rpg_button_selected"),
+            )
+        else:
+            self._forge_btn = None
         junk_units, junk_gold = calculate_junk_summary(self.session.party)
         junk_text = f"[J] Sell All Junk (+{junk_gold} G)" if junk_units > 0 else "[J] Sell All Junk (0 G)"
         self._junk_btn = UIButton(
@@ -374,14 +402,16 @@ class ShopView:
         )
         self._status_label = UILabel(
             relative_rect=r(16, 8, 560, 28),
-            text=self.status_message,
+            text="",
             manager=mgr,
             container=footer,
             object_id=ObjectID(class_id="@sub_header_label"),
         )
+        set_fitted_text(self._status_label, self.status_message)
+        forge_hint = "  [F] Forge" if shop.shop_type == ShopType.ARMORY else ""
         UILabel(
             relative_rect=r(580, 8, 596, 28),
-            text="[Q/E] Buy/Sell  [W/S] Item  [A/D] Qty  [ENTER] Confirm  [J] Junk  [ESC] Exit",
+            text=f"[Q/E] Buy/Sell  [W/S] Item  [A/D] Qty  [ENTER] Confirm  [J] Junk{forge_hint}  [ESC] Exit",
             manager=mgr,
             container=footer,
             object_id=ObjectID(class_id="@footer_label"),
@@ -400,7 +430,7 @@ class ShopView:
             if self._gold_label is not None:
                 self._gold_label.set_text(f"Gold: {self.session.party.gold} G")
             if self._status_label is not None:
-                self._status_label.set_text(self.status_message)
+                set_fitted_text(self._status_label, self.status_message)
             if self._buy_tab_btn is not None:
                 set_button_selected(self._buy_tab_btn, self.mode == "BUY", "@rpg_tab", "@rpg_tab_active")
             if self._sell_tab_btn is not None:
@@ -431,7 +461,7 @@ class ShopView:
         self._qty_label = None
 
         self._list_container = UIContainer(
-            relative_rect=r(0, 0, 1280, 720),
+            relative_rect=pygame.Rect((0, 0), self._root_panel.get_container().get_size()),
             manager=mgr,
             container=self._root_panel,
         )
@@ -460,6 +490,7 @@ class ShopView:
             relative_rect=scroll_rect,
             manager=mgr,
             container=left_panel,
+            allow_scroll_x=False,
         )
 
         row_h = 46
@@ -546,39 +577,39 @@ class ShopView:
         verb = "Buy" if is_buy else "Sell"
         total = unit_price * self.quantity
         self._qty_minus_btn = UIButton(
-            relative_rect=r(28, 450, 40, 36),
+            relative_rect=r(20, 450, 38, 36),
             text="-",
             manager=mgr,
             container=right_panel,
-            object_id=ObjectID(class_id="@rpg_button"),
+            object_id=ObjectID(class_id="@hud_btn"),
         )
         self._qty_label = UILabel(
-            relative_rect=r(74, 450, 210, 36),
+            relative_rect=r(64, 450, 230, 36),
             text=f"{verb} Qty: {self.quantity} ({total} G)",
             manager=mgr,
             container=right_panel,
             object_id=ObjectID(class_id="@sub_header_label"),
         )
         self._qty_plus_btn = UIButton(
-            relative_rect=r(290, 450, 40, 36),
+            relative_rect=r(298, 450, 38, 36),
             text="+",
             manager=mgr,
             container=right_panel,
-            object_id=ObjectID(class_id="@rpg_button"),
+            object_id=ObjectID(class_id="@hud_btn"),
         )
         self._confirm_btn = UIButton(
-            relative_rect=r(338, 450, 120, 36),
+            relative_rect=r(344, 450, 120, 36),
             text=verb,
             manager=mgr,
             container=right_panel,
-            object_id=ObjectID(class_id="@rpg_button_selected"),
+            object_id=ObjectID(class_id="@hud_btn_selected"),
         )
         self._exit_btn = UIButton(
-            relative_rect=r(464, 450, 100, 36),
+            relative_rect=r(470, 450, 96, 36),
             text="Exit",
             manager=mgr,
             container=right_panel,
-            object_id=ObjectID(class_id="@rpg_button"),
+            object_id=ObjectID(class_id="@hud_btn"),
         )
 
     def _update_in_place(self) -> None:
@@ -619,9 +650,7 @@ class ShopView:
             self._detail_box.set_text(self._format_detail_html(sel_item, unit_price, is_buy))
         if self._qty_label is not None:
             verb = "Buy" if is_buy else "Sell"
-            self._qty_label.set_text(
-                f"{verb} Qty: < {self.quantity} >   Total: {unit_price * self.quantity} G   [ENTER] Confirm"
-            )
+            set_fitted_text(self._qty_label, f"{verb} Qty: {self.quantity} ({unit_price * self.quantity} G)")
 
     def _format_detail_html(self, item: ItemDefinition, unit_price: int, is_buy: bool) -> str:
         bonuses: list[str] = []
@@ -642,6 +671,9 @@ class ShopView:
             if sb.crit_chance:
                 bonuses.append(f"+{int(round(sb.crit_chance * 100))}% CRIT")
         bonus_line = f"<br><font color='#8CD8FF'>Bonuses: {', '.join(bonuses)}</font>" if bonuses else ""
+        special_effects = format_item_special_effects(item)
+        if special_effects:
+            bonus_line += f"<br><font color='#FFD573'>Effects: {' | '.join(special_effects)}</font>"
         tier_tag = f"  •  Tier {item.tier}" if item.tier > 0 else ""
         price_label = "Price" if is_buy else "Sell Value"
 

@@ -70,6 +70,8 @@ class HD2DRenderer:
         self._vignette: pygame.Surface | None = None
         self._particles: list[dict] = []
         self._character_animations: dict[str, dict[str, list[pygame.Surface]]] = {}
+        self.astral_resonance_active: bool = False
+        self._chest_surfaces: tuple[pygame.Surface, pygame.Surface] | None = None
 
         self._init_tile_textures()
         self._init_vignette()
@@ -394,6 +396,30 @@ class HD2DRenderer:
             pygame.draw.line(surf, (45, 28, 16), (screen_x + 10, screen_y + 24), (screen_x - 2, screen_y + 8), 4)
             pygame.draw.line(surf, (45, 28, 16), (screen_x + 38, screen_y + 24), (screen_x + 50, screen_y + 8), 4)
 
+    def _get_chest_surfaces(self) -> tuple[pygame.Surface, pygame.Surface]:
+        if self._chest_surfaces is not None:
+            return self._chest_surfaces
+        closed = pygame.Surface((32, 32), pygame.SRCALPHA)
+        prop_path = Path(__file__).resolve().parents[3] / "assets" / "sprites" / "props" / "wooden_heirloom_chest.png"
+        if prop_path.exists():
+            try:
+                raw = pygame.image.load(str(prop_path))
+                if pygame.display.get_surface() is not None:
+                    raw = raw.convert_alpha()
+                closed = pygame.transform.smoothscale(raw, (32, 32))
+            except Exception:
+                pass
+        if closed.get_at((16, 16)).a == 0:
+            pygame.draw.rect(closed, (130, 82, 42), (4, 10, 24, 18), border_radius=3)
+            pygame.draw.rect(closed, (224, 184, 76), (4, 10, 24, 18), 2, border_radius=3)
+            pygame.draw.rect(closed, (240, 200, 90), (13, 16, 6, 6))
+
+        opened = closed.copy()
+        opened.fill((110, 110, 120, 255), special_flags=pygame.BLEND_RGBA_MULT)
+        pygame.draw.rect(opened, (24, 20, 32, 230), (6, 12, 20, 6))
+        self._chest_surfaces = (closed, opened)
+        return self._chest_surfaces
+
     def render_map(
         self,
         dest_surf: pygame.Surface,
@@ -404,8 +430,9 @@ class HD2DRenderer:
         player_y: float,
         player_moving: bool,
         player_facing: str,
-        time_sec: float,
+        time_sec: float = 0.0,
         player_animation_time: float | None = None,
+        opened_chests: set[str] | frozenset[str] = frozenset(),
     ) -> None:
         """Render complete HD-2D frame with Y-sorting, dynamic lighting, and particles."""
         # 1. Ground / Background Canvas Layer
@@ -481,6 +508,22 @@ class HD2DRenderer:
                     (prop.sort_y, lambda p=prop, x=sx, y=sy: self.draw_prop(dest_surf, p, x, y, time_sec))
                 )
 
+        # Add Persistent Chests
+        closed_surf, opened_surf = self._get_chest_surfaces()
+        for trig in tilemap.triggers:
+            if trig.trigger_type != "chest":
+                continue
+            if (
+                trig.x + trig.width >= cam_x
+                and trig.x <= cam_x + self.width
+                and trig.y + trig.height >= cam_y
+                and trig.y <= cam_y + self.height
+            ):
+                sx = int(trig.x - cam_x)
+                sy = int(trig.y - cam_y)
+                c_surf = opened_surf if trig.id in opened_chests else closed_surf
+                draw_queue.append((trig.y + trig.height, lambda s=c_surf, x=sx, y=sy: dest_surf.blit(s, (x, y))))
+
         # Add Player Character
         player_screen_x = int(player_x - cam_x)
         player_screen_y = int(player_y - cam_y)
@@ -505,7 +548,11 @@ class HD2DRenderer:
 
         # 3. HD-2D Dynamic Lighting Pass
         darkness = pygame.Surface((self.width, self.height))
-        darkness.fill(tilemap.ambient_light)
+        if self.astral_resonance_active:
+            ar, ag, ab = tilemap.ambient_light
+            darkness.fill((min(255, int(ar * 0.92 + 24)), max(0, int(ag * 0.78)), min(255, int(ab * 0.95 + 36))))
+        else:
+            darkness.fill(tilemap.ambient_light)
 
         # Gather point lights from map props + player lantern
         lights: list[LightSource] = []

@@ -561,7 +561,7 @@ class PartyView:
         self._reserve_cards.clear()
 
         self._list_container = UIContainer(
-            relative_rect=r(0, 0, 600, 536),
+            relative_rect=pygame.Rect((0, 0), self._left_panel.get_container().get_size()),
             manager=mgr,
             container=self._left_panel,
         )
@@ -602,14 +602,14 @@ class PartyView:
                 base_name = f"{slot + 1}. {char.name}{lock_tag}"
                 prefix = "> " if is_sel else ""
                 name_lbl = UILabel(
-                    relative_rect=r(66, 4, 260, 28),
+                    relative_rect=r(66, 3, 258, 26),
                     text=f"{prefix}{base_name}",
                     manager=mgr,
                     container=card,
                     object_id=ObjectID(class_id="@sub_header_label" if is_sel else "label"),
                 )
                 UILabel(
-                    relative_rect=r(66, 30, 260, 26),
+                    relative_rect=r(66, 31, 258, 23),
                     text=f"{char.class_id.replace('_', ' ').title()} • Lv.{char.level}",
                     manager=mgr,
                     container=card,
@@ -652,7 +652,7 @@ class PartyView:
                 )
 
         UILabel(
-            relative_rect=r(28, 316, 540, 26),
+            relative_rect=r(28, 312, 540, 26),
             text=f"Reserve Bench ({len(party.reserve_members)})",
             manager=mgr,
             container=self._list_container,
@@ -661,7 +661,7 @@ class PartyView:
 
         if not party.reserve_members:
             UILabel(
-                relative_rect=r(36, 352, 520, 28),
+                relative_rect=r(36, 348, 520, 28),
                 text="(No companions currently in reserve)",
                 manager=mgr,
                 container=self._list_container,
@@ -671,14 +671,14 @@ class PartyView:
             visible_reserves = party.reserve_members[start_r : start_r + 3]
             for offset, r_char in enumerate(visible_reserves):
                 r_idx = start_r + offset
-                y = 348 + offset * 58
+                y = 342 + offset * 60
                 is_sel = (
                     (sel_kind == "reserve" and sel_idx == r_idx and self.swap_mode is None)
                     or (self.swap_mode == "active_to_reserve" and self.swap_target_idx == r_idx)
                 )
                 is_src = self.swap_mode == "reserve_to_active" and self.swap_source_idx == r_idx
                 card = UIPanel(
-                    relative_rect=r(26, y, 548, 52),
+                    relative_rect=r(26, y, 548, 56),
                     starting_height=3,
                     manager=mgr,
                     container=self._list_container,
@@ -687,7 +687,7 @@ class PartyView:
                 prt = self.sprite_manager.get_portrait(r_char.id, size=40)
                 if prt is not None:
                     UIImage(
-                        relative_rect=r(8, 6, 40, 40),
+                        relative_rect=r(8, 8, 40, 40),
                         image_surface=prt,
                         manager=mgr,
                         container=card,
@@ -701,7 +701,7 @@ class PartyView:
                     object_id=ObjectID(class_id="@sub_header_label" if is_sel else "label"),
                 )
                 UILabel(
-                    relative_rect=r(58, 25, 260, 24),
+                    relative_rect=r(58, 29, 260, 22),
                     text=f"{r_char.class_id.replace('_', ' ').title()} • Lv.{r_char.level}",
                     manager=mgr,
                     container=card,
@@ -709,7 +709,7 @@ class PartyView:
                 )
                 r_eff = r_char.effective_stats
                 StatBar(
-                    relative_rect=r(326, 4, 210, 20),
+                    relative_rect=r(326, 5, 210, 20),
                     manager=mgr,
                     prefix="HP",
                     current_value=r_char.current_hp,
@@ -718,7 +718,7 @@ class PartyView:
                     object_id=ObjectID(object_id="#hp_bar"),
                 )
                 StatBar(
-                    relative_rect=r(326, 28, 210, 20),
+                    relative_rect=r(326, 29, 210, 20),
                     manager=mgr,
                     prefix="MP",
                     current_value=r_char.current_mp,

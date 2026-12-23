@@ -74,6 +74,17 @@
       "target_map_id": "royal_crypts_ossuary",
       "target_x": 640,
       "target_y": 990
+    },
+    {
+      "id": "royal_crypts_hall_chest_1",
+      "trigger_type": "chest",
+      "x": 512,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "crypt_silver_filigree",
+      "chest_qty": 2,
+      "chest_gold": 360
     }
   ]
 }

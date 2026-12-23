@@ -24,6 +24,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.WEAPON,
         value=180,
         stat_bonus=Stats(attack=12, magic_attack=4, crit_chance=0.05),
+        on_hit_status=(("BURN", 0.30),),
     ),
     "sunwarden_blade": ItemDefinition(
         id="sunwarden_blade",
@@ -32,6 +33,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.WEAPON,
         value=150,
         stat_bonus=Stats(attack=18, defense=3, max_hp=20),
+        on_hit_status=(("BLIND", 0.25),),
     ),
     "cedar_staff": ItemDefinition(
         id="cedar_staff",
@@ -64,6 +66,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.WEAPON,
         value=45,
         stat_bonus=Stats(attack=11, speed=4, crit_chance=0.06),
+        on_hit_status=(("BLEED", 0.30),),
     ),
     "shadow_fang": ItemDefinition(
         id="shadow_fang",
@@ -72,6 +75,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.WEAPON,
         value=160,
         stat_bonus=Stats(attack=20, speed=6, crit_chance=0.10),
+        on_hit_status=(("POISON", 0.35),),
     ),
     "arcane_wand": ItemDefinition(
         id="arcane_wand",
@@ -105,6 +109,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.ARMOR,
         value=180,
         stat_bonus=Stats(defense=16, magic_defense=5, max_hp=45),
+        status_immunities=("STUN", "BLEED"),
     ),
     "herbalist_tunic": ItemDefinition(
         id="herbalist_tunic",
@@ -129,6 +134,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.ARMOR,
         value=165,
         stat_bonus=Stats(max_hp=35, magic_attack=6, defense=5),
+        passive_statuses=("REGEN",),
     ),
     "shadow_leather": ItemDefinition(
         id="shadow_leather",
@@ -145,6 +151,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.ARMOR,
         value=150,
         stat_bonus=Stats(defense=10, speed=6, crit_chance=0.04),
+        status_immunities=("BLIND",),
     ),
     "scholar_robes": ItemDefinition(
         id="scholar_robes",
@@ -170,6 +177,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.ACCESSORY,
         value=50,
         stat_bonus=Stats(max_hp=15, max_mp=10),
+        status_immunities=("POISON",),
     ),
     "swift_pendant": ItemDefinition(
         id="swift_pendant",
@@ -178,6 +186,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.ACCESSORY,
         value=75,
         stat_bonus=Stats(speed=5),
+        passive_statuses=("SPEED_UP",),
     ),
     # Rachel (Orchid Witch) Equipment
     "orchid_wand": ItemDefinition(
@@ -195,6 +204,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.WEAPON,
         value=175,
         stat_bonus=Stats(magic_attack=24, max_mp=30, crit_chance=0.05),
+        on_hit_status=(("WEAKEN", 0.25),),
     ),
     "witchfire_shawl": ItemDefinition(
         id="witchfire_shawl",
@@ -203,6 +213,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.ARMOR,
         value=45,
         stat_bonus=Stats(defense=4, magic_defense=10, max_mp=15),
+        on_hit_received_status=(("BURN", 0.30),),
     ),
     "orchid_hairpin": ItemDefinition(
         id="orchid_hairpin",
@@ -211,6 +222,7 @@ EQUIPMENT_ITEMS: Final[dict[str, ItemDefinition]] = {
         item_type=ItemType.ACCESSORY,
         value=90,
         stat_bonus=Stats(magic_attack=6, max_mp=15, speed=2),
+        status_immunities=("POISON", "WEAKEN"),
     ),
     # Sister Valora (Cleric) & Act I Progression Equipment
     "sunlit_censer": ItemDefinition(

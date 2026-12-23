@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import html
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pygame
 from pygame_gui.core import ObjectID, UIContainer
@@ -18,6 +18,7 @@ from pygame_gui.elements import (
 
 from src.core.fsm import GameMode
 from src.data.items import ITEM_REGISTRY, ItemType
+from src.entities.item_models import format_item_special_effects
 from src.frontends.pygame_ce.combat_animator import EnemySpriteManager
 from src.frontends.pygame_ce.input_handler import (
     get_mouse_wheel_delta,
@@ -30,6 +31,7 @@ from src.frontends.pygame_ce.ui_manager import (
     StatBar,
     attach_ornate_corners,
     ensure_row_visible,
+    set_fitted_text,
 )
 from src.systems.menu.menu_controller import CampMenuController
 
@@ -47,12 +49,14 @@ class MenuView:
         view_width: int = 640,
         view_height: int = 360,
         ui_manager: GameUIManager | None = None,
+        gamepad: Any = None,
     ) -> None:
         self.session = session
         self.music_engine = music_engine
         self.view_width = view_width
         self.view_height = view_height
         self.ui_manager = ui_manager or GameUIManager()
+        self.gamepad = gamepad
         self.controller = CampMenuController(session)
 
         self.tabs = self.controller.get_tab_labels()
@@ -74,6 +78,8 @@ class MenuView:
         self.inventory_target_picker = False
         self.target_char_index = 0
         self.roster_reordering = False
+        self.astral_weaving_open = False
+        self.codex_open = False
 
         self.status_message = ""
         self.time_sec = 0.0
@@ -118,6 +124,10 @@ class MenuView:
         self._inv_picker_buttons: list[UIButton] = []
         self._equip_picker_buttons: list[UIButton] = []
         self._skill_tree_panel: UIPanel | None = None
+        self._astral_weaving_btn: UIButton | None = None
+        self._astral_modal = None
+        self._codex_btn: UIButton | None = None
+        self._codex_modal = None
         self._dirty_ui = False
 
     def on_enter(self) -> None:
@@ -130,9 +140,21 @@ class MenuView:
         self.equipment_picking = False
         self.inventory_target_picker = False
         self.roster_reordering = False
+        self.astral_weaving_open = False
+        self.codex_open = False
         self.status_message = "Viewing Roster"
         self._rebuild_ui()
 
+
+    def _close_menu(self) -> None:
+        if getattr(self.session, "pending_combat_retry_return", False):
+            self.session.retry_combat(keep_current_equipment=True)
+            return
+        self.session.transition_to(GameMode.EXPLORATION)
+
+    def _open_settings_from_menu(self) -> None:
+        self.session.settings_return_mode = GameMode.MENU
+        self.session.transition_to(GameMode.SETTINGS)
 
     def on_exit(self) -> None:
         if self._modal_panel is not None:
@@ -160,6 +182,15 @@ class MenuView:
         self._skill_node_rects.clear()
         self._skill_desc_box = None
         self._skill_sig = None
+        self._skill_tree_panel = None
+        self._astral_weaving_btn = None
+        if self._astral_modal is not None:
+            self._astral_modal.kill()
+            self._astral_modal = None
+        self._codex_btn = None
+        if self._codex_modal is not None:
+            self._codex_modal.kill()
+            self._codex_modal = None
         self._inv_buttons.clear()
         self._inv_scroll = None
         self._inv_desc_box = None
@@ -176,6 +207,12 @@ class MenuView:
 
 
     def handle_event(self, event: pygame.event.Event) -> None:
+        if self.astral_weaving_open and self._astral_modal is not None:
+            self._astral_modal.handle_event(event)
+            return
+        if self.codex_open and self._codex_modal is not None:
+            self._codex_modal.handle_event(event)
+            return
         if is_ui_button_hovered(event):
             from src.frontends.pygame_ce.ui_manager import set_button_selected
 
@@ -203,6 +240,10 @@ class MenuView:
                         self.item_index = idx
                         self._rebuild_ui()
                         return
+            elif tab == "Skill Trees":
+                if self._astral_weaving_btn is not None and event.ui_element == self._astral_weaving_btn:
+                    self._dispatch_menu_key(pygame.K_f)
+                    return
             elif tab == "Save Game":
                 for idx, (btn, _lbl) in enumerate(self._save_buttons):
                     if event.ui_element == btn and self.save_slot_index != idx:
@@ -234,11 +275,14 @@ class MenuView:
                         return
                 return
 
+            if self._codex_btn is not None and event.ui_element == self._codex_btn:
+                self._dispatch_menu_key(pygame.K_c)
+                return
             for idx, btn in enumerate(self._tab_buttons):
                 if event.ui_element == btn:
                     self.active_tab_idx = idx
                     if self.tabs[idx] == "Return":
-                        self.session.transition_to(GameMode.EXPLORATION)
+                        self._close_menu()
                         return
                     self._on_tab_switched()
                     self._rebuild_ui()
@@ -266,6 +310,10 @@ class MenuView:
                             self._rebuild_ui()
 
                         return
+            elif tab == "Skill Trees":
+                if self._astral_weaving_btn is not None and event.ui_element == self._astral_weaving_btn:
+                    self._dispatch_menu_key(pygame.K_f)
+                    return
             elif tab == "Save Game":
                 for idx, (btn, _lbl) in enumerate(self._save_buttons):
                     if event.ui_element == btn:
@@ -314,8 +362,54 @@ class MenuView:
 
             return
 
+        if self.astral_weaving_open:
+            if event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE, pygame.K_f):
+                self.astral_weaving_open = False
+                self.status_message = "Closed Astral Weaving."
+                self._rebuild_ui()
+            return
+
+        if self.codex_open:
+            if event.key in (pygame.K_ESCAPE, pygame.K_BACKSPACE, pygame.K_c):
+                self.codex_open = False
+                if self._codex_modal is not None:
+                    self._codex_modal.kill()
+                    self._codex_modal = None
+                self.status_message = f"Viewing {self.tabs[self.active_tab_idx]}"
+                self._rebuild_ui()
+            return
+
         if event.key == pygame.K_ESCAPE:
-            self.session.transition_to(GameMode.EXPLORATION)
+            self._close_menu()
+            return
+
+        if event.key == pygame.K_c:
+            from src.frontends.pygame_ce.views.codex_modal import CodexModal
+            from src.systems.codex.codex_service import CodexService
+
+            seen, total = CodexService.get_completion_summary(self.session)
+            heading, _recap = CodexService.build_story_recap(self.session)
+            self.codex_open = True
+
+            def _on_codex_close() -> None:
+                self.codex_open = False
+                self._codex_modal = None
+                self.status_message = f"Viewing {self.tabs[self.active_tab_idx]}"
+                self._rebuild_ui()
+
+            self._codex_modal = CodexModal(self.session, self.ui_manager, on_close=_on_codex_close)
+            self.status_message = f"Codex: {seen}/{total} Enemies | {heading} | [ESC] Back"
+            self._rebuild_ui()
+            return
+
+        if event.key == pygame.K_o:
+            self._open_settings_from_menu()
+            return
+
+        if event.key == pygame.K_h:
+            res = self.controller.heal_all_party()
+            self.status_message = res.message
+            self._rebuild_ui()
             return
 
         if event.key == pygame.K_q:
@@ -332,6 +426,53 @@ class MenuView:
             return
 
         tab = self.tabs[self.active_tab_idx]
+        if tab == "Skill Trees" and event.key == pygame.K_f:
+            from src.frontends.pygame_ce.views.astral_weaving_modal import AstralWeavingModal
+            from src.systems.progression.astral_weaving import AstralWeavingService
+
+            members = self.controller.get_manageable_members()
+            if members and self.char_index < len(members):
+                char = members[self.char_index]
+                tree = self.session.skill_trees.get(char.id)
+                if AstralWeavingService.is_tree_complete(tree):
+                    self.astral_weaving_open = True
+
+                    def _on_close() -> None:
+                        self.astral_weaving_open = False
+                        self._astral_modal = None
+                        self._rebuild_ui()
+
+                    def _on_status(msg: str) -> None:
+                        self.status_message = msg
+                        if self._status_label is not None:
+                            self._status_label.set_text(msg)
+
+                    def _on_bond_dlg(dlg_tree) -> None:
+                        self.astral_weaving_open = False
+                        self._astral_modal = None
+                        self.session.pending_banter_tree = dlg_tree
+                        self.session.transition_to(GameMode.DIALOGUE)
+
+                    self._astral_modal = AstralWeavingModal(
+                        self.session,
+                        self.ui_manager,
+                        char,
+                        on_close=_on_close,
+                        on_status=_on_status,
+                        on_bond_dialogue=_on_bond_dlg,
+                    )
+                    self.status_message = f"Astral Weaving ({char.name}) | [ESC] Back"
+                else:
+                    self.status_message = f"{char.name} must complete their base skill tree first."
+                self._rebuild_ui()
+            return
+        if tab == "Skill Trees" and event.key == pygame.K_r:
+            members = self.controller.get_manageable_members()
+            if members and self.char_index < len(members):
+                res = self.controller.respec_character_tree(members[self.char_index])
+                self.status_message = res.message
+                self._rebuild_ui()
+            return
         if tab == "Roster":
             self._handle_roster_input(event)
         elif tab == "Quests":
@@ -346,7 +487,7 @@ class MenuView:
             self._handle_save_input(event)
         elif tab == "Return":
             if event.key in (pygame.K_RETURN, pygame.K_SPACE):
-                self.session.transition_to(GameMode.EXPLORATION)
+                self._close_menu()
                 return
 
         self._rebuild_ui()
@@ -371,22 +512,30 @@ class MenuView:
                     self.slot_index = idx
                     self._dispatch_menu_key(pygame.K_RETURN)
                     return
-        elif tab == "Skill Trees" and self._skill_tree_panel is not None:
-            panel_rect = self._skill_tree_panel.get_abs_rect()
-            if panel_rect.collidepoint(pos):
-                rel_pos = (pos[0] - panel_rect.left, pos[1] - panel_rect.top)
-                for r_idx, row in enumerate(self._skill_rows):
-                    for c_idx, nid in enumerate(row):
-                        rect = self._skill_node_rects.get(nid)
-                        if rect is not None and rect.collidepoint(rel_pos):
-                            if self.node_index == r_idx and self.skill_col_index == c_idx:
-                                self._dispatch_menu_key(pygame.K_RETURN)
-                            else:
-                                self.node_index = r_idx
-                                self.skill_col_index = c_idx
-                                self._skill_header_focused = False
-                                self._rebuild_ui()
+        elif tab == "Skill Trees" and self._skill_canvas_img is not None:
+            canvas_rect = self._skill_canvas_img.get_abs_rect()
+            if canvas_rect.collidepoint(pos):
+                members = self.controller.get_manageable_members()
+                if not members:
+                    return
+                char = members[min(self.char_index, len(members) - 1)]
+                tree = self.session.skill_trees.get(char.id)
+                if not tree or not tree.nodes:
+                    return
+                node_ids = list(tree.nodes.keys())
+                rel_pos = (pos[0] - canvas_rect.left, pos[1] - canvas_rect.top)
+                for nid, rect in self._skill_node_rects.items():
+                    if rect.collidepoint(rel_pos):
+                        if nid not in tree.nodes:
                             return
+                        target_idx = node_ids.index(nid)
+                        if self.node_index == target_idx and not self._skill_header_focused:
+                            self._dispatch_menu_key(pygame.K_RETURN)
+                        else:
+                            self.node_index = target_idx
+                            self._skill_header_focused = False
+                            self._rebuild_ui()
+                        return
     def _on_tab_switched(self) -> None:
         self.quest_index = 0
         self.item_index = 0
@@ -398,6 +547,8 @@ class MenuView:
         self.equipment_picking = False
         self.inventory_target_picker = False
         self.roster_reordering = False
+        self.astral_weaving_open = False
+        self.codex_open = False
         self.status_message = f"Viewing {self.tabs[self.active_tab_idx]}"
 
     def _handle_roster_input(self, event: pygame.event.Event) -> None:
@@ -478,7 +629,7 @@ class MenuView:
         return self.controller.get_compatible_equipment_options(slot_idx)
 
     def _handle_equipment_input(self, event: pygame.event.Event) -> None:
-        members = self.session.party.active_members
+        members = self.controller.get_manageable_members()
         if not members:
             return
         if event.key in (pygame.K_LEFT, pygame.K_a):
@@ -504,7 +655,7 @@ class MenuView:
         elif event.key in (pygame.K_DOWN, pygame.K_s):
             self.equip_picker_index = (self.equip_picker_index + 1) % len(options)
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
-            char = self.session.party.active_members[self.char_index]
+            char = self.controller.get_manageable_members()[self.char_index]
             chosen_id = options[self.equip_picker_index]
             res = self.controller.equip_slot_item(char, self.slot_index, chosen_id)
             if res.message:
@@ -514,7 +665,7 @@ class MenuView:
             self.equipment_picking = False
 
     def _handle_skill_tree_input(self, event: pygame.event.Event) -> None:
-        members = self.session.party.active_members
+        members = self.controller.get_manageable_members()
         if not members:
             return
 
@@ -612,11 +763,14 @@ class MenuView:
         surface.fill((12, 14, 24))
 
     def _format_tab_label(self, tab_name: str) -> str:
+        from src.core.i18n import t_or
+
+        disp = t_or(f"menu.tab.{tab_name}", tab_name)
         if tab_name == "Skill Trees":
             total_sp, unlockable = self.controller.get_unspent_sp_summary()
             if unlockable > 0:
-                return f"Skill Trees ({total_sp})"
-        return tab_name
+                return f"{disp} ({total_sp})"
+        return disp
 
     def _build_chrome(self, mgr, r) -> None:
         self._root_panel = UIPanel(
@@ -634,6 +788,13 @@ class MenuView:
             manager=mgr,
             container=self._root_panel,
             object_id=ObjectID(class_id="@header_label"),
+        )
+        self._codex_btn = UIButton(
+            relative_rect=r(640, 18, 150, 34),
+            text="[C] Codex",
+            manager=mgr,
+            container=self._root_panel,
+            object_id=ObjectID(class_id="@rpg_button"),
         )
         mins = int(self.session.play_time_seconds // 60)
         secs = int(self.session.play_time_seconds % 60)
@@ -677,14 +838,15 @@ class MenuView:
             object_id=ObjectID(class_id="@rpg_panel_gold"),
         )
         self._status_label = UILabel(
-            relative_rect=r(18, 8, 540, 28),
-            text=self.status_message,
+            relative_rect=r(16, 8, 636, 28),
+            text="",
             manager=mgr,
             container=footer,
             object_id=ObjectID(class_id="@sub_header_label"),
         )
+        set_fitted_text(self._status_label, self.status_message)
         UILabel(
-            relative_rect=r(570, 8, 584, 28),
+            relative_rect=r(660, 8, 492, 28),
             text="[Q/E] Tabs   [Arrows] Navigate   [ENTER] Select   [ESC] Exit",
             manager=mgr,
             container=footer,
@@ -701,7 +863,7 @@ class MenuView:
             if self._gold_label is not None:
                 self._gold_label.set_text(f"Gold: {self.session.party.gold} G")
             if self._status_label is not None:
-                self._status_label.set_text(self.status_message)
+                set_fitted_text(self._status_label, self.status_message)
             for idx, btn in enumerate(self._tab_buttons):
                 want_id = "@rpg_tab_active" if idx == self.active_tab_idx else "@rpg_tab"
                 if (btn.class_ids or [None])[-1] != want_id:
@@ -730,14 +892,15 @@ class MenuView:
             return
 
         # Fast path for Skill Trees node navigation without destroying panels
+        manageable = self.controller.get_manageable_members()
         if (
             tab == "Skill Trees"
             and self._built_tab_name == "Skill Trees"
             and self._tab_container is not None
-            and members
+            and manageable
         ):
-            c_idx = min(self.char_index, len(members) - 1)
-            c = members[c_idx]
+            c_idx = min(self.char_index, len(manageable) - 1)
+            c = manageable[c_idx]
             tr = self.session.skill_trees.get(c.id)
             s_sig = (c.id, tuple(sorted(tr.unlocked_nodes)) if tr else (), c.skill_points)
             if s_sig == self._skill_sig and self._skill_canvas_img is not None:
@@ -762,10 +925,10 @@ class MenuView:
             and not self.equipment_picking
             and self._built_tab_name == "Equipment"
             and self._tab_container is not None
-            and members
+            and manageable
         ):
-            c_idx = min(self.char_index, len(members) - 1)
-            c = members[c_idx]
+            c_idx = min(self.char_index, len(manageable) - 1)
+            c = manageable[c_idx]
             eq_sig = (c.id, c.equipment.weapon, c.equipment.armor, c.equipment.accessory)
             if eq_sig == self._equip_sig and self._equip_cards:
                 self._update_equipment_tab_in_place()
@@ -797,6 +960,15 @@ class MenuView:
         self._skill_node_rects.clear()
         self._skill_desc_box = None
         self._skill_sig = None
+        self._skill_tree_panel = None
+        self._astral_weaving_btn = None
+        if self._astral_modal is not None:
+            self._astral_modal.kill()
+            self._astral_modal = None
+        self._codex_btn = None
+        if self._codex_modal is not None:
+            self._codex_modal.kill()
+            self._codex_modal = None
         self._inv_buttons.clear()
         self._inv_scroll = None
         self._inv_desc_box = None
@@ -809,7 +981,7 @@ class MenuView:
         self._save_sig = None
 
         self._tab_container = UIContainer(
-            relative_rect=r(0, 0, 1280, 720),
+            relative_rect=pygame.Rect((0, 0), self._root_panel.get_container().get_size()),
             manager=mgr,
             container=self._root_panel,
         )
@@ -877,15 +1049,16 @@ class MenuView:
             prefix = "> " if is_sel else ""
             slot_tag = " [Locked]" if idx == 0 else (" [Moving]" if (is_sel and self.roster_reordering) else "")
             name_lbl = UILabel(
-                relative_rect=r(112, 10, 260, 28),
-                text=f"{prefix}{char.name}{slot_tag}",
+                relative_rect=r(112, 10, 244, 28),
+                text="",
                 manager=mgr,
                 container=card,
                 object_id=ObjectID(class_id="@sub_header_label" if is_sel else "label"),
             )
+            set_fitted_text(name_lbl, f"{prefix}{char.name}{slot_tag}")
             self._roster_cards.append((card, name_lbl, char.name))
             UILabel(
-                relative_rect=r(112, 40, 260, 24),
+                relative_rect=r(112, 40, 244, 24),
                 text=f"{char.class_id.replace('_', ' ').title()} • Lv.{char.level}",
                 manager=mgr,
                 container=card,
@@ -998,6 +1171,7 @@ class MenuView:
             relative_rect=scroll_rect,
             manager=mgr,
             container=left_panel,
+            allow_scroll_x=False,
         )
         self._quest_scroll = scroll
         total_h = r(0, 0, 1, max(466, len(entries) * 54 + 16)).height
@@ -1099,10 +1273,20 @@ class MenuView:
                     f"• {html.escape(ab_id.replace('_', ' ').title())}<br>"
                     for ab_id in char.learned_abilities
                 ) or "<i>None learned</i>"
+                bond_partner = self.session.party.astral_bonds.get(char.id)
+                bond_str = (
+                    f"Astral Bond: <font color='#C382FF'>{html.escape(bond_partner.title())}</font><br>"
+                    if bond_partner
+                    else ""
+                )
+                res_tag = " [RESONANT]" if char.astral_resonance >= 60 else ""
+                res_col = "#C382FF" if char.astral_resonance >= 60 else "#A8B8D8"
                 details_html = (
                     f"<b><font color='#FFE078' size=5>{html.escape(char.name)}</font></b><br>"
                     f"Class: {html.escape(char.class_id.replace('_', ' ').title())} (Lv.{char.level})<br>"
-                    f"<font color='#78F08C'>Available SP: {char.skill_points}</font><br><br>"
+                    f"<font color='#78F08C'>Available SP: {char.skill_points}</font><br>"
+                    f"<font color='{res_col}'>Astral Resonance: {char.astral_resonance}/100{res_tag}</font><br>"
+                    f"{bond_str}<br>"
                     f"<b>Learned Abilities:</b><br>{abilities_html}"
                 )
                 self._roster_details_box.set_text(details_html)
@@ -1144,6 +1328,7 @@ class MenuView:
             relative_rect=scroll_rect,
             manager=mgr,
             container=left_panel,
+            allow_scroll_x=False,
         )
         self._inv_scroll = scroll
         row_h = 46
@@ -1247,7 +1432,7 @@ class MenuView:
             self._inv_desc_box.set_text(self._format_item_info_html(sel_id))
 
     def _build_equipment_tab(self, mgr, r) -> None:
-        members = self.session.party.active_members
+        members = self.controller.get_manageable_members()
         if not members:
             return
         self.char_index = min(self.char_index, len(members) - 1)
@@ -1309,14 +1494,14 @@ class MenuView:
             )
             self._equip_cards.append((card, slot_lbl, slot_name))
             UILabel(
-                relative_rect=r(310, 16, 238, 28),
+                relative_rect=r(296, 16, 232, 28),
                 text="[ENTER] Replace / Equip",
                 manager=mgr,
                 container=card,
                 object_id=ObjectID(class_id="@footer_label"),
             )
             UILabel(
-                relative_rect=r(24, 60, 520, 36),
+                relative_rect=r(24, 60, 504, 36),
                 text=eq_name,
                 manager=mgr,
                 container=card,
@@ -1380,15 +1565,24 @@ class MenuView:
         return rows
 
     def _skill_header_text(self, members, active_idx: int) -> str:
+        total = len(members)
+        if total > 4:
+            start = max(0, min(active_idx - 1, total - 4))
+            end = start + 4
+        else:
+            start, end = 0, total
         pills: list[str] = []
-        for idx, m in enumerate(members):
+        for idx in range(start, end):
+            m = members[idx]
             if idx == active_idx:
                 pills.append(f"[{idx + 1}] > {m.name} ({m.skill_points} SP) <")
             else:
                 star = "*" if self.controller.has_unlockable_skill_nodes(m) else ""
                 pills.append(f"[{idx + 1}] {m.name}{star}")
+        left_ind = "< " if start > 0 else ""
+        right_ind = " >" if end < total else ""
         focus_tag = "  [A/D Switch | S Tree]" if self._skill_header_focused else "  [Tab / 1-4 Switch]"
-        return "   ".join(pills) + focus_tag
+        return left_ind + "   ".join(pills) + right_ind + focus_tag
 
     def _format_skill_inspector_html(self, tree, char, node_id: str) -> str:
         from src.data.abilities import ABILITY_REGISTRY
@@ -1583,7 +1777,7 @@ class MenuView:
         return surf
 
     def _build_skill_tree_tab(self, mgr, r) -> None:
-        members = self.session.party.active_members
+        members = self.controller.get_manageable_members()
         if not members:
             return
         self.char_index = min(self.char_index, len(members) - 1)
@@ -1591,11 +1785,19 @@ class MenuView:
         tree = self.session.skill_trees.get(char.id)
 
         self._skill_header_label = UILabel(
-            relative_rect=r(28, 116, 1224, 34),
-            text=self._skill_header_text(members, self.char_index),
+            relative_rect=r(28, 116, 1000, 34),
+            text="",
             manager=mgr,
             container=self._tab_container,
             object_id=ObjectID(class_id="@header_label" if self._skill_header_focused else "@sub_header_label"),
+        )
+        set_fitted_text(self._skill_header_label, self._skill_header_text(members, self.char_index))
+        self._astral_weaving_btn = UIButton(
+            relative_rect=r(1042, 116, 210, 34),
+            text="[F] Astral Weaving",
+            manager=mgr,
+            container=self._tab_container,
+            object_id=ObjectID(class_id="@rpg_button"),
         )
 
         left_panel = UIPanel(
@@ -1643,7 +1845,7 @@ class MenuView:
         )
 
     def _update_skill_tree_in_place(self) -> None:
-        members = self.session.party.active_members
+        members = self.controller.get_manageable_members()
         if not members:
             return
         c_idx = min(self.char_index, len(members) - 1)
@@ -1655,10 +1857,10 @@ class MenuView:
         self.node_index = min(self.node_index, len(node_ids) - 1)
 
         if self._skill_header_label is not None:
-            self._skill_header_label.set_text(self._skill_header_text(members, c_idx))
             want_hdr = "@header_label" if self._skill_header_focused else "@sub_header_label"
             if (self._skill_header_label.class_ids or [None])[-1] != want_hdr:
                 self._skill_header_label.change_object_id(ObjectID(class_id=want_hdr))
+            set_fitted_text(self._skill_header_label, self._skill_header_text(members, c_idx))
 
         if self._skill_canvas_img is not None:
             w, h = self._skill_canvas_img.rect.size
@@ -1788,6 +1990,7 @@ class MenuView:
             title = html.escape(it_def.name)
             desc = html.escape(it_def.description)
         else:
+            it_def = None
             title = "[Unequip / Empty]"
             desc = "Remove the currently equipped item from this slot."
 
@@ -1822,6 +2025,9 @@ class MenuView:
         else:
             c_str = "<font color='#A6B0C8'>(=)</font>"
         stat_rows.append(f"<b>Crit:</b> {cur_crit}% -> {new_crit}% {c_str}")
+        if it_def is not None:
+            for eff_str in format_item_special_effects(it_def):
+                stat_rows.append(f"<font color='#FFD573'>{html.escape(eff_str)}</font>")
 
         return (
             f"<b><font color='#FFE078' size=4>{title}</font></b><br>"
@@ -1855,6 +2061,7 @@ class MenuView:
             relative_rect=scroll_rect,
             manager=mgr,
             container=self._modal_panel,
+            allow_scroll_x=False,
         )
         self._equip_picker_scroll = scroll
         total_h = r(0, 0, 1, max(100, len(options) * 52)).height
@@ -1884,7 +2091,7 @@ class MenuView:
             scroll, float(eq_rect.top), float(eq_rect.bottom + 8), prev_scroll_y=self._equip_picker_scroll_y
         )
 
-        members = self.session.party.active_members
+        members = self.controller.get_manageable_members()
         if members and options:
             char = members[min(self.char_index, len(members) - 1)]
             sel_opt = options[min(self.equip_picker_index, len(options) - 1)]

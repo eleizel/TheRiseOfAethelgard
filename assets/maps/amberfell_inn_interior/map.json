@@ -447,6 +447,15 @@
       "width": 95,
       "height": 95,
       "dialogue_id": "sq2_goran_inn_intro"
+    },
+    {
+      "id": "bounty_board_amberfell_trig",
+      "trigger_type": "dialogue",
+      "x": 100,
+      "y": 148,
+      "width": 36,
+      "height": 36,
+      "dialogue_id": "bounty_board_amberfell"
     }
   ]
 }

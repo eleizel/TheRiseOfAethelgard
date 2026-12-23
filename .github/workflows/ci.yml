@@ -97,6 +97,65 @@ jobs:
           path: TheRiseOfAethelgard-windows-x64.zip
           retention-days: 30
 
+  build-windows-demo:
+    name: Build Windows Demo (Act I)
+    needs: lint-and-test
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install
+
+      - name: Install dependencies and PyInstaller
+        run: |
+          uv sync --frozen --extra dev
+          uv pip install pyinstaller
+
+      - name: Enable DEMO_BUILD flag
+        shell: pwsh
+        run: |
+          (Get-Content src/core/config.py) -replace 'DEMO_BUILD: bool = False', 'DEMO_BUILD: bool = True' | Set-Content src/core/config.py
+
+      - name: Build Windows Demo bundle with PyInstaller
+        shell: pwsh
+        run: |
+          uv run pyinstaller `
+            --noconfirm `
+            --clean `
+            --windowed `
+            --onedir `
+            --name "TheRiseOfAethelgard_Demo" `
+            --add-data "assets;assets" `
+            --collect-all pygame_gui `
+            main.py
+
+      - name: Verify Demo build output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist/TheRiseOfAethelgard_Demo/TheRiseOfAethelgard_Demo.exe")) {
+            throw "Demo executable missing from dist/TheRiseOfAethelgard_Demo/"
+          }
+
+      - name: Package Windows Demo ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "dist/TheRiseOfAethelgard_Demo/*" -DestinationPath "TheRiseOfAethelgard_Demo-windows-x64.zip" -Force
+
+      - name: Upload Windows Demo artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheRiseOfAethelgard_Demo-windows-x64
+          path: TheRiseOfAethelgard_Demo-windows-x64.zip
+          retention-days: 30
+
   release:
     name: Publish GitHub Release
     needs: build-windows

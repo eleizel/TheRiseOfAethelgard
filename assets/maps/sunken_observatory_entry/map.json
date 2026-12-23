@@ -183,6 +183,17 @@
       "target_y": 620,
       "required_flag": "sq11_orrery_aligned",
       "locked_dialogue_id": "sq11_sanctum_sealed"
+    },
+    {
+      "id": "sunken_observatory_entry_chest_1",
+      "trigger_type": "chest",
+      "x": 480,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "celestial_star_filament",
+      "chest_qty": 2,
+      "chest_gold": 650
     }
   ]
 }

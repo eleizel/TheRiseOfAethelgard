@@ -156,6 +156,17 @@
       "width": 95,
       "height": 95,
       "dialogue_id": "sq6_warden_encounter"
+    },
+    {
+      "id": "priory_catacombs_upper_chest_1",
+      "trigger_type": "chest",
+      "x": 576,
+      "y": 96,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "gargoyle_obsidian_chip",
+      "chest_qty": 2,
+      "chest_gold": 240
     }
   ]
 }

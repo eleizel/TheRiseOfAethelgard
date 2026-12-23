@@ -30,6 +30,17 @@ class SessionPersistenceService:
         }
         party_dict["quests"] = session.quest_manager.to_dict()
         party_dict["discovered_maps"] = sorted(session.navigation.discovered_maps)
+        # Keep party & session v2 containers mirrored
+        synced_upgrades = dict(session.party.equipment_upgrades) or dict(getattr(session, "equipment_upgrades", {}))
+        synced_chests = sorted(set(session.party.opened_chests) | set(getattr(session, "opened_chests", [])))
+        synced_bonds = [list(p) for p in getattr(session, "astral_bonds", [])]
+        if session.party.astral_bonds and not synced_bonds:
+            seen_pairs: set[tuple[str, str]] = set()
+            for a_id, b_id in session.party.astral_bonds.items():
+                pair = tuple(sorted((a_id, b_id)))
+                if pair not in seen_pairs:
+                    seen_pairs.add(pair)
+                    synced_bonds.append(list(pair))
         return SaveMemento(
             slot_id=slot_id,
             play_time_seconds=session.play_time_seconds,
@@ -41,6 +52,13 @@ class SessionPersistenceService:
             player_pixel_y=session.navigation.player_pixel_y,
             party=party_dict,
             run_seed=session.seed,
+            difficulty=getattr(session, "difficulty", "classic"),
+            ng_plus_cycle=int(getattr(session, "ng_plus_cycle", 0)),
+            opened_chests=synced_chests,
+            codex=dict(getattr(session, "codex_data", {})),
+            astral_bonds=synced_bonds,
+            equipment_upgrades=synced_upgrades,
+            achievements=list(getattr(session, "achievements", [])),
         )
 
     def apply_memento(self, session: GameSession, memento: SaveMemento) -> None:
@@ -73,6 +91,25 @@ class SessionPersistenceService:
         session.play_time_seconds = memento.play_time_seconds
         session.seed = memento.run_seed or session.seed
         session.rng = random.Random(session.seed)
+        session.difficulty = memento.difficulty
+        session.ng_plus_cycle = memento.ng_plus_cycle
+        session.opened_chests = list(set(memento.opened_chests) | set(session.party.opened_chests))
+        session.party.opened_chests = list(session.opened_chests)
+        session.codex_data = dict(memento.codex)
+        session.astral_bonds = [list(p) for p in memento.astral_bonds]
+        for pair in session.astral_bonds:
+            if len(pair) == 2:
+                session.party.astral_bonds[pair[0]] = pair[1]
+                session.party.astral_bonds[pair[1]] = pair[0]
+        merged_upgrades = dict(session.party.equipment_upgrades)
+        merged_upgrades.update(memento.equipment_upgrades)
+        session.equipment_upgrades = dict(merged_upgrades)
+        session.party.equipment_upgrades = dict(merged_upgrades)
+        session.party.sync_equipment_upgrades()
+        session.achievements = list(memento.achievements)
+        from src.systems.codex.codex_service import CodexService
+
+        session.pending_load_recap = CodexService.build_story_recap(session)
 
         target_mode = (
             GameMode[memento.current_mode]

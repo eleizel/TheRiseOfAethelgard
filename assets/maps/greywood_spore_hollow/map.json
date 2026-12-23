@@ -40,58 +40,137 @@
       "y": 0,
       "w": 240,
       "h": 720
+    },
+    {
+      "id": "col_1",
+      "x": 883,
+      "y": 161,
+      "w": 159,
+      "h": 52
+    },
+    {
+      "id": "col_2",
+      "x": 940,
+      "y": 216,
+      "w": 94,
+      "h": 35
+    },
+    {
+      "id": "col_3",
+      "x": 971,
+      "y": 254,
+      "w": 68,
+      "h": 23
+    },
+    {
+      "id": "col_4",
+      "x": 987,
+      "y": 433,
+      "w": 49,
+      "h": 102
+    },
+    {
+      "id": "col_5",
+      "x": 851,
+      "y": 483,
+      "w": 133,
+      "h": 56
+    },
+    {
+      "id": "col_6",
+      "x": 3,
+      "y": 393,
+      "w": 590,
+      "h": 147
+    },
+    {
+      "id": "col_7",
+      "x": 2,
+      "y": 161,
+      "w": 475,
+      "h": 140
+    },
+    {
+      "id": "col_8",
+      "x": 594,
+      "y": 441,
+      "w": 34,
+      "h": 96
+    },
+    {
+      "id": "col_9",
+      "x": 630,
+      "y": 460,
+      "w": 28,
+      "h": 77
+    },
+    {
+      "id": "col_10",
+      "x": 663,
+      "y": 517,
+      "w": 30,
+      "h": 19
+    },
+    {
+      "id": "col_11",
+      "x": 477,
+      "y": 165,
+      "w": 170,
+      "h": 40
+    },
+    {
+      "id": "col_12",
+      "x": 482,
+      "y": 211,
+      "w": 60,
+      "h": 26
+    },
+    {
+      "id": "col_13",
+      "x": 480,
+      "y": 237,
+      "w": 46,
+      "h": 29
     }
   ],
   "props": [
     {
       "id": "seeding_spire",
       "prop_type": "prop",
-      "x": 760,
-      "y": 190,
+      "x": 754,
+      "y": 197,
       "width": 96,
       "height": 144,
-      "sprite": "assets/sprites/props/seeding_spore_spire.png",
       "solid_rect": [
-        4,
+        24,
         122,
-        88,
+        48,
         20
       ],
-      "light": {
-        "x": 808,
-        "y": 262,
-        "radius": 95,
-        "color": [
-          190,
-          90,
-          230
-        ],
-        "intensity": 1.0,
-        "flicker": true
-      }
+      "sprite": "assets/sprites/props/seeding_spire.png"
     },
     {
       "id": "vine_cages",
       "prop_type": "prop",
-      "x": 890,
-      "y": 320,
-      "width": 64,
-      "height": 64,
-      "sprite": "assets/sprites/props/vine_cage_prisoners.png",
+      "x": 909,
+      "y": 277,
+      "width": 144,
+      "height": 96,
       "solid_rect": [
-        4,
-        42,
-        56,
+        36,
+        74,
+        72,
         20
-      ]
+      ],
+      "sprite": "assets/sprites/props/vine_cages.png"
     }
   ],
   "triggers": [
     {
       "id": "exit_back_greywood_west",
       "trigger_type": "transition",
-      "x": 0,
-      "y": 310,
+      "x": 2,
+      "y": 290,
       "width": 48,
       "height": 110,
       "target_map_id": "greywood_mire_west",
@@ -110,11 +189,22 @@
     {
       "id": "talk_rescued_hunters",
       "trigger_type": "dialogue",
-      "x": 870,
-      "y": 305,
-      "width": 100,
-      "height": 95,
+      "x": 880,
+      "y": 276,
+      "width": 162,
+      "height": 124,
       "dialogue_id": "jack_join_dialogue"
+    },
+    {
+      "id": "greywood_spore_hollow_chest_1",
+      "trigger_type": "chest",
+      "x": 672,
+      "y": 160,
+      "width": 32,
+      "height": 32,
+      "chest_item_id": "blighted_spore_sac",
+      "chest_qty": 3,
+      "chest_gold": 140
     }
   ]
 }

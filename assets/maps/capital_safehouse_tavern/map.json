@@ -147,6 +147,15 @@
       "width": 95,
       "height": 95,
       "dialogue_id": "capital_tavern_host"
+    },
+    {
+      "id": "bounty_board_capital_trig",
+      "trigger_type": "dialogue",
+      "x": 100,
+      "y": 100,
+      "width": 36,
+      "height": 36,
+      "dialogue_id": "bounty_board_capital"
     }
   ]
 }

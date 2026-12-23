@@ -2,10 +2,94 @@
 
 from __future__ import annotations
 
+from enum import Enum, auto
 from typing import Any
 
 import pygame
 import pygame_gui
+
+
+class InputDeviceType(Enum):
+    KEYBOARD = auto()
+    XBOX = auto()
+    PLAYSTATION = auto()
+    SWITCH = auto()
+
+
+def wrap_index(current: int, delta: int, count: int) -> int:
+    """Wrap-around list index helper for menus and Steam Deck navigation."""
+    if count <= 0:
+        return 0
+    return (current + delta) % count
+
+
+def detect_device_family(controller_name: str) -> InputDeviceType:
+    low = controller_name.lower()
+    if any(tok in low for tok in ("ps3", "ps4", "ps5", "playstation", "dualshock", "dualsense")):
+        return InputDeviceType.PLAYSTATION
+    if any(tok in low for tok in ("nintendo", "switch", "joy-con", "pro controller")):
+        return InputDeviceType.SWITCH
+    return InputDeviceType.XBOX
+
+
+_GLYPH_PROMPTS: dict[InputDeviceType, dict[str, str]] = {
+    InputDeviceType.KEYBOARD: {
+        "confirm": "[ENTER]",
+        "cancel": "[ESC]",
+        "interact": "[SPACE]",
+        "fast_travel": "[T]",
+        "minimap": "[TAB]",
+        "menu": "[ESC]",
+        "prev_tab": "[Q]",
+        "next_tab": "[E]",
+        "speed": "[R]",
+        "auto": "[F]",
+        "heal_all": "[H]",
+        "settings": "[O]",
+    },
+    InputDeviceType.XBOX: {
+        "confirm": "(A)",
+        "cancel": "(B)",
+        "interact": "(X)",
+        "fast_travel": "(Y)",
+        "minimap": "(View)",
+        "menu": "(Menu)",
+        "prev_tab": "(LB)",
+        "next_tab": "(RB)",
+        "speed": "(R2)",
+        "auto": "(L2)",
+        "heal_all": "(RS)",
+        "settings": "(Menu)",
+    },
+    InputDeviceType.PLAYSTATION: {
+        "confirm": "(Cross)",
+        "cancel": "(Circle)",
+        "interact": "(Square)",
+        "fast_travel": "(Triangle)",
+        "minimap": "(Share)",
+        "menu": "(Options)",
+        "prev_tab": "(L1)",
+        "next_tab": "(R1)",
+        "speed": "(R2)",
+        "auto": "(L2)",
+        "heal_all": "(R3)",
+        "settings": "(Options)",
+    },
+    InputDeviceType.SWITCH: {
+        "confirm": "(B)",
+        "cancel": "(A)",
+        "interact": "(Y)",
+        "fast_travel": "(X)",
+        "minimap": "(-)",
+        "menu": "(+)",
+        "prev_tab": "(L)",
+        "next_tab": "(R)",
+        "speed": "(ZR)",
+        "auto": "(ZL)",
+        "heal_all": "(RS)",
+        "settings": "(+)",
+    },
+}
 
 
 def is_ui_button_pressed(event: pygame.event.Event) -> bool:
@@ -50,8 +134,14 @@ class GamepadManager:
     def __init__(self, enabled: bool = True) -> None:
         self.enabled = enabled
         self._joysticks: dict[int, Any] = {}
+        self._button_map: dict[int, int] = dict(self._BUTTON_TO_KEY)
+        self.active_device: InputDeviceType = InputDeviceType.KEYBOARD
         self._axis_x_dir: int = 0
         self._axis_y_dir: int = 0
+        self._held_dir_key: int | None = None
+        self._repeat_elapsed: float = 0.0
+        self._repeat_initial_delay: float = 0.35
+        self._repeat_interval: float = 0.10
         if not self.enabled:
             return
         try:
@@ -82,20 +172,65 @@ class GamepadManager:
             return True
         return False
 
+    def get_prompt(self, action: str) -> str:
+        """Return device-appropriate glyph/label for a semantic action."""
+        table = _GLYPH_PROMPTS.get(self.active_device, _GLYPH_PROMPTS[InputDeviceType.KEYBOARD])
+        return table.get(action, f"[{action.upper()}]")
+
+    def remap_button(self, button_idx: int, target_key: int) -> None:
+        self._button_map[int(button_idx)] = int(target_key)
+
+    def reset_bindings(self) -> None:
+        self._button_map = dict(self._BUTTON_TO_KEY)
+
+    def apply_custom_bindings(self, bindings: dict[str, int]) -> None:
+        for k, key_code in bindings.items():
+            if k.startswith("button_"):
+                try:
+                    btn_idx = int(k.split("_", 1)[1])
+                    self._button_map[btn_idx] = int(key_code)
+                except ValueError:
+                    continue
+
+    def _sync_active_gamepad_family(self) -> None:
+        for joy in self._joysticks.values():
+            try:
+                name = str(joy.get_name())
+            except Exception:
+                name = ""
+            self.active_device = detect_device_family(name)
+            return
+        self.active_device = InputDeviceType.XBOX
+
+    def update_repeat(self, dt: float) -> list[pygame.event.Event]:
+        """Emit smooth directional repeat KEYDOWN events while stick/hat is held."""
+        if not self.enabled or self._held_dir_key is None or dt <= 0:
+            return []
+        self._repeat_elapsed += dt
+        if self._repeat_elapsed >= self._repeat_initial_delay:
+            self._repeat_elapsed -= self._repeat_interval
+            return [pygame.event.Event(pygame.KEYDOWN, key=self._held_dir_key)]
+        return []
+
     def translate_event(self, event: pygame.event.Event) -> list[pygame.event.Event]:
         """Translate a single pygame event into 0+ synthetic KEYDOWN events."""
         if not self.enabled:
+            return []
+        if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
+            self.active_device = InputDeviceType.KEYBOARD
             return []
         if self.handle_device_event(event):
             return []
 
         if event.type == pygame.JOYBUTTONDOWN:
-            key = self._BUTTON_TO_KEY.get(getattr(event, "button", -1))
+            self._sync_active_gamepad_family()
+            key = self._button_map.get(getattr(event, "button", -1))
             if key is not None:
                 return [pygame.event.Event(pygame.KEYDOWN, key=key)]
             return []
 
         if event.type == pygame.JOYHATMOTION:
+            self._sync_active_gamepad_family()
             hx, hy = getattr(event, "value", (0, 0))
             out: list[pygame.event.Event] = []
             if hx < 0:
@@ -106,28 +241,43 @@ class GamepadManager:
                 out.append(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP))
             elif hy < 0:
                 out.append(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN))
+            self._held_dir_key = out[0].key if out else None
+            self._repeat_elapsed = 0.0
             return out
 
         if event.type == pygame.JOYAXISMOTION:
+            self._sync_active_gamepad_family()
             axis = getattr(event, "axis", -1)
             val = float(getattr(event, "value", 0.0))
             if axis == 0:
                 if abs(val) < self.AXIS_RELEASE:
                     self._axis_x_dir = 0
+                    if self._held_dir_key in (pygame.K_LEFT, pygame.K_RIGHT):
+                        self._held_dir_key = None
                 elif val <= -self.AXIS_ACTIVATE and self._axis_x_dir != -1:
                     self._axis_x_dir = -1
+                    self._held_dir_key = pygame.K_LEFT
+                    self._repeat_elapsed = 0.0
                     return [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_LEFT)]
                 elif val >= self.AXIS_ACTIVATE and self._axis_x_dir != 1:
                     self._axis_x_dir = 1
+                    self._held_dir_key = pygame.K_RIGHT
+                    self._repeat_elapsed = 0.0
                     return [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RIGHT)]
             elif axis == 1:
                 if abs(val) < self.AXIS_RELEASE:
                     self._axis_y_dir = 0
+                    if self._held_dir_key in (pygame.K_UP, pygame.K_DOWN):
+                        self._held_dir_key = None
                 elif val <= -self.AXIS_ACTIVATE and self._axis_y_dir != -1:
                     self._axis_y_dir = -1
+                    self._held_dir_key = pygame.K_UP
+                    self._repeat_elapsed = 0.0
                     return [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP)]
                 elif val >= self.AXIS_ACTIVATE and self._axis_y_dir != 1:
                     self._axis_y_dir = 1
+                    self._held_dir_key = pygame.K_DOWN
+                    self._repeat_elapsed = 0.0
                     return [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN)]
         return []
 

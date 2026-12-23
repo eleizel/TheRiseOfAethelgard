@@ -411,6 +411,23 @@ class DialogueController:
         resolved_id = self.resolve_tree_id(tree_id)
         qm = self.session.quest_manager
 
+        if resolved_id.startswith("bounty_board_"):
+            from src.systems.combat.boss_rush import build_bounty_board_dialogue
+
+            hub_id = resolved_id.removeprefix("bounty_board_")
+            return DialogueStartOutcome(
+                build_bounty_board_dialogue(self.session, hub_id),
+                is_single_node_guard=True,
+            )
+
+        if resolved_id == "sanctum_boss_rush_altar":
+            from src.systems.combat.boss_rush import build_boss_rush_dialogue
+
+            return DialogueStartOutcome(
+                build_boss_rush_dialogue(self.session),
+                is_single_node_guard=True,
+            )
+
         if resolved_id == "seal_blight_font_dialogue":
             if qm.is_quest_completed("whispers_in_the_roots"):
                 return DialogueStartOutcome(
@@ -632,6 +649,26 @@ class DialogueController:
                             "Wait—Lyra and Melissa should be with us before we leave Oakhaven behind. Let's make sure we've rescued Lyra and investigated the Briarwood monolith.",
                         )
                     )
+        elif trigger == "SHOW_DYNAMIC_EPILOGUE":
+            from src.systems.dialogue.epilogue_service import build_epilogue_dialogue_tree
+
+            self.session.pending_banter_tree = build_epilogue_dialogue_tree(self.session)
+            self.session.pending_dialogue_id = "dynamic_epilogue"
+        elif trigger == "START_BOSS_RUSH":
+            from src.systems.combat.boss_rush import BossRushManager
+
+            enemies = BossRushManager.start_rush(self.session)
+            self._launch_combat(enemies)
+        elif trigger.startswith("ACCEPT_BOUNTY:"):
+            from src.systems.combat.boss_rush import BountyManager
+
+            b_id = trigger.split(":", 1)[1]
+            BountyManager.accept_contract(self.session, b_id)
+        elif trigger.startswith("CLAIM_BOUNTY:"):
+            from src.systems.combat.boss_rush import BountyManager
+
+            b_id = trigger.split(":", 1)[1]
+            BountyManager.claim_contract(self.session, b_id)
         return TriggerOutcome()
 
     def notify_dialogue_finished(self, finished_tree_id: str | None) -> None:
@@ -651,10 +688,29 @@ class DialogueController:
         self._launch_combat([boss])
 
     def _launch_combat(self, enemies: list) -> None:
+        if getattr(self.session, "ng_plus_cycle", 0) > 0:
+            from src.core.new_game_plus import ASTRAL_MASTERY_MULT
+            from src.entities.actor import Stats
+
+            mult = ASTRAL_MASTERY_MULT ** min(3, self.session.ng_plus_cycle)
+            for e in enemies:
+                e.stats = Stats(
+                    max_hp=int(round(e.stats.max_hp * mult)),
+                    max_mp=e.stats.max_mp,
+                    attack=int(round(e.stats.attack * mult)),
+                    defense=int(round(e.stats.defense * mult)),
+                    magic_attack=int(round(e.stats.magic_attack * mult)),
+                    magic_defense=int(round(e.stats.magic_defense * mult)),
+                    speed=e.stats.speed,
+                    crit_chance=e.stats.crit_chance,
+                )
+                e.current_hp = e.stats.max_hp
+        self.session.capture_combat_snapshot(enemies)
         self.session.combat = RoundCombat(
             party=self.session.party,
             enemies=enemies,
             event_bus=self.session.event_bus,
             seed=self.session.rng.randint(1, 100000),
+            difficulty=self.session.difficulty,
         )
         self.session.transition_to(GameMode.COMBAT)

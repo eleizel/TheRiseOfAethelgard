@@ -1419,7 +1419,25 @@ SKILL_VFX_REGISTRY: Final[dict[str, SkillVFXConfig]] = {
 
 
 def get_skill_vfx_config(ability_id: str | None) -> SkillVFXConfig | None:
-    """Return the declarative VFX configuration for an ability, if registered."""
+    """Return the declarative VFX configuration for an ability (or fused composite)."""
     if not ability_id:
         return None
-    return SKILL_VFX_REGISTRY.get(ability_id)
+    if ability_id in SKILL_VFX_REGISTRY:
+        return SKILL_VFX_REGISTRY[ability_id]
+    if ability_id.startswith("fused__"):
+        parts = ability_id.split("__")
+        if len(parts) == 3:
+            _, base_id, donor_id = parts
+            base_cfg = SKILL_VFX_REGISTRY.get(base_id)
+            donor_cfg = SKILL_VFX_REGISTRY.get(donor_id)
+            if base_cfg and donor_cfg:
+                return SkillVFXConfig(
+                    effect_id=donor_cfg.effect_id,
+                    caster_anim=base_cfg.caster_anim,
+                    total_duration=max(base_cfg.total_duration, donor_cfg.total_duration),
+                    impact_time=donor_cfg.impact_time,
+                    spell_duration=base_cfg.spell_duration,
+                    phases=donor_cfg.phases,
+                )
+            return base_cfg or donor_cfg
+    return None
