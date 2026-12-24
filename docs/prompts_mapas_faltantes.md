@@ -1,219 +1,17 @@
-# Prompts de Generación de Mapas Pendientes (Actos II–V + Hubs + Sidequests)
+# Prompts de Generación de Mapas Pendientes (Actos III–V + Hubs + Sidequests)
 
 Cada bloque sigue exactamente la plantilla solicitada y combina la dirección de arte de [QUEST_ROADMAP.md](file:///C:/Users/Sergio/PycharmProjects/TheRiseOfAethelgard/docs/QUEST_ROADMAP.md) / [SIDEQUEST_ROADMAP.md](file:///C:/Users/Sergio/PycharmProjects/TheRiseOfAethelgard/docs/SIDEQUEST_ROADMAP.md) con las dimensiones, atmósfera, transiciones y props reales de cada `map.json`.
 
 > [!NOTE]
-> - **Total de prompts incluidos:** **52** (**39** de la ruta principal en Actos II–V + **6** tiendas/armerías de hubs + **7** mapas de Sidequests).
+> - **Total de prompts incluidos:** **36** (**29** de la ruta principal en Actos III–V + **4** tiendas/armerías de hubs + **3** mapas de Sidequests).
+> - **16** mapas previamente listados ya cuentan con arte final y se han omitido: todo el **Acto II** (10 MQ + 2 interiores de Amberfell, además de `amberfell_town`) y **4** mapas de Sidequests (`smuggler_tunnels_pass`, `deepforge_mines_entry`, `deepforge_molten_heart`, `highroad_waystation_inn`).
 > - Los props marcados como *(sprite/NPC/jefe aparte — no dibujar fijo en el fondo)* corresponden a entidades interactivas que el motor renderiza encima del mapa.
 
 ---
 
-## ACTO II — La Terraformación Oculta (10 mapas MQ + 2 opcionales)
+## ACTO II — La Terraformación Oculta (Completado — 0 pendientes)
 
-> `amberfell_town` (Mapa 2.1) ya cuenta con arte final y se omite.
-
-### Mapa 2.2 — `amberfell_inn_interior` (Posada El Ciervo Dorado — MQ4)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa 2.2: amberfell_inn_interior (Posada El Ciervo Dorado)
-- Tipo: Interior / Safe Zone (descanso, gestión de party y rumores).
-- Dimensiones y Pantallas: 640×360 (1×1 pantalla).
-- Dirección de Arte: Taberna acogedora de frontera en madera noble y piedra cálida, con trofeos de caza (cornamentas de ciervo) en las paredes, barra de madera al norte, hogar/chimenea encendido, mesas con velas y escalera al piso superior. Salida centrada al sur hacia amberfell_town.
-- Atmósfera: ambient_light: [205, 175, 140] (luz cálida de interior), ambient_particles: "dust", luces de velas y barra [255, 195, 115].
-- Props (`assets/sprites/props/`):
-  - tavern_bar_counter: Barra de taberna con barriles, jarras y farol (norte, centro).
-  - mounted_antlers_wall: Trofeo de caza (cornamenta) sobre la pared/chimenea.
-  - Nota: Greta, Toren y Goran son sprites de NPC aparte (no dibujarlos en el fondo).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-### Mapa 2.3 — `greywood_mire_west` (Linde de la Espesura Gris — MQ5)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa 2.3: greywood_mire_west (Linde de la Espesura Gris)
-- Tipo: Zona de exploración y combate (Sala 1 de 2).
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Bosque húmedo y pantanoso con pasarelas de tablones podridos sobre aguas verdosas/violáceas, árboles retorcidos con savia gris-violeta, hongos bioluminiscentes pálidos y sendero que entra por el norte (desde amberfell_town) y gira hacia el este (hacia greywood_spore_hollow).
-- Atmósfera: ambient_light: [115, 130, 145] (niebla fría verde-azulada), ambient_particles: "spores", luces tenues cyan/verde-menta [120, 220, 190] en setas pantanosas.
-- Props (`assets/sprites/props/`):
-  - hunter_snare_prop: Trampa de caza rota con rastro de huellas en el cruce central.
-  - bioluminescent_mushroom_cluster: Racimo de setas pantanosas brillantes al noreste del camino.
-  - mire_lantern_post: Poste inclinado con farol tenue junto a la pasarela.
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-### Mapa 2.4 — `greywood_spore_hollow` (Claro de la Siembra — MQ5)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa 2.4: greywood_spore_hollow (Claro de la Siembra)
-- Tipo: Zona de exploración, rescate y Jefe (Sala 2 de 2).
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Claro circular pantanoso rodeado de aguas estancadas y raíces corrompidas; entrada desde el oeste (greywood_mire_west) hacia una explanada al centro-este presidida por una colosal Torre de Siembra orgánica y jaulas de lianas donde están atrapados los cazadores.
-- Atmósfera: ambient_light: [100, 95, 140] (crepúsculo violeta), ambient_particles: "spores", luz magenta/violeta [190, 90, 230] emanando de la torre.
-- Props (`assets/sprites/props/`):
-  - seeding_spore_spire: Torre orgánica pulsante de raíces entrelazadas expulsando esporas violetas (centro-este, x=760, y=190).
-  - vine_cage_prisoners: Jaula/capullo de lianas con suministros de cazadores al sureste de la torre (x=890, y=320).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-### Mapa 2.5 — `lyceum_courtyard` (Atrio del Lyceum — MQ6)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa 2.5: lyceum_courtyard (Atrio del Lyceum)
-- Tipo: Hub Académico / Safe Zone.
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Plaza monumental en cruz de mármol blanco y azul celeste, estanques o parterres simétricos en las esquinas, fachada de la Gran Biblioteca al norte con escalinata sellada hacia lyceum_sealed_wing, camino sur hacia amberfell_town, salida oeste hacia thaddeus_workshop_ruins y salida este hacia whitebridge_hamlet.
-- Atmósfera: ambient_light: [215, 225, 245] (luz diurna académica limpia y fría), ambient_particles: "dust", destellos azul arcano [110, 185, 255].
-- Props (`assets/sprites/props/`):
-  - arcane_obelisk: Obelisco de mármol con cristal azul flotante (x=480, y=210).
-  - sealed_archive_door: Puerta monumental del Archivo con sello rúnico al norte (x=608, y=46).
-  - lyceum_psalter_stand: Atril de piedra académico en la zona centro-este (x=760, y=295).
-  - Nota: Dean Vespera y Thaddeus son sprites de NPC aparte (no dibujarlos en el fondo).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-### Mapa 2.6 — `lyceum_sealed_wing` (Ala Sellada del Archivo — MQ6)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa 2.6: lyceum_sealed_wing (Ala Sellada del Archivo)
-- Tipo: Mazmorra Sala 1 de 2 (Combates + puzle de 3 atriles rúnicos).
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Galerías de biblioteca antigua en penumbra en forma de cruz, alfombras rojas raídas sobre suelo de piedra pulida, altas estanterías de caoba llenas de tomos cubriendo las cuatro esquinas, libros esparcidos y acceso sur desde lyceum_courtyard hacia la puerta norte de lyceum_observatory_vault.
-- Atmósfera: ambient_light: [120, 115, 160] (penumbra arcana), ambient_particles: "dust", luces azul celeste [110, 185, 255] en los atriles.
-- Props (`assets/sprites/props/`):
-  - arcane_lectern (×3): Tres atriles rúnicos interactivos situados al oeste (x=210, y=315), centro-norte (x=624, y=240) y este (x=1040, y=315).
-  - tall_bookshelf: Estanterías altas de libros antiguos integradas en los cuadrantes bloqueados.
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-### Mapa 2.7 — `lyceum_observatory_vault` (Bóveda del Observatorio — MQ6)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa 2.7: lyceum_observatory_vault (Bóveda del Observatorio)
-- Tipo: Mazmorra Sala 2 de 2 (Cámara del Jefe + Revelación de Terraformación).
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Cámara abovedada circular/central delimitada por abismo estelar a izquierda y derecha; suelo de mármol oscuro grabado con constelaciones doradas y anillos arcanos, bóveda abierta o ventanales mostrando un cielo violeta del Astral Void y entrada desde el sur (lyceum_sealed_wing).
-- Atmósfera: ambient_light: [95, 90, 145] (penumbra cósmica), ambient_particles: "spores", luz violeta arcana [175, 120, 255] desde el centro.
-- Props (`assets/sprites/props/`):
-  - astral_orrery_centerpiece: Enorme planetario/astrolabio mecánico-arcano central proyectando líneas estelares (x=576, y=250).
-  - forbidden_scroll_pedestal: Pedestal de piedra al norte con el códice de terraformación (x=624, y=150).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-### Mapa 2.8 — `whitebridge_hamlet` (Aldea de Piedra Blanca — MQ7)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa 2.8: whitebridge_hamlet (Aldea de Piedra Blanca)
-- Tipo: Zona Urbana Hostil (Encuentros activos + Jefe Inquisidor Solarius).
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Aldea de casas de piedra pálida y puente de piedra atravesando de oeste (desde lyceum_courtyard) a este (hacia wellspring_sanctum_entry) sobre un lecho fluvial seco cubierto de raíces grises; varias casas arden con humo denso al norte y al sur, con estandartes del Sol Negro/Dorado clavados en la plaza.
-- Atmósfera: ambient_light: [185, 130, 115] (cielo ceniciento con resplandor de incendio), ambient_particles: "dust" (cenizas), luz de fuego [255, 120, 50].
-- Props (`assets/sprites/props/`):
-  - burning_barricade: Restos y barricada en llamas en el lado centro-oeste (x=540, y=250).
-  - prelate_inquisition_banner: Estandartes clericales del Alto Prelado en la plaza.
-  - Nota: El Inquisidor Solarius y el aldeano superviviente son sprites aparte (no dibujarlos en el fondo).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-### Mapa 2.9 — `wellspring_sanctum_entry` (Vestíbulo del Manantial del Este — MQ8)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa 2.9: wellspring_sanctum_entry (Vestíbulo del Manantial del Este)
-- Tipo: Mazmorra Sala 1 de 3 (Puzle de 2 pedestales + combates).
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Templo antiguo Sunwarden semienterrado en roca viva; corredor en cruz con entrada al oeste (desde whitebridge_hamlet), salida al este (hacia wellspring_catacombs) y alcobas norte y sur; columnas solares doradas partidas por vetas cristalinas púrpuras que brotan de las paredes.
-- Atmósfera: ambient_light: [130, 120, 165], ambient_particles: "spores", brillo púrpura astral [180, 90, 255].
-- Props (`assets/sprites/props/`):
-  - sun_seal_pedestal (×2): Dos pedestales Sunwarden en las alcobas norte (x=624, y=175) y sur (x=624, y=495).
-  - astral_crystal_pillar: Pilares cristalinos violetas incrustados en las esquinas de roca.
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-### Mapa 2.10 — `wellspring_catacombs` (Galerías del Éter — MQ8)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa 2.10: wellspring_catacombs (Galerías del Éter)
-- Tipo: Mazmorra Sala 2 de 3 (Recorrido abisal con élites y criaturas del Astral Void).
-- Dimensiones y Pantallas: 1280×1080 (2×3 pantallas).
-- Dirección de Arte: Pasadizo largo de piedra antigua suspendido horizontalmente de oeste (wellspring_sanctum_entry) a este (east_wellspring_altar) sobre un inmenso abismo subterráneo al norte y al sur donde el agua/éter refleja estrellas, constelaciones y nebulosas violetas; arcos de raíces oscuras luminosas flanquean el puente.
-- Atmósfera: ambient_light: [85, 75, 135] (oscuridad estelar), ambient_particles: "spores", luminiscencia violeta [180, 100, 255].
-- Props (`assets/sprites/props/`):
-  - starlight_puddle: Charco de éter en el centro de la pasarela que refleja constelaciones (x=600, y=510).
-  - blighted_root_arch: Arcos naturales de raíces oscuras y cristales bordeando el puente.
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-### Mapa 2.11 — `east_wellspring_altar` (Altar del Segundo Manantial — MQ8)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa 2.11: east_wellspring_altar (Altar del Segundo Manantial)
-- Tipo: Mazmorra Sala 3 de 3 (Arena del Jefe Final de Acto II — Rift Warden).
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Gran santuario circular subterráneo conectado al oeste con wellspring_catacombs y al este con la salida hacia broken_light_priory; suelo de piedra ceremonial agrietada rodeado de acantilados al norte y al sur, con un estanque central sagrado corrompido y energía astral concentrada.
-- Atmósfera: ambient_light: [105, 80, 155], ambient_particles: "spores", luz intensa violeta/magenta [200, 110, 255].
-- Props (`assets/sprites/props/`):
-  - corrupted_wellspring_basin: Gran pozo sagrado corrompido echando vapor astral violeta en el centro (x=560, y=290).
-  - astral_rift_tear: Desgarro vertical luminoso flotando en el lado este del altar (x=760, y=250).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-#### Interiores opcionales del Hub de Amberfell (MQ4)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa Hub II-A: shop_interior_amberfell (Puesto de Suministros de Amberfell)
-- Tipo: Interior / Safe Zone (Tienda de provisiones y pieles).
-- Dimensiones y Pantallas: 640×360 (1×1 pantalla).
-- Dirección de Arte: Interior acogedor de almacén fronterizo de piedra caliza y vigas de madera; mostrador central al norte con balanzas, pociones, fardos de pieles y cajas de viaje, estanterías laterales y puerta centrada al sur hacia amberfell_town.
-- Atmósfera: ambient_light: [225, 212, 196], ambient_particles: "dust", farol cálido sobre el mostrador [255, 200, 115].
-- Props (`assets/sprites/props/`): Ninguno independiente en map.json (mobiliario integrado en el fondo; el mercader es sprite de NPC aparte).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa Hub II-B: armory_interior_amberfell (Forja Fronteriza de Amberfell)
-- Tipo: Interior / Safe Zone (Armería y herrería).
-- Dimensiones y Pantallas: 640×360 (1×1 pantalla).
-- Dirección de Arte: Herrería fronteriza de piedra y madera robusta con fragua encendida, yunque, armeros de espadas/escudos y mostrador al norte; puerta centrada al sur hacia amberfell_town.
-- Atmósfera: ambient_light: [225, 212, 196], ambient_particles: "dust", resplandor cálido de fragua y farol [255, 200, 115].
-- Props (`assets/sprites/props/`): Ninguno independiente en map.json (fragua, yunque y mostrador integrados en el fondo; el herrero es sprite de NPC aparte).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
+> Todos los mapas del Acto II ya cuentan con arte final y se omiten: `amberfell_town` (2.1), `amberfell_inn_interior` (2.2), `greywood_mire_west` (2.3), `greywood_spore_hollow` (2.4), `lyceum_courtyard` (2.5), `lyceum_sealed_wing` (2.6), `lyceum_observatory_vault` (2.7), `whitebridge_hamlet` (2.8), `wellspring_sanctum_entry` (2.9), `wellspring_catacombs` (2.10), `east_wellspring_altar` (2.11), `shop_interior_amberfell` (Hub II-A) y `armory_interior_amberfell` (Hub II-B).
 
 ---
 
@@ -222,7 +20,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 3.1 — `broken_light_priory` (Priorato de la Luz Rota — MQ9)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 3.1: broken_light_priory (Priorato de la Luz Rota)
@@ -241,7 +39,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 3.2 — `priory_chapel_interior` (Capilla de la Luz Rota — MQ9)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 3.2: priory_chapel_interior (Capilla de la Luz Rota)
@@ -258,7 +56,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 3.3 — `priory_catacombs_upper` (Catacumbas del Juramento — MQ10)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 3.3: priory_catacombs_upper (Catacumbas del Juramento)
@@ -274,7 +72,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 3.4 — `priory_reliquary_sanctum` (Sagrario de las Crónicas — MQ10)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 3.4: priory_reliquary_sanctum (Sagrario de las Crónicas)
@@ -291,7 +89,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 3.5 — `lindenbrook_village` (Aldea de Lindenbrook — MQ11)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 3.5: lindenbrook_village (Aldea de Lindenbrook)
@@ -309,7 +107,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 3.6 — `rowan_mother_cottage` (Cabaña de la Madre de Rowan — MQ11)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 3.6: rowan_mother_cottage (Cabaña de la Madre de Rowan)
@@ -326,7 +124,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 3.7 — `broken_light_priory_siege` (Priorato Bajo Asedio — MQ12)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 3.7: broken_light_priory_siege (Priorato Bajo Asedio)
@@ -343,7 +141,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 3.8 — `highwatch_base_stair` (Escalinata de Highwatch — MQ13)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 3.8: highwatch_base_stair (Escalinata de Highwatch)
@@ -359,7 +157,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 3.9 — `highwatch_nave` (Nave Astral de la Aguja — MQ13)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 3.9: highwatch_nave (Nave Astral de la Aguja)
@@ -376,7 +174,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 3.10 — `highwatch_spire_summit` (Cima de la Aguja — MQ13)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 3.10: highwatch_spire_summit (Cima de la Aguja)
@@ -394,7 +192,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 #### Interiores opcionales del Hub del Priorato (MQ9)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa Hub III-A: shop_interior_priory (Dispensario del Priorato)
@@ -407,7 +205,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ```
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa Hub III-B: armory_interior_priory (Armería de la Luz Rota)
@@ -426,7 +224,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 4.1 — `capital_lower_district` (Distrito Bajo de la Alta Capital — MQ14)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 4.1: capital_lower_district (Distrito Bajo de la Alta Capital)
@@ -447,7 +245,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 4.2 — `capital_safehouse_tavern` (Taberna La Corona Quebrada — MQ14)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 4.2: capital_safehouse_tavern (Taberna La Corona Quebrada)
@@ -462,7 +260,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 4.3 — `capital_aqueducts_west` (Acueductos — Tramo Oeste — MQ15)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 4.3: capital_aqueducts_west (Acueductos — Tramo Oeste)
@@ -479,7 +277,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 4.4 — `capital_aqueducts_cistern` (Cisterna de la Marea Negra — MQ15)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 4.4: capital_aqueducts_cistern (Cisterna de la Marea Negra)
@@ -495,7 +293,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 4.5 — `royal_crypts_hall` (Galería de los Reyes — MQ16)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 4.5: royal_crypts_hall (Galería de los Reyes)
@@ -511,7 +309,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 4.6 — `royal_crypts_ossuary` (Osario Abisal — MQ16)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 4.6: royal_crypts_ossuary (Osario Abisal)
@@ -528,7 +326,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 4.7 — `royal_crypts_king_tomb` (Sepulcro del Rey — MQ16)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 4.7: royal_crypts_king_tomb (Sepulcro del Rey)
@@ -544,7 +342,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 4.8 — `veil_tower_interior` (Torre del Velo — Ascenso — MQ17)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 4.8: veil_tower_interior (Torre del Velo — Ascenso)
@@ -560,7 +358,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 4.9 — `veil_tower_chamber` (Cámara del Prisma del Velo — MQ17)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 4.9: veil_tower_chamber (Cámara del Prisma del Velo)
@@ -576,7 +374,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 4.10 — `royal_audience_hall` (Gran Salón de Audiencias — MQ18)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 4.10: royal_audience_hall (Gran Salón de Audiencias)
@@ -594,7 +392,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 #### Interiores opcionales del Hub de la Alta Capital (MQ14)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa Hub IV-A: shop_interior_capital (Botica del Distrito Bajo)
@@ -607,7 +405,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ```
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa Hub IV-B: armory_interior_capital (Forja de la Resistencia de la Capital)
@@ -626,7 +424,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 5.1 — `capital_avenue_blighted` (Avenida Real Terraformada — MQ19)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 5.1: capital_avenue_blighted (Avenida Real Terraformada)
@@ -643,7 +441,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 5.2 — `palace_outer_courtyard` (Patio del Palacio Interior — MQ19)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 5.2: palace_outer_courtyard (Patio del Palacio Interior)
@@ -660,7 +458,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 5.3 — `palace_grand_gallery` (Galería Real Corrompida — MQ20)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 5.3: palace_grand_gallery (Galería Real Corrompida)
@@ -677,7 +475,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 5.4 — `palace_sunwarden_sanctum` (Santuario de los Reyes — MQ20)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 5.4: palace_sunwarden_sanctum (Santuario de los Reyes)
@@ -693,7 +491,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 5.5 — `sanctum_threshold_arena` (Umbral del Trono Profundo — MQ20)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 5.5: sanctum_threshold_arena (Umbral del Trono Profundo)
@@ -709,7 +507,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 5.6 — `void_nexus_approach` (Camino de los Pilares — MQ21)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 5.6: void_nexus_approach (Camino de los Pilares)
@@ -725,7 +523,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 5.7 — `void_nexus_core_gate` (Antecámara de la Singularidad — MQ21)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 5.7: void_nexus_core_gate (Antecámara de la Singularidad)
@@ -743,7 +541,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 5.8 — `primal_wellspring_throne` (El Trono Terraformado — MQ22)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 5.8: primal_wellspring_throne (El Trono Terraformado)
@@ -760,7 +558,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa 5.9 — `aethelgard_coronation_hall` (Salón de la Coronación — MQ22 Epílogo)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa 5.9: aethelgard_coronation_hall (Salón de la Coronación — Epílogo Jugable)
@@ -776,66 +574,15 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 
 ---
 
-## BONUS — Sidequests Wave 2 y Superboss (7 mapas opcionales)
+## BONUS — Sidequests Wave 2 y Superboss (3 mapas opcionales pendientes)
 
-> Estos 7 mapas no son obligatorios para completar la Main Quest, pero sí para las 4 cadenas de compañeros opcionales (`SQ1–SQ4`) y el Superboss del Acto V (`SQ11`).
-
-### Mapa S1.1 — `smuggler_tunnels_pass` (Túneles del Contrabandista — SQ1, Acto II)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa S1.1: smuggler_tunnels_pass (Túneles del Contrabandista)
-- Tipo: Mazmorra Opcional SQ1 (Reclutamiento de Caelen + Atajo Amberfell ↔ Oakhaven).
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Galerías subterráneas de mampostería antigua y roca caliza húmeda con antorchas de pez, carros volcados y pasillo continuo de oeste (amberfell_town) a este (oakhaven_village_main).
-- Atmósfera: ambient_light: [125, 115, 138], ambient_particles: "dust".
-- Props (`assets/sprites/props/`):
-  - smuggler_crates_stack: Cajas y barriles de suministros al oeste (x=220, y=295).
-  - tunnel_support_beams: Vigas de madera reforzando la bóveda (x=420, y=195).
-  - Nota: The Flayed Duelist (x=600, y=250) y Caelen (x=710, y=310) son sprites aparte (no dibujarlos en el fondo).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-### Mapa S1.2 — `deepforge_mines_entry` (Minas de Hierro Profundo — SQ2, Acto II)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa S1.2: deepforge_mines_entry (Minas de Hierro Profundo)
-- Tipo: Mazmorra Opcional Sala 1 de 2 SQ2 (Reclutamiento de Goran).
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Galería minera profunda de roca oscura con raíles de hierro, entibados de madera y paso de este (amberfell_town) a oeste (deepforge_molten_heart).
-- Atmósfera: ambient_light: [180, 120, 100], ambient_particles: "dust", brillo cálido naranja [255, 130, 50].
-- Props (`assets/sprites/props/`):
-  - minecart_ore_prop: Vagoneta minera volcada con mineral brillante al norte (x=620, y=210).
-  - glowing_ore_vein: Veta de mineral incandescente en la pared sur (x=490, y=420).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
-### Mapa S1.3 — `deepforge_molten_heart` (Corazón Fundido — SQ2, Acto II)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa S1.3: deepforge_molten_heart (Corazón Fundido de Hierro Profundo)
-- Tipo: Mazmorra Opcional Sala 2 de 2 SQ2 (Jefe Molten Sovereign).
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Caverna volcánica abovedada rodeada de canales de lava etérica y escoria cristalizada, con acceso desde el este (deepforge_mines_entry).
-- Atmósfera: ambient_light: [195, 110, 90], ambient_particles: "dust", luz incandescente [255, 130, 50].
-- Props (`assets/sprites/props/`):
-  - molten_anvil_altar: Yunque colosal antiguo en el centro-norte de la caverna (x=560, y=230).
-  - Nota: The Molten Sovereign (x=560, y=310) y Goran (x=740, y=310) son sprites aparte (no dibujarlos en el fondo).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
+> Estos 3 mapas no son obligatorios para completar la Main Quest, pero sí para la cadena de compañero `SQ3` y el Superboss del Acto V (`SQ11`).
+> Ya cuentan con arte final y se omiten: `smuggler_tunnels_pass` (S1.1), `deepforge_mines_entry` (S1.2), `deepforge_molten_heart` (S1.3) y `highroad_waystation_inn` (S1.5).
 
 ### Mapa S1.4 — `thaddeus_workshop_ruins` (Taller Ley de Thaddeus — SQ3, Acto II/III)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa S1.4: thaddeus_workshop_ruins (Taller Ley de Thaddeus)
@@ -851,29 +598,10 @@ Mapa S1.4: thaddeus_workshop_ruins (Taller Ley de Thaddeus)
 Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
 ```
 
-### Mapa S1.5 — `highroad_waystation_inn` (Parador del Camino Real — SQ4, Acto III/IV)
-
-```text
- Adjunto skill background actual junto a su capa de colisiones.
-
-Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
-Mapa S1.5: highroad_waystation_inn (Parador del Camino Real)
-- Tipo: Zona Opcional SQ4 (Reclutamiento de Zephyr + Jefe Crimson Pact Avatar).
-- Dimensiones y Pantallas: 1280×720 (2×2 pantallas).
-- Dirección de Arte: Parador amurallado junto a la calzada imperial rodeado por un soto de cipreses al atardecer carmesí, con acceso por el este desde lindenbrook_village.
-- Atmósfera: ambient_light: [165, 130, 145] (crepúsculo carmesí), ambient_particles: "leaves".
-- Props (`assets/sprites/props/`):
-  - traveler_stagecoach: Carruaje detenido junto al parador al noreste (x=860, y=175).
-  - wanted_minstrel_poster: Poste con cartel de "Se Busca" contra Zephyr (x=760, y=180).
-  - camp_ambush_tent: Tienda/altar improvisado de acólitos carmesíes al noroeste (x=420, y=190).
-  - Nota: Crimson Pact Avatar (x=480, y=300) y Zephyr (x=780, y=310) son sprites aparte (no dibujarlos en el fondo).
-Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa placeholder actual. Incluye los props en el background. Ignora los NPC's.
-```
-
 ### Mapa S2.1 — `sunken_observatory_entry` (Galería del Observatorio Hundido — SQ11, Acto V)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa S2.1: sunken_observatory_entry (Galería del Observatorio Hundido)
@@ -889,7 +617,7 @@ Las dimensiones son obligatorias. El map.json tiene preferencia sobre el mapa pl
 ### Mapa S2.2 — `sunken_observatory_sanctum` (Sagrario de la Primera Estrella — SQ11, Acto V)
 
 ```text
- Adjunto skill background actual junto a su capa de colisiones.
+ Adjunto skill y background actual junto a su capa de colisiones. El uso de la skill adjunta es obligatorio.
 
 Necesito que me generes el mapa para sustituir el adjunto, respetando la capa de colisiones, con la estructura del placeholder y usando las indicaciones para mapas de la skill adjunta. Se adjuntan ejemplos para ver el estilo (solo el estilo, los colores y tonos se especifican en la direccion de arte). La direccion de arte es la siguiente:
 Mapa S2.2: sunken_observatory_sanctum (Sagrario de la Primera Estrella)
