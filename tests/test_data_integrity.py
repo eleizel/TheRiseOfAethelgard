@@ -135,6 +135,7 @@ def test_no_runtime_import_cycles_in_src() -> None:
         "src.data.quests",
         "src.data.skill_trees",
         "src.data.story.act1_data",
+        "src.data.story.amberfell_lore_data",
         "src.data.story.oakhaven_lore_data",
         "src.data.story.sidequests_wave2_data",
         "src.data.story.sidequests_world_data",

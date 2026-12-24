@@ -9,6 +9,7 @@ from src.data.story.act2_data import ACT2_DIALOGUES
 from src.data.story.act3_data import ACT3_DIALOGUES
 from src.data.story.act4_data import ACT4_DIALOGUES
 from src.data.story.act5_data import ACT5_DIALOGUES
+from src.data.story.amberfell_lore_data import AMBERFELL_LORE_DIALOGUES
 from src.data.story.bounty_and_arena_data import BOUNTY_AND_ARENA_DIALOGUES
 from src.data.story.oakhaven_lore_data import OAKHAVEN_LORE_DIALOGUES
 from src.data.story.sidequests_wave2_data import SIDEQUEST_W2_DIALOGUES
@@ -973,6 +974,7 @@ DIALOGUE_REGISTRY: Final[dict[str, DialogueTree]] = {
     **ACT4_DIALOGUES,
     **ACT5_DIALOGUES,
     **OAKHAVEN_LORE_DIALOGUES,
+    **AMBERFELL_LORE_DIALOGUES,
     **SIDEQUEST_W2_DIALOGUES,
     **SIDEQUEST_WORLD_DIALOGUES,
     **BOUNTY_AND_ARENA_DIALOGUES,
