@@ -300,7 +300,7 @@ class AstralWeavingModal:
             object_id=ObjectID(class_id="@rpg_textbox_clean"),
         )
         self._confirm_btn = UIButton(
-            relative_rect=r(572, 508, 260, 38),
+            relative_rect=r(540, 508, 300, 38),
             text=f"[ENTER] Forge Fusion ({FUSION_SP_COST} SP)",
             manager=mgr,
             container=self._panel,

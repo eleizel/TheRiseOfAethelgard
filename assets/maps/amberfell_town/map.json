@@ -432,6 +432,81 @@
         20
       ],
       "sprite": "assets/sprites/npcs/npc_ladrona_herida.png"
+    },
+    {
+      "id": "amberfell_lyceum_sentry",
+      "prop_type": "npc",
+      "x": 644,
+      "y": 92,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/guardia_01_guardia_vigilante.png"
+    },
+    {
+      "id": "amberfell_deepforge_miner",
+      "prop_type": "npc",
+      "x": 115,
+      "y": 290,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/npc_01_herrero.png"
+    },
+    {
+      "id": "amberfell_market_vendor",
+      "prop_type": "npc",
+      "x": 366,
+      "y": 260,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/npc_variant_03_trabajador_barbudo.png"
+    },
+    {
+      "id": "amberfell_greywood_scout",
+      "prop_type": "npc",
+      "x": 570,
+      "y": 515,
+      "width": 64,
+      "height": 80,
+      "solid_rect": [
+        16,
+        58,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/guardia_08_explorador_del_bosque.png"
+    },
+    {
+      "id": "amberfell_watch_boy",
+      "prop_type": "npc",
+      "x": 880,
+      "y": 290,
+      "width": 64,
+      "height": 64,
+      "solid_rect": [
+        16,
+        42,
+        32,
+        20
+      ],
+      "sprite": "assets/sprites/npcs/nino_07_tirachinas.png"
     }
   ],
   "triggers": [
@@ -584,6 +659,51 @@
       "target_map_id": "shop_interior_amberfell",
       "target_x": 320,
       "target_y": 295
+    },
+    {
+      "id": "talk_amberfell_north_sentry",
+      "trigger_type": "dialogue",
+      "x": 644,
+      "y": 118,
+      "width": 64,
+      "height": 60,
+      "dialogue_id": "amberfell_north_sentry"
+    },
+    {
+      "id": "talk_amberfell_west_miner",
+      "trigger_type": "dialogue",
+      "x": 115,
+      "y": 316,
+      "width": 64,
+      "height": 60,
+      "dialogue_id": "amberfell_west_miner"
+    },
+    {
+      "id": "talk_amberfell_market_vendor",
+      "trigger_type": "dialogue",
+      "x": 366,
+      "y": 288,
+      "width": 64,
+      "height": 60,
+      "dialogue_id": "amberfell_market_vendor"
+    },
+    {
+      "id": "talk_amberfell_south_scout",
+      "trigger_type": "dialogue",
+      "x": 570,
+      "y": 540,
+      "width": 64,
+      "height": 60,
+      "dialogue_id": "amberfell_south_scout"
+    },
+    {
+      "id": "talk_amberfell_east_boy",
+      "trigger_type": "dialogue",
+      "x": 880,
+      "y": 308,
+      "width": 64,
+      "height": 52,
+      "dialogue_id": "amberfell_east_boy"
     }
   ]
 }

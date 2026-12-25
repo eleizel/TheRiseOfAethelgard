@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 from src.core.fsm import GameMode
 from src.data.dialogues import get_dialogue_tree
 from src.data.enemies import ENEMY_TEMPLATES, create_enemy, scaled_boss_level
+from src.data.story.amberfell_lore_data import resolve_amberfell_lore_dialogue
 from src.data.story.oakhaven_lore_data import resolve_oakhaven_lore_dialogue
 from src.systems.combat.round_combat import RoundCombat
 from src.systems.dialogue.dialogue_models import DialogueNode, DialogueTree
@@ -404,6 +405,13 @@ class DialogueController:
         )
         if resolved_oakhaven is not None:
             return resolved_oakhaven
+        resolved_amberfell = resolve_amberfell_lore_dialogue(
+            tree_id,
+            qm,
+            self.session.party.quest_flags,
+        )
+        if resolved_amberfell is not None:
+            return resolved_amberfell
         return tree_id
 
     def prepare_dialogue(self, tree_id: str) -> DialogueStartOutcome:
